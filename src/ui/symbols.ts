@@ -413,6 +413,23 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_Fes: { title: 'Fes(形状係数)', short: '剛性率と偏心率のバランスの悪さで、必要な耐力を割り増す係数(1.0 以上)。', sym: 'Fes = Fs × Fe', see: ['qun'] },
   s_Rs: { title: 'Rs(剛性率)', short: '各階の硬さ(層間変形角の逆数)を、全部の階の平均で割った値。小さい階は柔らかい。', sym: 'Rs ≧ 0.6 が目安', see: ['qun'] },
   s_Re: { title: 'Re(偏心率)', short: '重心と剛心のずれを、ねじれへの抵抗(弾力半径)で割った値。大きいとねじれやすい。', sym: 'Re ≦ 0.15 が目安', see: ['qun'] },
+  // --- A3-3 建築の耐震設計 ---
+  s_dstory: { title: 'δ(層間変位)', short: 'ある階の上の床が、下の床に対して水平にずれる量(mm)。一次設計の地震力で求める。', see: ['storyDrift'] },
+  s_hst: { title: 'h(階高)', short: 'その階の床から、上の階の床までの高さ(mm)。', see: ['storyDrift'] },
+  s_rsd: { title: 'rs(層間変形角の逆数)', short: '層間変形角 δ/h の逆数。大きいほど、その階は硬い。', sym: 'rs = h/δ', see: ['stiffRatio'] },
+  s_rsbar: { title: 'r̄s(rs の平均)', short: '全部の階の rs の平均(同じ方向について)。', see: ['stiffRatio'] },
+  s_Fsh: { title: 'Fs(剛性率による形状係数)', short: '剛性率 Rs が 0.6 を下回る階で、必要保有水平耐力を割り増す係数。', sym: 'Rs ≧ 0.6 で 1.0、Rs < 0.6 で 2.0 − Rs/0.6', see: ['stiffRatio', 'qun'] },
+  s_Fecc: { title: 'Fe(偏心率による形状係数)', short: '偏心率 Re が 0.15 を超える階で、必要保有水平耐力を割り増す係数(1.0〜1.5)。', sym: 'Re ≦ 0.15 で 1.0、0.15〜0.3 で直線、0.3 以上で 1.5', see: ['eccRatio', 'qun'] },
+  s_eecc: { title: 'e(偏心距離)', short: '重心と剛心の、地震の方向に直交する向きの距離(m)。', see: ['eccRatio'] },
+  s_reel: { title: 're(弾力半径)', short: 'ねじれへの抵抗の大きさを、長さで表した値(m)。', sym: 're = √(KR / ΣD)', see: ['eccRatio'] },
+  s_KR: { title: 'KR(ねじり剛性)', short: '剛心まわりのねじれへの抵抗。各架構・壁の水平剛性 × 剛心からの距離² の和。', sym: 'KR = ΣDx (y − yr)² + ΣDy (x − xr)²', see: ['eccRatio'] },
+  s_Dlat: { title: 'D(水平剛性)', short: '架構・壁が、水平に 1 mm ずれるのに要る力(kN/mm)。Dx・Dy は X・Y 方向の値。', see: ['eccRatio'] },
+  s_xrig: { title: 'xr(剛心の位置)', short: '水平剛性 D で重みをつけた、架構・壁の位置の平均(m)。硬さの中心。', sym: 'xr = ΣD x / ΣD', see: ['eccRatio'] },
+  s_yrig: { title: 'yr(剛心の位置、y)', short: 'X 方向の架構・壁について、xr と同じように求めた剛心の y 座標(m)。', see: ['eccRatio'] },
+  s_xg: { title: 'xg(重心の位置)', short: '各階の重量の中心(m)。地震の力はここに働く。', see: ['eccRatio'] },
+  s_xwall: { title: 'xw(耐震壁の位置)', short: '図3.3-2 で動かす耐震壁の、平面の左の端からの距離(m)。', see: ['eccRatio'] },
+  s_xplan: { title: 'x(架構の位置)', short: 'Y 方向の架構・壁の、平面の左の端からの距離(m)。', see: ['eccRatio'] },
+  s_yplan: { title: 'y(架構の位置)', short: 'X 方向の架構・壁の、平面の下の端からの距離(m)。', see: ['eccRatio'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -641,6 +658,16 @@ const SYMS: Sym[] = [
   { key: 'Fes', re: s('F', 'es'), id: 's_Fes' },
   { key: 'Rs', re: s('R', 's'), id: 's_Rs' },
   { key: 'Re', re: s('R', 'e'), id: 's_Re' },
+  { key: 'rsbar', re: `\\\\bar\\{r\\}_(?:\\{s\\}|s(?![a-zA-Z]))`, id: 's_rsbar' },
+  { key: 'rs', re: s('r', 's'), id: 's_rsd' },
+  { key: 're', re: s('r', 'e'), id: 's_reel' },
+  { key: 'KR', re: s('K', 'R'), id: 's_KR' },
+  { key: 'Dx', re: s('D', 'x'), id: 's_Dlat' },
+  { key: 'Dy', re: s('D', 'y'), id: 's_Dlat' },
+  { key: 'xr', re: s('x', 'r'), id: 's_xrig' },
+  { key: 'yr', re: s('y', 'r'), id: 's_yrig' },
+  { key: 'xg', re: s('x', 'g'), id: 's_xg' },
+  { key: 'xw', re: s('x', 'w'), id: 's_xwall' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -820,6 +847,9 @@ export const OVER_EXP: SymOverride = { A: 's_Aadd' };
 
 /** A3-2: 建築の地震力(H・h = 建物の高さ、T = 一次固有周期、α = S 造の割合、Z = 地域係数、C0 = 標準せん断力係数、W = 全重量、Qu = 保有水平耐力) */
 export const OVER_ROUTE: SymOverride = { H: 's_Hbld', h: 's_hbld', T: 's_Tbld', alpha: 's_alphaSt', Z: 's_Zreg', C0: 's_C0q', W: 's_Wtot', Qu: 's_Qubld' };
+
+/** A3-3: 建築の耐震設計(e = 偏心距離、D = 水平剛性、δ = 層間変位、h = 階高、Fs・Fe = 形状係数、Qu = 保有水平耐力、x・y = 架構の位置) */
+export const OVER_SEISB: SymOverride = { e: 's_eecc', D: 's_Dlat', delta: 's_dstory', h: 's_hst', Fs: 's_Fsh', Fe: 's_Fecc', Qu: 's_Qubld', x: 's_xplan', y: 's_yplan' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
