@@ -62,7 +62,8 @@ export function plate(bt: number, kind: PlateKind, sy = SY) {
   const c = Math.sqrt((12 * (1 - NU * NU)) / (Math.PI ** 2 * k));
   const R = bt * Math.sqrt(sy / E) * c;
   const se = (k * Math.PI ** 2 * E) / (12 * (1 - NU * NU)) / (bt * bt);
-  const ratio = R <= 0.7 ? 1 : 0.5 / (R * R);
+  // 0.5/R² は R = 0.7〜1/√2(≈ 0.707)でわずかに 1 を超える(R = 0.7 で 1.02)。図では 1 を上限にする
+  const ratio = R <= 0.7 ? 1 : Math.min(1, 0.5 / (R * R));
   return { k, R, se, ratio, scr: ratio * sy, c };
 }
 

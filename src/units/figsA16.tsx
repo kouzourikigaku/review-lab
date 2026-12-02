@@ -498,8 +498,8 @@ export function SpectrumFig() {
         </text>
         <line x1={tx0} y1={p2} x2={TX(20)} y2={p2} stroke={C.axis} strokeWidth={0.8} />
         <path d={wave(res.acc, p2, kAr)} fill="none" stroke={NAVY} strokeWidth={0.9} />
-        <circle cx={TX(res.iMax * GM_DT)} cy={p2 - kAr * res.acc[res.iMax]} r={3.5} fill={C.orange} />
-        <Val how={dSa} x={TX(res.iMax * GM_DT) + 8} y={p2 - kAr * res.acc[res.iMax] + (res.acc[res.iMax] > 0 ? 2 : 10)} fontSize={11.5} fontWeight={700} fill={C.orange} style={halo}>
+        <circle cx={TX(res.tSa)} cy={p2 - kAr * res.aSa} r={3.5} fill={C.orange} />
+        <Val how={dSa} x={TX(res.tSa) + 8} y={p2 - kAr * res.aSa + (res.aSa > 0 ? 2 : 10)} fontSize={11.5} fontWeight={700} fill={C.orange} style={halo}>
           最大 {tn(res.Sa, 2)}
         </Val>
         {[0, 5, 10, 15, 20].map((t) => (

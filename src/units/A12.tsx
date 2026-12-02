@@ -80,7 +80,7 @@ export default function LessonA12() {
           図2-2 で深さを 2 m から 4 m に変えると、底の圧力は 2 倍、<Term id="resultant">合力</Term> P は 4 倍、壁の根元の曲げ <M>{String.raw`M = P \times h/3`}</M> は 8 倍になる。<b>水位や土の高さの設定が少し違うだけで、断面力は大きく変わる</b>。設計条件の水位の根拠は、必ず確かめる所である。
         </P>
         <P>土圧は、水圧と違って、壁が動くかどうか・どちらへ動くかで大きさが変わる。土の鉛直の重さ γh に掛ける土圧係数 K が、状態ごとに違う。</P>
-        <Eq tex={String.raw`\begin{gathered} p = K\gamma h,\qquad K_0 = 1 - \sin\varphi \\[4pt] K_a = \frac{1 - \sin\varphi}{1 + \sin\varphi},\qquad K_p = \frac{1 + \sin\varphi}{1 - \sin\varphi} \end{gathered}`} note="Ka・Kp はランキンの土圧理論、K0 はヤーキーの経験式(正規圧密の土)。φ = 30° なら Ka = 1/3、K0 = 0.5、Kp = 3。設計で使う式と係数は、適用する基準の版で確かめる。" />
+        <Eq tex={String.raw`\begin{gathered} p = K\gamma h,\qquad K_0 = 1 - \sin\varphi \\[4pt] K_a = \frac{1 - \sin\varphi}{1 + \sin\varphi},\qquad K_p = \frac{1 + \sin\varphi}{1 - \sin\varphi} \end{gathered}`} note="Ka・Kp はランキンの土圧理論、K0 はヤーキーの経験式(正規圧密の土)。φ = 30° なら Ka = 1/3、K0 = 0.5、Kp = 3。ランキンの式は、壁の背面が鉛直でなめらか(壁と土の摩擦なし)、地表が水平、粘着力のない土を前提にする。地下水位より下では、γ の代わりに水中の単位体積重量で土の分(有効応力 × K)を求め、水圧は K を掛けずに別に足す(A1-5)。設計で使う式と係数は、適用する基準の版で確かめる。" />
         <Table
           head={['状態', '壁の動き', '土圧係数(φ = 30°)']}
           rows={[

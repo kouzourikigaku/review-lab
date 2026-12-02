@@ -94,6 +94,11 @@ export function respond(T: number, h: number, ag = groundMotion(), sub = 4) {
   let acc = -ag[0];
   const U: number[] = [0];
   const ACC: number[] = [0];
+  // 最大値は、描くために間引いた点ではなく、積分の全部の時刻で比べる
+  let Sa = Math.abs(ag[0]);
+  let aSa = -ag[0];
+  let tSa = 0;
+  let Sd = 0;
   for (let j = 0; j < ag.length - 1; j++) {
     for (let s = 0; s < sub; s++) {
       const p0 = -(ag[j] + ((ag[j + 1] - ag[j]) * s) / sub);
@@ -105,14 +110,19 @@ export function respond(T: number, h: number, ag = groundMotion(), sub = 4) {
       u += du;
       v += dv;
       acc += da;
+      const a = -(c * v + kk * u);
+      if (Math.abs(a) > Sa) {
+        Sa = Math.abs(a);
+        aSa = a;
+        tSa = (j + (s + 1) / sub) * GM_DT;
+      }
+      if (Math.abs(u) > Sd) Sd = Math.abs(u);
     }
     U.push(u);
     ACC.push(-(c * v + kk * u)); // 絶対加速度 = ü + ag = −(2hω u̇ + ω² u)
   }
-  let iMax = 0;
-  for (let j = 1; j < ACC.length; j++) if (Math.abs(ACC[j]) > Math.abs(ACC[iMax])) iMax = j;
-  const maxU = Math.max(...U.map(Math.abs));
-  return { u: U, acc: ACC, Sa: Math.abs(ACC[iMax]), iMax, Sd: maxU };
+  // u・acc は GM_DT ごとに間引いた値(図に描く用)。Sa・Sd・tSa は全部の時刻から求めた最大
+  return { u: U, acc: ACC, Sa, aSa, tSa, Sd };
 }
 
 /** 応答スペクトルの周期(0.02 s 刻み) */

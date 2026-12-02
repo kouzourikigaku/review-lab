@@ -429,11 +429,11 @@ export function PlateFig() {
       : {
           title: `耐荷力 σcr = ${tn(p.scr, 0)} N/mm²`,
           lines: [
-            String.raw`\frac{\sigma_{cr}}{\sigma_y} = \frac{0.5}{R^2} = \frac{0.5}{${tn(p.R, 3)}^2} = ${tn(p.ratio, 3)}`,
+            String.raw`\frac{\sigma_{cr}}{\sigma_y} = \min\!\left(1,\ \frac{0.5}{R^2}\right) = \min\!\left(1,\ \frac{0.5}{${tn(p.R, 3)}^2}\right) = ${tn(p.ratio, 3)}`,
             String.raw`\sigma_{cr} = ${tn(p.ratio, 3)} \times ${SY} = ${tn(p.scr, 1)}\ \text{N/mm}^2`,
-            String.raw`\sigma_e = \frac{k \pi^2 E}{12(1-\nu^2)}\left(\frac{t}{b}\right)^2 = ${tn(p.se, 1)},\qquad \frac{\sigma_{cr}}{\sigma_e} = 0.5`,
+            String.raw`\sigma_e = \frac{k \pi^2 E}{12(1-\nu^2)}\left(\frac{t}{b}\right)^2 = ${tn(p.se, 1)},\qquad \frac{\sigma_{cr}}{\sigma_e} = ${tn(p.scr / p.se, 2)}`,
           ],
-          note: '道路橋示方書(平成24年版まで)の、板の基準耐荷力曲線の形(R > 0.7 で 0.5/R²)。理想の板の座屈応力 σe の半分にあたる(初期のたわみ・残留応力を見込む)。安全率は掛けていない。',
+          note: '道路橋示方書(平成24年版まで)の、板の基準耐荷力曲線の形(R > 0.7 で 0.5/R²)。理想の板の座屈応力 σe の半分にあたる(初期のたわみ・残留応力を見込む)。0.5/R² は R = 0.7〜0.707 でわずかに 1 を超えるので、この図では 1 を上限にした(原典の適用の区分・上限・丸めは確認がまだ)。安全率は掛けていない。',
         };
   const dLim: Derivation = {
     title: `降伏まで座屈しない幅厚比 b/t ≦ ${tn(lim, 1)}`,

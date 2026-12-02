@@ -84,7 +84,7 @@ export default function LessonA17() {
         <P>
           水面が空気に触れて流れる<Term id="openChannel">開水路</Term>(水路・川・満水でない暗渠)では、勾配・断面・粗さが一定の長い区間で、水深が変わらない流れ(等流)になる。その流速はマニングの式で求める。
         </P>
-        <Eq tex={String.raw`v = \frac{1}{n}R^{2/3} I^{1/2},\qquad R = \frac{A}{S},\qquad F_r = \frac{v}{\sqrt{g h}}`} note="n は粗度係数、R は径深(断面積 ÷ 潤辺)、I は水路の勾配。Fr はフルード数で、1 より小さいと常流、大きいと射流。" />
+        <Eq tex={String.raw`v = \frac{1}{n}R^{2/3} I^{1/2},\qquad R = \frac{A}{S},\qquad F_r = \frac{v}{\sqrt{g h}}`} note="n は粗度係数、R は径深(断面積 ÷ 潤辺)、I はエネルギー勾配。I を水路の底の勾配と等しく置けるのは等流の場合だけ(水深が変わる流れでは、エネルギー勾配を区間ごとに求める)。Fr はフルード数で、1 より小さいと常流、大きいと射流。h は、長方形の断面では水深、一般の断面では水理水深 A/T(T は水面の幅)を使う。図7-3 は長方形の断面の等流。" />
         <ChannelFig />
         <Table
           head={['水路の種類', '粗度係数 n の目安', 'メモ']}

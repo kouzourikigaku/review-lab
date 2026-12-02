@@ -44,3 +44,8 @@ test('ボルト・溶接・疲労', () => {
   near(fatigueLife(100, 'D'), 2e6, 1e-6);
   near(fatigueLife(50, 'D'), 16e6, 1e-6);
 });
+
+test('板: R が 0.7 を少し超えても、耐荷力は降伏点を超えない', () => {
+  for (const bt of [38.8, 38.9, 39, 39.2, 39.5]) assert.ok(plate(bt, 'both').ratio <= 1);
+  near(plate(60, 'both').ratio, 0.5 / plate(60, 'both').R ** 2, 1e-12);
+});

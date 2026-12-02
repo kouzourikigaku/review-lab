@@ -157,6 +157,8 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_Ncyc: { title: 'N(繰り返しの回数)', short: '疲労で壊れるまでの、応力の繰り返しの回数。', body: '応力範囲を半分にすると、回数は 8 倍(傾き m = 3)。', see: ['fatigue'] },
   // --- A1-5 土質力学・基礎工学 ---
   s_sigvT: { title: 'σv(鉛直の全応力)', short: '深さ z の土を上から押す応力。上に載っている土と水の重さの合計(kPa)。', body: '地下水位より上は湿潤単位体積重量 γt、下は飽和単位体積重量 γsat で、層ごとに厚さを掛けて足す。', sym: 'σv = Σ γ × 層の厚さ', see: ['effectiveStress'] },
+  s_sighE: { title: "σ'h(水平の有効応力)", short: '土の粒どうしが横に押し合う応力(kPa)。壁が受ける全体の横の応力(全応力)σh は、これに水圧 u を足したもの。', sym: "σh = σ'h + u", see: ['effectiveStress'] },
+  s_cE: { title: "c'(有効応力で表した粘着力)", short: '有効応力で整理した、土の粘着力(kPa)。水が抜ける長い期間の安定で使う。', body: '粘着力は、長い期間のうちに当てにできなくなることがあるので、どこまで見込むかは基準と土の条件で決める。' },
   s_sigvE: { title: "σ'v(鉛直の有効応力)", short: '全応力から間隙水圧を引いた、土の粒どうしが押し合う応力(kPa)。', body: '土の強さ(ずれにくさ)と縮み方を決めるのはこの値。地下水位が上がると小さくなる。', sym: "σ'v = σv − u", see: ['effectiveStress'] },
   s_sigE: { title: "σ'(有効応力)", short: 'ある面を押す応力のうち、土の粒どうしが受け持つ分(kPa)。', body: '水は形を変える力(せん断)に抵抗できないので、ずれにくさは σ\' で決まる。', sym: "σ' = σ − u", see: ['effectiveStress'] },
   s_uw: { title: 'u(間隙水圧)', short: '土の粒の間の水の圧力(kPa)。', body: '水が流れていなければ静水圧で、地下水位からの深さ × γw。地震や急な載荷で、これより高くなる(過剰間隙水圧)。', sym: 'u = γw (z − zw)', see: ['porePressure'] },
@@ -430,6 +432,8 @@ const SYMS: Sym[] = [
   { key: 'dele', re: g('delta', 'e'), id: 's_dele' },
   // --- A1-5 土質力学 ---
   { key: 'sigvE', re: `\\\\sigma'_(?:\\{v\\}|v(?![a-zA-Z]))`, id: 's_sigvE' },
+  { key: 'sighE', re: `\\\\sigma'_(?:\\{h\\}|h(?![a-zA-Z]))`, id: 's_sighE' },
+  { key: 'cE', re: `(?<![a-zA-Z_^\\\\])c'(?![_a-zA-Z])`, id: 's_cE' },
   { key: 'sigE', re: `\\\\sigma'(?!_)`, id: 's_sigE' },
   { key: 'gsub', re: `\\\\gamma'`, id: 's_gsub' },
   { key: 'gsat', re: g('gamma', 'sat'), id: 's_gsat' },

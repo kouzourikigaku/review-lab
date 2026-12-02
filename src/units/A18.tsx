@@ -60,7 +60,7 @@ export default function LessonA18() {
           <Term id="chloride">塩害</Term>は、塩化物イオンが鉄筋のさびを早める劣化。海の近くの飛来塩分や、冬の凍結防止剤で、表面から入ってくる。濃度の分布は、拡散の式で表す。
         </P>
         <SymScope over={OVER_CL}>
-          <Eq tex={String.raw`C(x, t) = C_0\left\{1 - \mathrm{erf}\left(\frac{x}{2\sqrt{D\,t}}\right)\right\},\qquad C(c, t) \ge C_{\lim}\ \text{でさび始める}`} note="C0 は表面の濃度、D は見かけの拡散係数(cm²/年)、erf は誤差関数。鉄筋の位置(深さ c)の濃度が Clim を超えると、鉄筋がさび始めるとする。" />
+          <Eq tex={String.raw`C(x, t) = C_0\left\{1 - \mathrm{erf}\left(\frac{x}{2\sqrt{D\,t}}\right)\right\},\qquad C(c, t) \ge C_{\lim}\ \text{でさび始める}`} note="C0 は表面の濃度、D は見かけの拡散係数(cm²/年)、erf は誤差関数。鉄筋の位置(深さ c)の濃度が Clim を超えると、鉄筋がさび始めるとする。この式は、初めの塩分が 0、表面の濃度と拡散係数が時間によらず一定、表面から一方向に入る(厚さが十分ある)場合の解。既設の構造物の調査値を使うときは、初めから含まれていた塩分(練り混ぜの水・骨材から)を差し引くか足すか、表面の濃度が一定とみなせるかを確かめる。" />
           <ChlorideFig />
         </SymScope>
         <P>

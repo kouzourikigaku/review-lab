@@ -76,3 +76,10 @@ test('塑性率: エネルギー一定則で面積が等しい、変位一定則
   near(d.dmax, d.de, 1e-12);
   near(d.mu, 2, 1e-12);
 });
+
+test('最大の応答は、間引いた点ではなく全部の時刻から求める', () => {
+  const r = respond(0.08, 0.02);
+  assert.ok(r.Sa >= Math.max(...r.acc.map(Math.abs)));
+  assert.ok(r.Sd >= Math.max(...r.u.map(Math.abs)));
+  assert.ok(Math.abs(r.aSa) === r.Sa && r.tSa > 0);
+});
