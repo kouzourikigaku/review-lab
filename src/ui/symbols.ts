@@ -328,6 +328,20 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_Hi: { title: 'Hi(層の厚さ)', short: '工学的な基盤より上の、i 番目の層の厚さ(m)。', see: ['siteClass'] },
   s_Vsi: { title: 'Vsi(層のせん断波の速さ)', short: 'i 番目の層を、せん断波(横に揺する波)が伝わる速さ(m/s)。', body: 'PS 検層で測るか、N 値から推定する(粘性土 100 N^(1/3)、砂質土 80 N^(1/3)、道路橋示方書の形)。', see: ['siteClass'] },
   s_Ni: { title: 'Ni(層の N 値)', short: 'i 番目の層の、標準貫入試験の N 値の平均。', see: ['siteClass'] },
+  // --- A2-3 ダム・堰・水門 ---
+  s_ecc: { title: 'e(合力の偏心)', short: '底面にかかる合力の作用位置の、底面の中心からのずれ(m)。', body: '|e| ≤ B/6(底面の中央の 3 分の 1 の中)なら、底面の全体が地盤を押す。外に出ると、反対の端が浮き上がる。', see: ['stabilityCheck'] },
+  s_xr: { title: 'x(合力の作用位置)', short: '底面にかかる合力の作用位置の、下流の端(つま先)からの距離(m)。', sym: 'x = (Mr − Mo)/(W − U)', see: ['stabilityCheck'] },
+  s_Mr: { title: 'Mr(戻す向きのモーメント)', short: 'つま先まわりに、構造物を元に戻そうとするモーメント(kN·m/m)。主に自重による。', see: ['stabilityCheck'] },
+  s_Mo: { title: 'Mo(倒す向きのモーメント)', short: 'つま先まわりに、構造物を倒そうとするモーメント(kN·m/m)。水圧・揚圧力・慣性力・動水圧による。', see: ['stabilityCheck'] },
+  s_qbase: { title: 'q(地盤の反力)', short: '底面が地盤(岩盤)を押す力の強さ(kN/m²)。', body: '合力が中央の 3 分の 1 の中なら台形、外なら三角形の分布とする。最大の値を、許容の支持力と比べる。', see: ['stabilityCheck'] },
+  s_muf: { title: 'μ(底面の摩擦係数)', short: '底面と地盤(岩盤)の間の、すべりにくさの係数。', body: '摩擦の抵抗 = μ × 底面を押す力(W − U)。試験や、基準が示す値から決める。図2.3-1 では 0.7 の例。', see: ['stabilityCheck'] },
+  s_lamU: { title: 'λ(揚圧力の割合)', short: '上流の端の揚圧力を、静水圧の何倍とするか。', body: '止水・排水がなければ 1。止水の壁・排水孔で下げられるが、その構造が図面にあり、維持されることが前提。図2.3-1 では 0.5 の例。', see: ['uplift'] },
+  s_yk: { title: 'yk(主桁の深さ)', short: 'k 本目の主桁の、水面からの深さ(m)。', see: ['gateParts'] },
+  s_ybnd: { title: 'y1・y2(受け持つ範囲の上下の端)', short: '主桁が受け持つ帯の、上の端と下の端の、水面からの深さ(m)。', see: ['gateParts'] },
+  s_kbeam: { title: 'k(主桁の番号)', short: '上から数えた主桁の番号(1, 2, …, n)。', see: ['gateParts'] },
+  s_nbeam: { title: 'n(主桁の本数)', short: 'ゲートの扉体の主桁の本数。', see: ['gateParts'] },
+  s_bgate: { title: 'b(ゲートの幅)', short: 'ゲートの扉体の幅(両側の戸当りの間、m)。図2.3-2・2.3-3 では 5 m。', see: ['gateParts'] },
+  s_Rgate: { title: 'R(門柱が受ける力)', short: 'ゲートの戸当りから門柱に伝わる力(kN)。', see: ['gateParts'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -520,6 +534,10 @@ const SYMS: Sym[] = [
   { key: 'Hi', re: s('H', 'i'), id: 's_Hi' },
   { key: 'Vsi', re: `V_\\{si\\}`, id: 's_Vsi' },
   { key: 'Ni', re: s('N', 'i'), id: 's_Ni' },
+  { key: 'Mr', re: s('M', 'r'), id: 's_Mr' },
+  { key: 'Mo', re: s('M', 'o'), id: 's_Mo' },
+  { key: 'yk', re: s('y', 'k'), id: 's_yk' },
+  { key: 'y12', re: s('y', '[12]'), id: 's_ybnd' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -673,6 +691,9 @@ export const OVER_A21: SymOverride = { Q: 's_Qplan', c: 's_crc' };
 
 /** A2-2: W = 等価重量、H = 基部の水平力、h = 橋脚の高さ、α = 許容塑性率の安全係数、B = 柱の幅 */
 export const OVER_SEIS: SymOverride = { W: 's_Weq', H: 's_Hsup', h: 's_hpier', alpha: 's_alphaS', B: 's_Bcol', M: 's_M' };
+
+/** A2-3: e = 合力の偏心、x = 合力の作用位置、λ = 揚圧力の割合、q = 地盤の反力、k・n = 主桁の番号・本数、b = ゲートの幅、P = 水圧の合力、μ = 底面の摩擦係数、R = 門柱が受ける力 */
+export const OVER_WEIR: SymOverride = { e: 's_ecc', x: 's_xr', lam: 's_lamU', q: 's_qbase', k: 's_kbeam', n: 's_nbeam', b: 's_bgate', P: 's_P', mu: 's_muf', Rr: 's_Rgate' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
