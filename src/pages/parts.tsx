@@ -9,7 +9,7 @@ export const partColor = { A: 'border-comp', B: 'border-emerald-600', C: 'border
 export const partText = { A: 'text-comp', B: 'text-emerald-700', C: 'text-rose-700' } as const;
 export const partBg = { A: 'bg-comp/10', B: 'bg-emerald-600/10', C: 'bg-rose-600/10' } as const;
 /** 解説ページがある単元 */
-export const HAS_LESSON = new Set(['A1-1', 'A1-2', 'A1-3', 'A1-4', 'A1-5']);
+export const HAS_LESSON = new Set(['A1-1', 'A1-2', 'A1-3', 'A1-4', 'A1-5', 'A1-6']);
 
 export const unitHref = (id: string) => `#${id}`;
 
