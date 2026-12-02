@@ -278,6 +278,25 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_ud: { title: 'ud(排水孔の位置の揚圧力)', short: '排水孔の位置で、下げられた水圧(kPa)。', see: ['uplift'] },
   s_alpha: { title: 'α(残る割合)', short: '排水孔の位置で、上流と下流の水圧の差のうち、残る割合。', body: 'この単元では 1/3 の例。実際の値は、排水の設備の性能と、基準の規定で決まる(排水が詰まれば 1 に近づく)。', see: ['uplift'] },
   s_xbase: { title: 'x(上流の端からの距離)', short: '堰の底面で、上流の端から測った距離(m)。', see: ['uplift'] },
+  // --- A1-8 材料劣化・維持管理 ---
+  s_xcarb: { title: 'x(中性化深さ)', short: 'コンクリートの表面から、中性化した部分の先端までの深さ(mm)。', body: '割った面やコアにフェノールフタレインの液を吹きつけ、赤く染まらない部分の深さを測る。同じ部材でも場所でばらつく。', see: ['carbonation'] },
+  s_bcarb: { title: 'b(中性化の速さの係数)', short: '中性化深さ = b √t の係数(mm/√年)。', body: '材料(セメントの種類・水セメント比)と環境(屋内・屋外、雨のかかり方)で大きく変わる。既設の構造物では、調査した深さと年数から逆に求める。この単元では、20 年で 15 mm から b ≈ 3.35。', sym: 'b = x0 / √t0', see: ['carbonation'] },
+  s_t0: { title: 't0(調査した時の年数)', short: '中性化深さを測った時点の、供用を始めてからの年数(年)。この単元では 20 年。', see: ['carbonation'] },
+  s_x0: { title: 'x0(調査で測った中性化深さ)', short: 't0 の時点で測った中性化深さ(mm)。この単元では 15 mm。', see: ['carbonation'] },
+  s_Ccl: { title: 'C(塩化物イオン濃度)', short: 'コンクリート 1 m³ に含まれる塩化物イオンの量(kg/m³)。', body: 'コアを深さごとに切って分析する。表面に近いほど大きい。', see: ['chloride'] },
+  s_C0: { title: 'C0(表面の塩化物イオン濃度)', short: 'コンクリートの表面の塩化物イオン濃度(kg/m³)。海からの距離や凍結防止剤の使い方で決まる。', body: 'この単元では 4.5 kg/m³ の例。', see: ['chloride'] },
+  s_Clim: { title: 'Clim(腐食が始まるとする濃度)', short: '鉄筋の位置の塩化物イオン濃度がこの値を超えると、鉄筋がさび始めるとする値(kg/m³)。', body: 'この単元では 1.2 kg/m³ の例。実際の値は、適用する基準と、コンクリートの材料で決まる。', see: ['chloride'] },
+  s_Dcl: { title: 'D(見かけの拡散係数)', short: '塩化物イオンがコンクリートの中を広がる速さを表す係数(cm²/年)。', body: '水セメント比が小さい・緻密なコンクリートほど小さい。既設の構造物では、深さごとの濃度の分布から逆に求める。この単元では 0.2 と 0.6 の例。', see: ['chloride'] },
+  s_xdep: { title: 'x(表面からの深さ)', short: 'コンクリートの表面からの深さ(mm)。', see: ['chloride'] },
+  s_acrack: { title: 'a(き裂の長さ)', short: '疲労き裂の長さ(深さ)(mm)。', see: ['fatigueCrack'] },
+  s_ai: { title: 'ai(見つけられる長さ)', short: '点検で見つけられる、き裂の長さ(mm)。点検の方法(目視・磁粉・超音波など)で変わる。この単元では 5 mm。', see: ['fatigueCrack'] },
+  s_ac: { title: 'ac(限界の長さ)', short: 'これ以上になると、部材が急に壊れる(残りの断面で持たない・ぜい性的に割れる)き裂の長さ(mm)。この単元では 50 mm の例。', see: ['fatigueCrack'] },
+  s_dK: { title: 'ΔK(応力拡大係数の範囲)', short: 'き裂の先端の応力の集まり方の強さの、1 回の繰り返しでの振れ幅(N/mm^(3/2))。', body: '応力範囲と、き裂の長さの平方根に比例する。き裂が長くなるほど大きくなり、進み方が速くなる。', sym: 'ΔK = Δσ √(π a)(形の係数は 1 とした)', see: ['fatigueCrack'] },
+  s_Cparis: { title: 'C(き裂の進展の係数)', short: 'パリス則 da/dN = C ΔK^m の係数。', body: '材料と環境で決まる。この単元では、鋼の大気中の例として 5.21×10⁻¹³(a は mm、ΔK は N/mm^(3/2))。', see: ['fatigueCrack'] },
+  s_mparis: { title: 'm(き裂の進展の指数)', short: 'パリス則 da/dN = C ΔK^m の指数。鋼ではおおむね 3。', body: 'm = 3 なら、応力範囲を 2 倍にすると、き裂の進む速さは 8 倍。', see: ['fatigueCrack'] },
+  s_eta: { title: 'η(鉄筋の断面の減少率)', short: '腐食で失われた鉄筋の断面積の割合。', body: 'はつり出した鉄筋の重さや径の測定から求める。局部的に深く減る所(孔食)があるので、平均の値だけで判断しない。', see: ['remainingPerf'] },
+  s_Md: { title: 'Md(必要な曲げ耐力)', short: '部材に求められる曲げの強さ(kN·m)。この単元では 230 kN·m の例。', body: '実際の照査では、荷重から求めた設計の曲げモーメントに、安全係数を掛けた値と比べる。', see: ['remainingPerf'] },
+  s_As1: { title: "As'(腐食した後の鉄筋の断面積)", short: '腐食で減った後の、引張鉄筋の断面積の合計(mm²)。', sym: "As' = As (1 − η)", see: ['remainingPerf'] },
 };
 
 interface Sym {
@@ -440,6 +459,15 @@ const SYMS: Sym[] = [
   { key: 'zeta', re: g('zeta'), id: 's_zeta' },
   { key: 'alpha', re: g('alpha'), id: 's_alpha' },
   { key: 'dh', re: `\\\\Delta\\s*h(?![a-zA-Z_])`, id: 's_dh' },
+  { key: 't0', re: s('t', '0'), id: 's_t0' },
+  { key: 'x0', re: s('x', '0'), id: 's_x0' },
+  { key: 'C0', re: s('C', '0'), id: 's_C0' },
+  { key: 'Clim', re: `(?<![a-zA-Z_^])C_\\{\\\\lim\\}`, id: 's_Clim' },
+  { key: 'ai', re: s('a', 'i'), id: 's_ai' },
+  { key: 'ac', re: s('a', 'c'), id: 's_ac' },
+  { key: 'dK', re: `\\\\Delta\\s*K(?![a-zA-Z_])`, id: 's_dK' },
+  { key: 'eta', re: g('eta'), id: 's_eta' },
+  { key: 'Md', re: s('M', 'd'), id: 's_Md' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -577,6 +605,13 @@ export const OVER_HYD: SymOverride = {
   p: 's_pw',
   l: 's_lseep',
 };
+
+/** A1-8: 中性化(x = 中性化深さ、b = 速さの係数) */
+export const OVER_CARB: SymOverride = { x: 's_xcarb', b: 's_bcarb' };
+/** A1-8: 塩害(x = 表面からの深さ、C = 塩化物イオン濃度、D = 見かけの拡散係数) */
+export const OVER_CL: SymOverride = { x: 's_xdep', C: 's_Ccl', D: 's_Dcl' };
+/** A1-8: 疲労き裂(a = き裂の長さ、C・m = パリス則の係数・指数、N = 繰り返しの回数) */
+export const OVER_CRACK: SymOverride = { a: 's_acrack', C: 's_Cparis', m: 's_mparis', N: 's_Ncyc' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
