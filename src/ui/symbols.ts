@@ -297,6 +297,10 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_eta: { title: 'η(鉄筋の断面の減少率)', short: '腐食で失われた鉄筋の断面積の割合。', body: 'はつり出した鉄筋の重さや径の測定から求める。局部的に深く減る所(孔食)があるので、平均の値だけで判断しない。', see: ['remainingPerf'] },
   s_Md: { title: 'Md(必要な曲げ耐力)', short: '部材に求められる曲げの強さ(kN·m)。この単元では 230 kN·m の例。', body: '実際の照査では、荷重から求めた設計の曲げモーメントに、安全係数を掛けた値と比べる。', see: ['remainingPerf'] },
   s_As1: { title: "As'(腐食した後の鉄筋の断面積)", short: '腐食で減った後の、引張鉄筋の断面積の合計(mm²)。', sym: "As' = As (1 − η)", see: ['remainingPerf'] },
+  // --- A1-9 法令・技術基準の体系 ---
+  s_Rneed: { title: 'R(部材に必要な強さ)', short: '照査を満たすために、部材の耐力(強さの特性値から求めた値)が少なくともいくら要るか。', see: ['asd', 'lsd'] },
+  s_nreq: { title: 'n(必要な強さの倍率)', short: '必要な強さ R を、係数を掛けない荷重 D + L で割った値。全体として見た安全の余裕の大きさ。', sym: 'n = R / (D + L)', see: ['safetyFactor', 'mixStandards'] },
+  s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
 interface Sym {
@@ -612,6 +616,9 @@ export const OVER_CARB: SymOverride = { x: 's_xcarb', b: 's_bcarb' };
 export const OVER_CL: SymOverride = { x: 's_xdep', C: 's_Ccl', D: 's_Dcl' };
 /** A1-8: 疲労き裂(a = き裂の長さ、C・m = パリス則の係数・指数、N = 繰り返しの回数) */
 export const OVER_CRACK: SymOverride = { a: 's_acrack', C: 's_Cparis', m: 's_mparis', N: 's_Ncyc' };
+
+/** A1-9: R = 部材に必要な強さ、n = 必要な強さの倍率、r = 活荷重の割合、L = 活荷重 */
+export const OVER_LAW: SymOverride = { R: 's_Rneed', Rr: 's_Rneed', n: 's_nreq', r: 's_rL', L: 's_Llive' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {

@@ -10,8 +10,9 @@ import LessonA15 from './units/A15.tsx';
 import LessonA16 from './units/A16.tsx';
 import LessonA17 from './units/A17.tsx';
 import LessonA18 from './units/A18.tsx';
+import LessonA19 from './units/A19.tsx';
 
-const LESSONS: Record<string, () => React.JSX.Element> = { 'A1-1': LessonA11, 'A1-2': LessonA12, 'A1-3': LessonA13, 'A1-4': LessonA14, 'A1-5': LessonA15, 'A1-6': LessonA16, 'A1-7': LessonA17, 'A1-8': LessonA18 };
+const LESSONS: Record<string, () => React.JSX.Element> = { 'A1-1': LessonA11, 'A1-2': LessonA12, 'A1-3': LessonA13, 'A1-4': LessonA14, 'A1-5': LessonA15, 'A1-6': LessonA16, 'A1-7': LessonA17, 'A1-8': LessonA18, 'A1-9': LessonA19 };
 
 /** 画面はハッシュで切り替える(# なし = 全体概要、#A1-1 = 単元。古い形 #/u/A1-1 も読む)。ページ内の節へはスクロールで移る */
 function useRoute() {
