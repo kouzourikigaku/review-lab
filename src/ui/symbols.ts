@@ -120,6 +120,8 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_ld: { title: 'l(定着長)', short: '鉄筋を、力を伝えたい位置から先へ埋め込む長さ(mm)。', body: '付着で鉄筋の降伏の力を伝えきれる長さが要る。', see: ['anchorage'] },
   s_pi: { title: 'π(円周率)', short: '3.14…。鉄筋の周の長さは π φ。' },
   s_Lrc: { title: 'L(スパン)', short: '梁の支点の間の長さ(m)。', body: '図3-2 では 4 m。', see: ['rcSection'] },
+  s_bsec: { title: 'b(断面の幅)', short: '長方形の断面の幅(mm)。', body: '図1-3 では 200 mm。', see: ['stress'] },
+  s_Hf: { title: 'H(水平力)', short: '構造物を横に押す力(kN)。地震・風などで生じる。', body: '図1-4 では、上の梁を介して2本の柱に分かれて伝わる。', see: ['stiffness'] },
   // --- A1-4 鋼構造学 ---
   s_sy: { title: 'σy(降伏点)', short: '鋼が降伏し始める応力(N/mm²)。', body: 'この単元では SM400 の例として 235 N/mm²(規格の値は板厚で変わる)。ここを超えると、力をほとんど増やさずに伸びが進む。', see: ['yieldSteel'] },
   s_su: { title: 'σu(引張強さ)', short: '鋼が耐えられる最大の応力(N/mm²)。', body: 'SM400 の「400」は、引張強さの下限が 400 N/mm² という意味。降伏した後、ひずみ硬化で強さが上がって、ここに届く。', see: ['yieldSteel'] },

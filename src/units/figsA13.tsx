@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { C, Fig } from '../doc/ui.tsx';
 import { DRAG_SVG, DragX, Grip } from '../ui/drag.tsx';
-import { Val, ValB as ValBlike } from '../ui/derive.tsx';
+import { SymB, SymT, Val, ValB as ValBlike } from '../ui/derive.tsx';
 import type { Derivation } from '../ui/glossary.tsx';
 import { Arrow } from './figsA11.tsx';
 import { BAR, BETA, ECU, ES, EY, FC, FY, K1, SEC, anchorage, balancedAs, carbYears, crackMoment, effDepth, flexure, ft, shear, steelStress } from './rc.ts';
@@ -74,13 +74,13 @@ export function MaterialFig() {
         <path d={`M${xc0},${yb}L${xc0 - ex * eT},${yb + kc * fT}`} fill="none" stroke={C.orange} strokeWidth={2.5} />
         <path d={`M${xc0 - ex * eT - 4},${yb + kc * fT - 6}l4,6l-3,3l4,5`} fill="none" stroke={C.orange} strokeWidth={1.5} />
         <Val how={dFc} x={cx(0.0012)} y={yb - kc * FC - 8} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.blue} style={halo}>
-          圧縮 f'c = {FC}
+          圧縮 <SymT id="s_fc">f'c</SymT> = {FC}
         </Val>
         <Val how={dEcu} x={cx(ECU)} y={yb + 16} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.blue}>
-          εcu = 0.0035
+          <SymT id="s_ecu">εcu</SymT> = 0.0035
         </Val>
         <Val how={dFt} x={xc0 + 6} y={yb + 26} fontSize={12} fontWeight={700} fill={C.orange} style={halo}>
-          引張 ft ≈ {tn(fT)}(割れる)
+          引張 <SymT id="s_ft">ft</SymT> ≈ {tn(fT)}(割れる)
         </Val>
         <text x={228} y={yb - 6} textAnchor="end" fontSize={11} fill={C.dim}>
           ひずみ
@@ -97,10 +97,10 @@ export function MaterialFig() {
         <path d={`M${xs0},${yb}L${sx(EY)},${yb - ks * FY}L${sx(0.022)},${yb - ks * FY}`} fill="none" stroke={STEEL} strokeWidth={2.5} />
         <line x1={sx(EY)} y1={yb - ks * FY} x2={sx(EY)} y2={yb} stroke={STEEL} strokeDasharray="3 3" />
         <Val how={dFy} x={sx(0.011)} y={yb - ks * FY - 8} textAnchor="middle" fontSize={13} fontWeight={700} fill={STEEL} style={halo}>
-          fy = {FY}(降伏)
+          <SymT id="s_fy">fy</SymT> = {FY}(降伏)
         </Val>
         <Val how={dEy} x={sx(EY) + 4} y={yb + 16} fontSize={12} fontWeight={700} fill={STEEL}>
-          εy ≈ {tn(EY, 4)}
+          <SymT id="s_ey">εy</SymT> ≈ {tn(EY, 4)}
         </Val>
         <text x={sx(0.011)} y={yb - ks * FY + 22} textAnchor="middle" fontSize={11.5} fill={C.dim}>
           力を保ったまま伸びる
@@ -230,7 +230,7 @@ export function BeamCrackFig() {
                 <Grip x={xm} y={top} color={NAVY} r={10} dir="y" />
               </DragX>
               <text x={xm + 16} y={top + 4} fontSize={14} fontWeight={700} fill={NAVY} style={halo}>
-                P = {P} kN
+                <SymT id="s_Pload">P</SymT> = {P} kN
               </text>
               {i === 1 && !rcBroken && cracked && (
                 <Val how={dSs} x={x0 + 6} y={yBot + 30} fontSize={13} fontWeight={700} fill={STEEL} style={halo}>
@@ -380,69 +380,114 @@ export function FlexureFig() {
     <Fig
       n="3-3"
       title="曲げ耐力: 圧縮はコンクリート、引張は鉄筋。鉄筋の量で壊れ方が変わる"
-      caption={`幅 b = ${SEC.b} mm、全高 h = ${SEC.h} mm、有効高さ d = ${SEC.d} mm、f'c = ${FC} N/mm²、SD345(fy = ${FY} N/mm²)。等価応力ブロック(k1 = 0.85、β = 0.8)と終局ひずみ εcu = 0.0035 は例の値で、基準で少し違う。安全係数は掛けていない。断面の鉄筋は D25 の本数に直した目安(多いときは1段に並ばないが、量だけを変えている)。ひずみの図の横の縮尺は、そのときの大きい方のひずみに合わせて変わる。下のグラフは、縦軸・横軸とも平方根の目盛り。`}
+      caption={`一番上の梁は、荷重で下にたわむ様子の模式図(たわみは誇張)。断面は幅 b = ${SEC.b} mm、全高 h = ${SEC.h} mm、有効高さ d = ${SEC.d} mm、f'c = ${FC} N/mm²、SD345(fy = ${FY} N/mm²)。等価応力ブロック(k1 = 0.85、β = 0.8)と終局ひずみ εcu = 0.0035 は例の値で、基準で少し違う。安全係数は掛けていない。断面の鉄筋は D25 の本数に直した目安(多いときは1段に並ばないが、量だけを変えている)。ひずみの図の横の縮尺は、そのときの大きい方のひずみに合わせて変わる。下のグラフは、縦軸・横軸とも平方根の目盛り。`}
     >
-      <p className="text-[13px] text-ink-dim">下のグラフの点(○)をつかんで左右に動かすと、鉄筋の量 As が変わる。点線の下線の数値は、押すと求め方が出る。</p>
-      <svg ref={svg} viewBox="0 0 480 424" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="断面のひずみ・力と、鉄筋の量と曲げ耐力の関係">
+      <p className="text-[13px] text-ink-dim">下のグラフの点(○)をつかんで左右に動かすと、鉄筋の量 As が変わる。点線の下線の数値は、押すと求め方が出る。図の読み方は図の下にまとめた。</p>
+      <svg ref={svg} viewBox="0 0 480 512" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="たわむ梁と、その断面のひずみ・力と、鉄筋の量と曲げ耐力の関係">
+        <defs>
+          <pattern id="crk33" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1={0} y1={0} x2={0} y2={7} stroke="#64748b" strokeWidth={1.2} strokeOpacity={0.55} />
+          </pattern>
+        </defs>
+        {/* たわむ梁(模式図) */}
+        <path d="M40,32Q240,48 440,32L440,50Q240,66 40,50Z" fill={CONC} stroke={C.ink} strokeWidth={1.5} />
+        <path d="M44,47Q240,62 436,47" fill="none" stroke={STEEL} strokeWidth={2.5} />
+        <path d="M56,51.5l-7,12h14Z" fill="#fff" stroke={C.ink} strokeWidth={1.3} />
+        <path d="M424,51.5l-7,12h14Z" fill="#fff" stroke={C.ink} strokeWidth={1.3} />
+        <Arrow x1={240} y1={4} x2={240} y2={38} color={NAVY} w={2.5} />
+        <text x={232} y={16} textAnchor="end" fontSize={11.5} fontWeight={700} fill={NAVY}>
+          荷重
+        </text>
+        {[212, 228, 252, 268].map((x) => (
+          <line key={x} x1={x} y1={57.5} x2={x} y2={49} stroke={C.red} strokeWidth={1.6} />
+        ))}
+        <Arrow x1={346} y1={42} x2={308} y2={42} color={C.blue} w={2} />
+        <Arrow x1={254} y1={42} x2={292} y2={42} color={C.blue} w={2} />
+        <Arrow x1={292} y1={52} x2={258} y2={52} color={STEEL} w={2} />
+        <Arrow x1={308} y1={52} x2={342} y2={52} color={STEEL} w={2} />
+        <line x1={300} y1={24} x2={300} y2={70} stroke={C.violet} strokeWidth={1.5} strokeDasharray="5 3" />
+        <text x={308} y={28} fontSize={11.5} fontWeight={700} fill={C.blue} style={halo}>
+          上側は縮む(圧縮)
+        </text>
+        <text x={308} y={80} fontSize={11.5} fontWeight={700} fill={STEEL} style={halo}>
+          下側は伸びる(引張)→ ひび
+        </text>
+        <text x={292} y={80} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.violet} style={halo}>
+          ここで切った切り口 → ①
+        </text>
+        <g transform="translate(0,88)">
         {/* 断面 */}
-        <text x={sx0} y={20} fontSize={13} fontWeight={700} fill={C.ink}>
-          断面
+        <text x={sx0} y={20} fontSize={12.5} fontWeight={700} fill={C.ink}>
+          ① 断面(切り口)
         </text>
         <rect x={sx0} y={top} width={ks * SEC.b} height={ks * SEC.h} fill={CONC} stroke={C.ink} strokeWidth={1.5} />
+        <rect x={sx0} y={yx} width={ks * SEC.b} height={yh - yx} fill="url(#crk33)" />
         <rect x={sx0} y={top} width={ks * SEC.b} height={ks * r.a} fill={C.blue} fillOpacity={0.25} />
         {bars.map((p, i) => (
           <circle key={i} cx={p.x} cy={p.y} r={3.6} fill={STEEL} />
         ))}
         <text x={sx0 + (ks * SEC.b) / 2} y={yh + 16} textAnchor="middle" fontSize={12} fill={C.dim}>
-          b = {SEC.b}
+          <SymT id="s_brc">b</SymT> = {SEC.b}
         </text>
         <line x1={sx0 + ks * SEC.b + 8} y1={top} x2={sx0 + ks * SEC.b + 8} y2={yd} stroke={C.violet} />
         <text x={sx0 + ks * SEC.b + 12} y={(top + yd) / 2 + 4} fontSize={12} fill={C.violet}>
-          d
+          <SymT id="s_drc">d</SymT>
         </text>
         {/* ひずみ */}
-        <text x={ex0 + 12} y={18} fontSize={13} fontWeight={700} fill={C.ink}>
-          ひずみ
+        <text x={146} y={20} fontSize={12.5} fontWeight={700} fill={C.ink}>
+          ② ひずみ(伸び縮み)
+        </text>
+        <text x={ex0 - 4} y={top + 13} textAnchor="end" fontSize={11} fontWeight={700} fill={C.blue} style={halo}>
+          縮む
+        </text>
+        <text x={ex0 - 4} y={yd - 4} textAnchor="end" fontSize={11} fontWeight={700} fill={STEEL} style={halo}>
+          伸びる
         </text>
         <line x1={ex0} y1={top} x2={ex0} y2={yd} stroke={C.axis} />
         <path d={`M${ex0},${top}L${ex0 - esc * ECU},${top}L${ex0 + esc * r.es},${yd}L${ex0},${yd}`} fill={C.violet} fillOpacity={0.1} stroke={C.violet} strokeWidth={1.8} />
         <line x1={ex0 - 30} y1={yx} x2={ex0 + 40} y2={yx} stroke={C.dim} strokeDasharray="3 3" />
         <Val how={dA} x={ex0 + 42} y={yx + 4} fontSize={11.5} fill={C.dim}>
-          中立軸 x
+          中立軸 <SymT id="s_xna">x</SymT>
         </Val>
         <line x1={ex0 + esc * EY} y1={yd - 10} x2={ex0 + esc * EY} y2={yd + 10} stroke={STEEL} strokeDasharray="2 2" />
         <text x={ex0 - esc * ECU} y={top - 4} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.blue}>
-          εcu
+          <SymT id="s_ecu">εcu</SymT>
         </text>
         <Val how={dEs} x={ex0 + Math.min(esc * r.es, 52)} y={yd + 22} textAnchor="middle" fontSize={12} fontWeight={700} fill={r.yield ? STEEL : C.red}>
-          εs = {tn(r.es, 4)}
+          <SymT id="s_es">εs</SymT> = {tn(r.es, 4)}
         </Val>
         <text x={ex0 + esc * EY} y={yd - 13} textAnchor="middle" fontSize={10.5} fill={STEEL}>
-          εy
+          <SymT id="s_ey">εy</SymT>
         </text>
         {/* 応力と力 */}
-        <text x={bx - 4} y={20} fontSize={13} fontWeight={700} fill={C.ink}>
-          力
+        <text x={bx - 4} y={20} fontSize={12.5} fontWeight={700} fill={C.ink}>
+          ③ 力
+        </text>
+        <text x={bx + 34} y={yC + 18} fontSize={10.5} fill={C.blue} style={halo}>
+          コンクリートが押す力
+        </text>
+        <text x={bx + 34} y={yd + 33} fontSize={10.5} fill={STEEL} style={halo}>
+          鉄筋が引く力
         </text>
         <line x1={bx} y1={top} x2={bx} y2={yd + 6} stroke={C.axis} />
         <rect x={bx} y={top} width={26} height={ks * r.a} fill={C.blue} fillOpacity={0.35} stroke={C.blue} />
         <Arrow x1={bx + 30 + kF * r.T} y1={yC} x2={bx + 30} y2={yC} color={C.blue} w={3} />
         <Arrow x1={bx + 30} y1={yd} x2={bx + 30 + kF * r.T} y2={yd} color={STEEL} w={3} />
         <Val how={dA} x={bx + 34} y={yC - 8} fontSize={12.5} fontWeight={700} fill={C.blue} style={halo}>
-          C = {cm(r.T)} kN
+          <SymT id="s_Crc">C</SymT> = {cm(r.T)} kN
         </Val>
         <Val how={dT} x={bx + 34} y={yd + 18} fontSize={12.5} fontWeight={700} fill={STEEL} style={halo}>
-          T = {cm(r.T)} kN
+          <SymT id="s_Trc">T</SymT> = {cm(r.T)} kN
         </Val>
         <line x1={472} y1={yC} x2={472} y2={yd} stroke={C.violet} />
         <line x1={466} y1={yC} x2={476} y2={yC} stroke={C.violet} />
         <line x1={466} y1={yd} x2={476} y2={yd} stroke={C.violet} />
         <Val how={dMu} x={468} y={(yC + yd) / 2 + 4} textAnchor="end" fontSize={12} fontWeight={700} fill={C.violet} style={halo}>
-          z = {tn(r.z, 0)}
+          <SymT id="s_zarm">z</SymT> = {tn(r.z, 0)}
         </Val>
         {ks * r.a > 14 && (
           <text x={bx + 13} y={(top + ya) / 2 + 4} textAnchor="middle" fontSize={10.5} fill={C.blue}>
-            a
+            <SymT id="s_ablk">a</SymT>
           </text>
         )}
         {/* 状態 */}
@@ -450,22 +495,22 @@ export function FlexureFig() {
           {low ? '鉄筋が少なすぎる' : r.yield ? '鉄筋が先に降伏する' : '鉄筋が多すぎる'}
         </text>
         <Val how={dMu} x={476} y={232} textAnchor="end" fontSize={15} fontWeight={700} fill={C.ink}>
-          Mu = {tn(r.Mu)} kN·m
+          <SymT id="s_Mu">Mu</SymT> = {tn(r.Mu)} kN·m
         </Val>
         {/* グラフ */}
         <line x1={gx0} y1={gy1} x2={gx1} y2={gy1} stroke={C.axis} />
         <line x1={gx0} y1={gy1} x2={gx0} y2={gy0 - 6} stroke={C.axis} />
         <text x={gx0 - 6} y={gy0 - 10} textAnchor="end" fontSize={11} fill={C.dim}>
-          Mu
+          <SymT id="s_Mu">Mu</SymT>
         </text>
         <text x={gx1} y={gy1 + 28} textAnchor="end" fontSize={11} fill={C.dim}>
-          鉄筋の量 As(mm²)
+          鉄筋の量 <SymT id="s_As">As</SymT>(mm²)
         </text>
         <rect x={GX(bal.As)} y={gy0 - 6} width={gx1 - GX(bal.As)} height={gy1 - gy0 + 6} fill={C.red} fillOpacity={0.07} />
         <rect x={gx0} y={GY(MCR.Mcr)} width={GX(260) - gx0} height={gy1 - GY(MCR.Mcr)} fill={C.red} fillOpacity={0.12} />
         <line x1={gx0} y1={GY(MCR.Mcr)} x2={gx1} y2={GY(MCR.Mcr)} stroke={C.red} strokeDasharray="4 3" />
         <Val how={dMcrFlex} x={gx1} y={GY(MCR.Mcr) - 4} textAnchor="end" fontSize={11} fontWeight={700} fill={C.red}>
-          ひびが入る Mcr = {tn(MCR.Mcr)}
+          ひびが入る <SymT id="s_Mcr">Mcr</SymT> = {tn(MCR.Mcr)}
         </Val>
         <line x1={GX(bal.As)} y1={gy0 - 6} x2={GX(bal.As)} y2={gy1} stroke={C.red} strokeDasharray="4 3" />
         <Val how={dBal} x={GX(bal.As) - 4} y={GY(300) + 4} textAnchor="end" fontSize={11} fontWeight={700} fill={C.red}>
@@ -491,9 +536,30 @@ export function FlexureFig() {
           <Grip x={GX(As)} y={GY(r.Mu)} color={C.violet} r={9} />
         </DragX>
         <text x={gx0 + 10} y={gy0 + 8} fontSize={13} fontWeight={700} fill={C.violet} style={halo}>
-          As = {cm(As)}(D25 {tn(nb)} 本分)
+          <SymT id="s_As">As</SymT> = {cm(As)}(D25 {tn(nb)} 本分)
         </text>
+        </g>
       </svg>
+      <div className="mt-2 rounded-lg border border-studio-600 px-3 py-2 text-[13.5px] leading-relaxed">
+        <p className="font-bold">図の読み方</p>
+        <ol className="mt-1 list-decimal space-y-1 pl-5">
+          <li>
+            一番上の梁: 荷重で下にたわむと、梁の上側は縮み、下側は伸びる。コンクリートは引っ張りに弱いので、下側にはひびが入る。紫の点線で切った切り口を、①〜③ で見る。
+          </li>
+          <li>
+            ① 断面: 青く塗った部分は、押しつぶされる向きに力を受けるコンクリート(深さ <SymB id="s_ablk">a</SymB>)。斜線の部分は、ひびが入っていて引っ張りを受け持たない。下の丸が鉄筋で、引っ張りは鉄筋だけが受け持つ。
+          </li>
+          <li>
+            ② ひずみ: 高さごとの伸び縮みの量(横の長さ)。上の縁は縮み(左)、下は伸びる(右)。0 になる高さが中立軸 <SymB id="s_xna">x</SymB>。上の縁が <SymB id="s_ecu">εcu</SymB> = 0.0035 まで縮むとコンクリートがつぶれる。そのとき鉄筋の伸び <SymB id="s_es">εs</SymB> が <SymB id="s_ey">εy</SymB>(降伏の伸び)を超えていれば、鉄筋が先に降伏している。
+          </li>
+          <li>
+            ③ 力: コンクリートが押す力 <SymB id="s_Crc">C</SymB> と、鉄筋が引く力 <SymB id="s_Trc">T</SymB> は、大きさが同じで向きが逆。その間の距離 <SymB id="s_zarm">z</SymB> を掛けた <SymB id="s_Mu">Mu</SymB> = T × z が、断面が耐えられる曲げ(曲げ耐力)。
+          </li>
+          <li>
+            下のグラフ: 横は鉄筋の量、縦は曲げ耐力。鉄筋を増やすほど強くなるが、左の赤い帯(少なすぎ: ひびが入った瞬間に壊れる)と、右の赤い帯(多すぎ: 鉄筋が伸びきる前にコンクリートが急につぶれる)は避ける。その間なら、鉄筋が先に降伏し、大きくたわんで前触れを見せてから壊れる。
+          </li>
+        </ol>
+      </div>
       <p className="mt-1 rounded-lg bg-studio-800 px-3 py-2 text-[14px] font-bold leading-relaxed" style={{ color: state.c }}>
         {state.t}
       </p>
@@ -515,7 +581,7 @@ export function ShearFig() {
   const Vd = 300; // 仮の作用せん断力
   const k = 0.24; // 1 mm あたりの px
   const xs = 56; // 支点の位置
-  const yT = 34;
+  const yT = 52;
   const yB = yT + k * SEC.h;
   const yS = yT + k * SEC.d; // 主鉄筋
   const cov = k * 45;
@@ -524,10 +590,16 @@ export function ShearFig() {
   const c0 = xs + k * 120;
   const c1 = c0 + k * r.z;
   const crossing = stirrups.filter((x) => x > c0 && x < c1);
+  // ひび割れの中ほど(斜めの引張の矢印の起点)
+  const mx = (c0 + 4 + c1) / 2;
+  const my = yS - (k * r.z) / 2;
+  const u = Math.SQRT1_2;
   const setTo = (v: number) => setS(Math.min(400, Math.max(100, Math.round(v / 25) * 25)));
   const grabX = stirrups[1];
   const kV = 0.55; // 1 kN あたりの px
-  const yBar = 238;
+  const yBar = 296;
+  const xP = 446; // 荷重の位置
+  const kA = 0.15; // 力の矢印: 1 kN あたりの px
   const ok = r.V >= Vd;
   const dVc: Derivation = {
     title: `コンクリートが受け持つ Vc ≈ ${tn(r.Vc, 0)} kN`,
@@ -562,10 +634,13 @@ export function ShearFig() {
     <Fig
       n="3-4"
       title="せん断: 斜めのひび割れを、スターラップが縫い止める"
-      caption={`梁の端(支点の近く)。断面は図3-3 と同じ(幅 400・全高 670・有効高さ 600 mm、3-D25)。スターラップは D13 の2本足(SD345)。斜めひび割れは 45° で、高さ z = d/1.15 の間に入るとした(土木学会示方書の形)。安全係数は掛けていない。比べる相手のせん断力 300 kN は仮の値。棒の長さは力に比例する。`}
+      caption={`梁の端(支点の近く)。支点が押し上げる力(反力)と、右の荷重は、どちらも仮の 300 kN で、その間の部分には上下にずらそうとする力(せん断力)が 300 kN 働く。断面は図3-3 と同じ(幅 400・全高 670・有効高さ 600 mm、3-D25)。スターラップは D13 の2本足(SD345)。斜めひび割れは 45° で、高さ z = d/1.15 の間に入るとした(土木学会示方書の形)。安全係数は掛けていない。比べる相手のせん断力 300 kN は仮の値。棒の長さは力に比例する。`}
     >
       <p className="text-[13px] text-ink-dim">左から2本目のスターラップ(○)をつかんで左右に動かすと、間隔 s が変わる。点線の下線の数値は、押すと求め方が出る。</p>
-      <svg ref={svg} viewBox="0 0 480 300" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="梁の端の斜めひび割れとスターラップ">
+      <p className="mt-1 text-[13px] leading-relaxed">
+        支点は梁を押し上げ(灰色の矢印)、荷重は押し下げる(紺の矢印)。その間の部分は、左右で上下に食い違うようにずれようとする(せん断)。このとき斜め 45° の向きに引っ張られ(赤の矢印)、それに直角な向きに斜めのひびが入る。ひびを横切るスターラップ(オレンジ)が上下に引っ張られて、ひびが開くのを止める。
+      </p>
+      <svg ref={svg} viewBox="0 0 480 356" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="梁の端に働く力と、斜めひび割れとスターラップ">
         <rect x={20} y={yT} width={452} height={yB - yT} fill={CONC} stroke={C.ink} strokeWidth={1.5} />
         <path d={`M${xs},${yB}l-9,15h18Z`} fill="#fff" stroke={C.ink} strokeWidth={1.5} />
         <line x1={24} y1={yS} x2={470} y2={yS} stroke={STEEL} strokeWidth={4} />
@@ -574,8 +649,30 @@ export function ShearFig() {
           const hit = crossing.includes(x);
           return <line key={x} x1={x} y1={yT + cov} x2={x} y2={yB - cov} stroke={hit ? C.orange : '#94a3b8'} strokeWidth={hit ? 3 : 2} />;
         })}
+        {/* 作用する力: 支点の反力(上向き)と荷重(下向き)。大きさは同じ */}
+        <Arrow x1={xs} y1={yB + 17 + kA * Vd} x2={xs} y2={yB + 17} color="#475569" w={3} />
+        <text x={xs + 10} y={yB + 12 + kA * Vd} fontSize={11.5} fontWeight={700} fill="#475569" style={halo}>
+          支点の反力 {Vd} kN(仮)
+        </text>
+        <Arrow x1={xP} y1={yT - 2 - kA * Vd} x2={xP} y2={yT - 2} color={NAVY} w={3} />
+        <text x={xP - 8} y={yT - 30} textAnchor="end" fontSize={11.5} fontWeight={700} fill={NAVY} style={halo}>
+          荷重 {Vd} kN(仮)
+        </text>
         {/* 斜めひび割れ */}
         <path d={`M${c0},${yB}L${c0 + 4},${yS}L${c1},${yS - k * r.z}`} fill="none" stroke={C.red} strokeWidth={2.5} />
+        {/* 斜めの引張(ひび割れに直角に引き離す) */}
+        <Arrow x1={mx + 5 * u} y1={my + 5 * u} x2={mx + 30 * u} y2={my + 30 * u} color={C.red} w={2.2} />
+        <Arrow x1={mx - 5 * u} y1={my - 5 * u} x2={mx - 30 * u} y2={my - 30 * u} color={C.red} w={2.2} />
+        <text x={mx - 24 * u - 4} y={my - 24 * u - 6} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.red} style={halo}>
+          斜めの引張
+        </text>
+        {/* ひび割れを横切るスターラップは、上下に引っ張られる */}
+        {crossing.map((x) => (
+          <g key={x}>
+            <Arrow x1={x + 6} y1={yT + cov + 20} x2={x + 6} y2={yT + cov + 2} color={C.orange} w={1.6} />
+            <Arrow x1={x + 6} y1={yB - cov - 20} x2={x + 6} y2={yB - cov - 2} color={C.orange} w={1.6} />
+          </g>
+        ))}
         <Val how={dN} x={c1 + 6} y={yS - k * r.z + 4} fontSize={12.5} fontWeight={700} fill={C.orange} style={halo}>
           横切る {crossing.length} 組
         </Val>
@@ -591,17 +688,17 @@ export function ShearFig() {
         </DragX>
         <line x1={stirrups[0]} y1={yT - 8} x2={grabX} y2={yT - 8} stroke={C.violet} />
         <text x={(stirrups[0] + grabX) / 2} y={yT - 12} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={C.violet}>
-          s = {s}
+          <SymT id="s_src">s</SymT> = {s}
         </text>
         {/* 耐力の棒 */}
         <rect x={60} y={yBar} width={kV * r.Vc} height={18} fill="#64748b" />
         <rect x={60 + kV * r.Vc} y={yBar} width={kV * r.Vs} height={18} fill={C.orange} />
         <Val how={dVc} x={64} y={yBar + 13.5} fontSize={11.5} fontWeight={700} fill="#fff">
-          Vc {tn(r.Vc, 0)}
+          <SymT id="s_Vc">Vc</SymT> {tn(r.Vc, 0)}
         </Val>
         {kV * r.Vs > 50 && (
           <Val how={dVs} x={60 + kV * r.Vc + 4} y={yBar + 13.5} fontSize={11.5} fontWeight={700} fill="#fff">
-            Vs {tn(r.Vs, 0)}
+            <SymT id="s_Vs">Vs</SymT> {tn(r.Vs, 0)}
           </Val>
         )}
         <line x1={60 + kV * Vd} y1={yBar - 8} x2={60 + kV * Vd} y2={yBar + 26} stroke={C.ink} strokeWidth={2} strokeDasharray="4 3" />
@@ -636,15 +733,23 @@ export function CoverFig() {
   const fl = flexure(1520, SEC.b, d);
   const Mu = fl.Mu;
   const reach = c < front;
-  // 断面の右下の角を拡大(1.5 px/mm)
+  // 上: 梁全体の模式図。下: 断面の左下の角を拡大(1.5 px/mm)。拡大図は OY だけ下にずらす
+  const OY = 128;
   const k = 1.5;
   const xL = 20; // 側面
   const yBot = 226; // 下面
-  const w = 170; // 図の幅(mm 相当 113)
+  const w = 188; // 図の幅(mm 相当 125)
   const yStir = yBot - k * c; // スターラップの外側
   const ySb = yStir - k * BAR.D13.phi; // スターラップの内側
   const yBar = ySb - (k * BAR.D25.phi) / 2;
   const xStir = xL + k * c;
+  // スターラップの太さの中心線(描く線の位置)と、主鉄筋の中心
+  const sHalf = (k * BAR.D13.phi) / 2;
+  const xRight = xL + w + 20;
+  const rBar = (k * BAR.D25.phi) / 2;
+  const bar0 = xStir + k * BAR.D13.phi + rBar + 1;
+  const barXs = [bar0, bar0 + 70].filter((x, i) => i === 0 || x + rBar < xRight - 2);
+  const gripX = barXs[barXs.length - 1];
   const setTo = (v: number) => setC(Math.min(90, Math.max(20, Math.round(v / 5) * 5)));
   const dYears: Derivation = {
     title: `中性化が鉄筋に届くまで ≈ ${tn(years, 0)} 年`,
@@ -673,19 +778,59 @@ export function CoverFig() {
     <Fig
       n="3-5"
       title="かぶり: 厚いほど長持ちするが、有効高さは小さくなる"
-      caption={`図3-3 の断面の、右下の角を拡大(幅は途中まで)。かぶり c はスターラップの外側から測る。中性化の速さの係数 k = ${kC} mm/√年と、考える期間 ${life} 年は説明用の例の値。灰色の帯は ${life} 年後に中性化している部分。かぶりの最小の値は、環境と部材の種類で基準が決める。`}
+      caption={`上は梁全体を横から見た模式図と、その断面(どちらも縮尺は合っていない)。下は、断面の左下の角を拡大した図(幅は途中まで)。かぶり c はスターラップの外側から測る。中性化の速さの係数 k = ${kC} mm/√年と、考える期間 ${life} 年は説明用の例の値。灰色の帯は ${life} 年後に中性化している部分。かぶりの最小の値は、環境と部材の種類で基準が決める。`}
     >
       <p className="text-[13px] text-ink-dim">鉄筋(○)をつかんで上下に動かすと、かぶり c が変わる。点線の下線の数値は、押すと求め方が出る。</p>
-      <svg ref={svg} viewBox="0 0 480 250" className="mt-1 w-full select-none" style={DRAG_SVG_Y} role="group" aria-label="かぶりと中性化と有効高さ">
+      <svg ref={svg} viewBox="0 0 480 378" className="mt-1 w-full select-none" style={DRAG_SVG_Y} role="group" aria-label="梁の中の鉄筋と、かぶりと中性化と有効高さ">
+        {/* 梁全体(横から見る、模式図) */}
+        <text x={20} y={14} fontSize={12.5} fontWeight={700} fill={C.ink}>
+          梁全体(横から見る)
+        </text>
+        <rect x={30} y={26} width={300} height={58} fill={CONC} stroke={C.ink} strokeWidth={1.5} />
+        {Array.from({ length: 15 }, (_, i) => 40 + i * 20).map((x) => (
+          <line key={x} x1={x} y1={30} x2={x} y2={80} stroke="#94a3b8" strokeWidth={1.6} />
+        ))}
+        <line x1={34} y1={32} x2={326} y2={32} stroke={STEEL} strokeWidth={2} strokeOpacity={0.7} />
+        <line x1={34} y1={76} x2={326} y2={76} stroke={STEEL} strokeWidth={4} />
+        <path d="M50,84l-7,12h14Z" fill="#fff" stroke={C.ink} strokeWidth={1.3} />
+        <path d="M310,84l-7,12h14Z" fill="#fff" stroke={C.ink} strokeWidth={1.3} />
+        <line x1={190} y1={20} x2={190} y2={92} stroke={C.violet} strokeWidth={1.5} strokeDasharray="5 3" />
+        <text x={190} y={104} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.violet}>
+          ここで切る
+        </text>
+        <text x={330} y={16} textAnchor="end" fontSize={11} fontWeight={700} fill="#64748b">
+          スターラップ(輪にして巻く)
+        </text>
+        <text x={30} y={118} fontSize={11} fontWeight={700} fill={STEEL}>
+          下側の主鉄筋 3-D25(引っ張りを受け持つ)
+        </text>
+        {/* 断面(模式図) */}
+        <text x={416} y={14} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={C.ink}>
+          断面
+        </text>
+        <rect x={392} y={22} width={48} height={80} fill={CONC} stroke={C.ink} strokeWidth={1.5} />
+        <rect x={397.5} y={27.5} width={37} height={69} rx={2} fill="none" stroke="#94a3b8" strokeWidth={1.8} />
+        {[403, 416, 429].map((x) => (
+          <circle key={x} cx={x} cy={91.5} r={3} fill={STEEL} />
+        ))}
+        {[403, 429].map((x) => (
+          <circle key={x} cx={x} cy={32.5} r={2} fill={STEEL} fillOpacity={0.7} />
+        ))}
+        <rect x={387} y={84} width={24} height={23} fill="none" stroke={C.red} strokeWidth={2} />
+        <text x={378} y={122} fontSize={11.5} fontWeight={700} fill={C.red}>
+          この角を拡大 ↓
+        </text>
+        <line x1={0} y1={OY - 2} x2={480} y2={OY - 2} stroke={C.axis} strokeDasharray="2 3" />
+        <g transform={`translate(0,${OY})`}>
         <rect x={xL} y={20} width={w + 20} height={yBot - 20} fill={CONC} />
         {/* 中性化した部分 */}
         <path d={`M${xL},20L${xL + k * front},20L${xL + k * front},${yBot - k * front}L${xL + w + 20},${yBot - k * front}L${xL + w + 20},${yBot}L${xL},${yBot}Z`} fill="#94a3b8" fillOpacity={0.45} />
         <line x1={xL} y1={yBot} x2={xL + w + 20} y2={yBot} stroke={C.ink} strokeWidth={2} />
         <line x1={xL} y1={20} x2={xL} y2={yBot} stroke={C.ink} strokeWidth={2} />
         {/* スターラップ(L 字に描く)と主鉄筋 */}
-        <path d={`M${xStir},20L${xStir},${yStir}L${xL + w + 20},${yStir}`} fill="none" stroke={reach ? C.red : STEEL} strokeWidth={k * BAR.D13.phi} strokeLinejoin="round" />
-        {[0, 1].map((i) => (
-          <circle key={i} cx={xStir + k * BAR.D13.phi / 2 + (k * BAR.D25.phi) / 2 + 2 + i * 70} cy={yBar} r={(k * BAR.D25.phi) / 2} fill={STEEL} />
+        <path d={`M${xStir + sHalf},20L${xStir + sHalf},${yStir - sHalf}L${xRight},${yStir - sHalf}`} fill="none" stroke={reach ? C.red : STEEL} strokeWidth={k * BAR.D13.phi} strokeLinejoin="round" />
+        {barXs.map((x) => (
+          <circle key={x} cx={x} cy={yBar} r={rBar} fill={STEEL} />
         ))}
         <Val how={dFront} x={xL + k * front + 6} y={34} fontSize={11.5} fontWeight={700} fill="#475569" style={halo}>
           {life} 年後の中性化 {tn(front, 0)} mm
@@ -693,10 +838,10 @@ export function CoverFig() {
         {/* かぶりの寸法 */}
         <line x1={xL + w - 12} y1={yStir} x2={xL + w - 12} y2={yBot} stroke={C.violet} strokeWidth={1.5} />
         <text x={xL + w - 16} y={(yStir + yBot) / 2 + 5} textAnchor="end" fontSize={14} fontWeight={700} fill={C.violet} style={halo}>
-          c = {c}
+          <SymT id="s_crc">c</SymT> = {c}
         </text>
-        <DragX svg={svg} axis="y" hit={{ x: xStir, y: yBar - 20, w: 160, h: yBot - yBar + 10 }} onX={(py) => setTo((yBot - py) / k - BAR.D13.phi - BAR.D25.phi / 2)} onStep={(dd) => setTo(c - dd * 5)} label="かぶり c" valueText={`${c} mm`}>
-          <Grip x={xStir + k * BAR.D13.phi / 2 + (k * BAR.D25.phi) / 2 + 2 + 70} y={yBar} color={C.violet} r={10} dir="y" />
+        <DragX svg={svg} axis="y" hit={{ x: xStir, y: yBar - 20, w: xRight - xStir, h: yStir - yBar + 22 }} onX={(py) => setTo((yBot - (py - OY)) / k - BAR.D13.phi - BAR.D25.phi / 2)} onStep={(dd) => setTo(c - dd * 5)} label="かぶり c" valueText={`${c} mm`}>
+          <Grip x={gripX} y={yBar} color={C.violet} r={10} dir="y" />
         </DragX>
         {reach && (
           <text x={xStir + 24} y={56} fontSize={12.5} fontWeight={700} fill={C.red} style={halo}>
@@ -723,11 +868,12 @@ export function CoverFig() {
           曲げの強さ
         </text>
         <Val how={dD} x={236} y={162} fontSize={14} fontWeight={700} fill={C.violet}>
-          有効高さ d = {tn(d)} mm
+          有効高さ <SymT id="s_drc">d</SymT> = {tn(d)} mm
         </Val>
         <Val how={dMu} x={236} y={186} fontSize={14} fontWeight={700} fill={C.ink}>
-          曲げ耐力 Mu = {tn(Mu)} kN·m
+          曲げ耐力 <SymT id="s_Mu">Mu</SymT> = {tn(Mu)} kN·m
         </Val>
+        </g>
       </svg>
     </Fig>
   );
@@ -792,7 +938,7 @@ export function AnchorFig() {
         <line x1={x0} y1={156} x2={x0} y2={168} stroke={C.violet} />
         <line x1={face} y1={156} x2={face} y2={168} stroke={C.violet} />
         <text x={(x0 + face) / 2} y={180} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.violet}>
-          l = {cm(l)} mm({tn(l / BAR.D25.phi, 0)}φ)
+          <SymT id="s_ld">l</SymT> = {cm(l)} mm({tn(l / BAR.D25.phi, 0)}<SymT id="s_dia">φ</SymT>)
         </text>
         <DragX svg={svg} hit={{ x: x0 - 20, y: yBar - 24, w: 40, h: 48 }} onX={(px) => setTo((face - px) / k)} onStep={(dd) => setTo(l - dd * 50)} label="埋め込む長さ l" valueText={`${l} mm`}>
           <Grip x={x0} y={yBar} color={C.violet} r={10} />

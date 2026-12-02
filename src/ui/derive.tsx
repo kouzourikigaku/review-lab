@@ -1,5 +1,5 @@
 import type { ReactNode, SVGProps } from 'react';
-import { useGlossary } from './glossary.tsx';
+import { entryTitle, useGlossary } from './glossary.tsx';
 import type { Derivation } from './glossary.tsx';
 import { useSymOver } from './Tex.tsx';
 
@@ -45,6 +45,46 @@ export function ValB({ how: d, children, className = '' }: { how: Derivation; ch
   const go = useOpenDerive(d);
   return (
     <button type="button" className={`val-b num ${className}`} onClick={go} aria-label={`${d.title}の求め方`}>
+      {children}
+    </button>
+  );
+}
+
+/**
+ * 図の中の記号(SVG の tspan)。押すと記号の説明が出る(式の中の記号と同じ)。
+ * 図の文字の、記号の部分だけを包む: <text>…<SymT id="s_ecu">εcu</SymT>…</text>
+ */
+export function SymT({ id, children }: { id: string; children: ReactNode }) {
+  const open = useGlossary();
+  return (
+    <tspan
+      className="sym-t"
+      role="button"
+      tabIndex={0}
+      aria-label={`${entryTitle(id)}の説明`}
+      data-symt={id}
+      onClick={(e) => {
+        e.stopPropagation();
+        open(id);
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open(id);
+        }
+      }}
+    >
+      {children}
+    </tspan>
+  );
+}
+
+/** 図の下の文(HTML)の中の記号。押すと記号の説明が出る */
+export function SymB({ id, children }: { id: string; children: ReactNode }) {
+  const open = useGlossary();
+  return (
+    <button type="button" className="sym-b" data-symt={id} onClick={() => open(id)} aria-label={`${entryTitle(id)}の説明`}>
       {children}
     </button>
   );

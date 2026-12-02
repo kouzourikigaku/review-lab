@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { C, Fig } from '../doc/ui.tsx';
 import { DRAG_SVG, DragX, Grip } from '../ui/drag.tsx';
-import { Val, ValB } from '../ui/derive.tsx';
+import { Val, ValB, SymT } from '../ui/derive.tsx';
 import type { Derivation } from '../ui/glossary.tsx';
 import { sharePair } from './beam.ts';
 
@@ -55,7 +55,7 @@ export function FreeBodyFig() {
           <Arrow key={i} x1={x0 + ((x1 - x0) * i) / 12} y1={36} x2={x0 + ((x1 - x0) * i) / 12} y2={y - 6} color={NAVY} w={1.2} />
         ))}
         <Val how={D11_W} x={x0} y={26} fontSize={16} fill={NAVY} fontWeight={700}>
-          w = 10 kN/m
+          <SymT id="s_w">w</SymT> = 10 kN/m
         </Val>
         <Arrow x1={(x0 + x1) / 2} y1={8} x2={(x0 + x1) / 2} y2={y - 6} color={C.violet} w={3} dash="5 4" />
         <Val how={D11_SUM} x={(x0 + x1) / 2 + 8} y={18} fontSize={16} fill={C.violet} fontWeight={700}>
@@ -68,14 +68,14 @@ export function FreeBodyFig() {
         <Arrow x1={x0} y1={162} x2={x0} y2={y + 26} color={GRAY} w={2.5} />
         <Arrow x1={x1} y1={162} x2={x1} y2={y + 26} color={GRAY} w={2.5} />
         <Val how={D11_R} x={x0 + 8} y={160} fontSize={16} fill={GRAY} fontWeight={700}>
-          RA = 30 kN
+          <SymT id="s_R">RA</SymT> = 30 kN
         </Val>
         <Val how={D11_R} x={x1 - 8} y={160} textAnchor="end" fontSize={16} fill={GRAY} fontWeight={700}>
-          RB = 30 kN
+          <SymT id="s_R">RB</SymT> = 30 kN
         </Val>
         <line x1={x0} y1={180} x2={x1} y2={180} stroke={C.violet} strokeWidth={1} />
         <text x={(x0 + x1) / 2} y={176} textAnchor="middle" fontSize={14} fill={C.violet}>
-          L = 6 m
+          <SymT id="s_L">L</SymT> = 6 m
         </text>
       </svg>
     </Fig>
@@ -109,10 +109,10 @@ export function SectionStressFig() {
         <rect x={90} y={top} width={80} height={h} fill="#e3e9f2" stroke={C.ink} strokeWidth={2} />
         <line x1={80} y1={top + h / 2} x2={cx + s + 30} y2={top + h / 2} stroke={C.axis} strokeDasharray="4 3" />
         <text x={130} y={top + h + 22} textAnchor="middle" fontSize={14} fill={C.dim}>
-          b = 200 mm
+          <SymT id="s_bsec">b</SymT> = 200 mm
         </text>
         <text x={82} y={top + h / 2 - 6} textAnchor="end" fontSize={14} fill={C.dim}>
-          h = 400
+          <SymT id="s_hrect">h</SymT> = 400
         </text>
         <text x={cx + s + 34} y={top + h / 2 + 4} fontSize={14} fill={C.dim}>
           中立軸
@@ -169,7 +169,7 @@ export function PairFig() {
         <rect x={110} y={36} width={260} height={14} fill={C.ink} />
         <Arrow x1={40} y1={43} x2={106} y2={43} color={NAVY} w={3} />
         <text x={30} y={28} fontSize={16} fill={NAVY} fontWeight={700}>
-          水平力 H
+          水平力 <SymT id="s_Hf">H</SymT>
         </text>
         <rect x={160 - w1 / 2} y={50} width={w1} height={110} fill="#cbd5e3" stroke={C.ink} />
         <rect x={320 - w2 / 2} y={50} width={w2} height={110} fill="#cbd5e3" stroke={C.ink} />

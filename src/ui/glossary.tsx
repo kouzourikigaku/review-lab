@@ -327,6 +327,11 @@ export const GLOSSARY: Record<string, Entry> = {
 /** 用語と、式の中の記号の説明を合わせた表 */
 const ENTRIES: Record<string, Entry> = { ...GLOSSARY, ...SYM_ENTRIES };
 
+/** 説明の見出し(無ければ id) */
+export const entryTitle = (k: string) => ENTRIES[k]?.title ?? k;
+/** 説明があるか */
+export const hasEntry = (k: string) => k in ENTRIES;
+
 /** 図の中の数値の求め方。lines = 式(LaTeX)の段、上から順に。over = 記号の読み替え(開いた場所のものを引き継ぐ) */
 export interface Derivation {
   title: string;

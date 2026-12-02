@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { C, Fig, Seg } from '../doc/ui.tsx';
 import { DRAG_SVG, DragX, Grip } from '../ui/drag.tsx';
 import { FitTex } from '../ui/Tex.tsx';
-import { Val, ValB } from '../ui/derive.tsx';
+import { Val, ValB, SymT } from '../ui/derive.tsx';
 import { cutDerive, deflection, loadDerive, supportDerive } from './beamDerive.ts';
 import { cutAt, extremes, solveBeam } from './beam.ts';
 import type { Load, Support } from './beam.ts';
@@ -237,14 +237,11 @@ export default function BeamFig() {
             <Arrow x={xcPx - 5} y1={yBeam + 4 + KF * -cut.V} y2={yBeam + 4} color={C.orange} w={3} />
           )
         ) : null}
-        <Val how={dCut} x={xcPx + 6} y={yBeam + 22 + (KF * Math.abs(cut.V)) / 2} fontSize={15} fill={C.orange} fontWeight={700} style={halo}>
-          V = {num(cut.V)}
+        <Val how={dCut} x={xc > 4.4 ? xcPx - 18 : xcPx + 18} textAnchor={xc > 4.4 ? 'end' : 'start'} y={yBeam + 22 + (KF * Math.abs(cut.V)) / 2} fontSize={15} fill={C.orange} fontWeight={700} style={halo}>
+          <SymT id="s_V">V</SymT> = {num(cut.V)}
         </Val>
 
-        {/* せん断力 */}
-        <text x={4} y={yV - 68} fontSize={16} fontWeight={700} fill={C.ink}>
-          せん断力 V(kN)
-        </text>
+        {/* せん断力(見出しは、切る線の当たり範囲より上に重ねるため最後に描く) */}
         <path d={area(r.xs, r.V, yV, (v) => yV - v * kV)} fill={C.orange} fillOpacity={0.15} stroke="none" />
         <path d={path(r.xs, r.V, (v) => yV - v * kV, 1)} fill="none" stroke={C.orange} strokeWidth={2} />
         <line x1={sx(0)} y1={yV} x2={sx(L)} y2={yV} stroke={C.axis} strokeWidth={1.2} />
@@ -260,12 +257,6 @@ export default function BeamFig() {
         )}
 
         {/* 曲げモーメント(引張側に描く: 正 = 下側が引張 → 軸の下) */}
-        <text x={4} y={yM - 84} fontSize={16} fontWeight={700} fill={C.ink}>
-          曲げモーメント M(kN·m)
-          <tspan fontSize={13} fontWeight={400} fill={C.dim} dx={8}>
-            引張になる側に描く
-          </tspan>
-        </text>
         <path d={area(r.xs, r.M, yM, (m) => yM + m * kM)} fill={C.orange} fillOpacity={0.15} stroke="none" />
         <path d={path(r.xs, r.M, (m) => yM + m * kM, 1)} fill="none" stroke={C.orange} strokeWidth={2} />
         <line x1={sx(0)} y1={yM} x2={sx(L)} y2={yM} stroke={C.axis} strokeWidth={1.2} />
@@ -312,6 +303,16 @@ export default function BeamFig() {
             <Grip x={sx(a)} y={74 - KF * P - 4} color={NAVY} r={10} />
           </DragX>
         )}
+        {/* グラフの見出し: 記号を押せるように、切る線の当たり範囲より上に描く */}
+        <text x={4} y={yV - 68} fontSize={16} fontWeight={700} fill={C.ink}>
+          せん断力 <SymT id="s_V">V</SymT>(kN)
+        </text>
+        <text x={4} y={yM - 84} fontSize={16} fontWeight={700} fill={C.ink}>
+          曲げモーメント <SymT id="s_M">M</SymT>(kN·m)
+          <tspan fontSize={13} fontWeight={400} fill={C.dim} dx={8}>
+            引張になる側に描く
+          </tspan>
+        </text>
       </svg>
       <CutNote RA={r.RA} MA={MA} cut={cut} xc={xc} a={a} kind={kind} sup={sup} />
       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg bg-studio-800 px-3 py-2 text-sm sm:grid-cols-4">

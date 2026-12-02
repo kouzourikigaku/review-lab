@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { C, Fig, Seg } from '../doc/ui.tsx';
 import { DRAG_SVG, DragX, Grip } from '../ui/drag.tsx';
-import { Val, ValB } from '../ui/derive.tsx';
+import { SymB, SymT, Val, ValB } from '../ui/derive.tsx';
 import type { Derivation } from '../ui/glossary.tsx';
 import { Arrow } from './figsA11.tsx';
 import { BOLT, E, EPS_Y, FAT, NU, SU, SY, column, fatigueLife, fillet, hShape, plate, plateLimit, rectMoment, slip } from './steel.ts';
@@ -73,13 +73,13 @@ export function StressStrainFig() {
           破断
         </text>
         <Val how={dSu} x={ax + akx * EU} y={y(SU) + 20} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={STEEL} style={halo}>
-          引張強さ σu = {SU}
+          引張強さ <SymT id="s_su">σu</SymT> = {SU}
         </Val>
         <text x={ax + akx * 6} y={y(sig(6)) + 24} fontSize={11.5} fill={C.dim}>
           ひずみ硬化
         </text>
         <Val how={dSy} x={ax + 6} y={y(SY) + 16} fontSize={12.5} fontWeight={700} fill={C.blue} style={halo}>
-          降伏点 σy = {SY}
+          降伏点 <SymT id="s_sy">σy</SymT> = {SY}
         </Val>
         {[0, 10, 20].map((e) => (
           <text key={e} x={ax + akx * e} y={yb + 14} textAnchor="middle" fontSize={10.5} fill={C.dim}>
@@ -102,10 +102,10 @@ export function StressStrainFig() {
           降伏棚(力を保ったまま伸びる)
         </text>
         <text x={bx + 14} y={y(120)} fontSize={11.5} fill={C.dim}>
-          ← 弾性(傾き E)
+          ← 弾性(傾き <SymT id="s_E">E</SymT>)
         </text>
         <Val how={dEy} x={bx + bkx * EPS_Y * 100 + 4} y={yb - 8} fontSize={12} fontWeight={700} fill={C.blue}>
-          εy ≈ {tn(EPS_Y, 4)}
+          <SymT id="s_eyst">εy</SymT> ≈ {tn(EPS_Y, 4)}
         </Val>
         {[1, 2].map((e) => (
           <text key={e} x={bx + bkx * e} y={yb + 14} textAnchor="middle" fontSize={10.5} fill={C.dim}>
@@ -209,10 +209,10 @@ export function PlasticFig() {
         <line x1={ax + kS} y1={top - 6} x2={ax + kS} y2={top + hh + 6} stroke={C.blue} strokeDasharray="2 3" />
         <path d={`M${ax},${top}${prof}L${ax},${top + hh}Z`} fill={C.violet} fillOpacity={0.14} stroke={C.violet} strokeWidth={1.8} />
         <Val how={dSy} x={ax - kS} y={top + hh + 20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.blue}>
-          −σy
+          −<SymT id="s_sy">σy</SymT>
         </Val>
         <Val how={dSy} x={ax + kS} y={top + hh + 20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.blue}>
-          σy
+          <SymT id="s_sy">σy</SymT>
         </Val>
         <Val how={dCore} x={8} y={top + hh + 38} fontSize={12} fontWeight={700} fill={C.violet}>
           弾性の芯 = 全高の {tn(r.core * 100, 0)}%
@@ -221,10 +221,10 @@ export function PlasticFig() {
         <line x1={gx0} y1={gy1} x2={gx1} y2={gy1} stroke={C.axis} />
         <line x1={gx0} y1={gy1} x2={gx0} y2={gy0 - 10} stroke={C.axis} />
         <text x={gx0 + 4} y={gy0 - 14} fontSize={11} fill={C.dim}>
-          M/My
+          <SymT id="s_M">M</SymT>/<SymT id="s_My">My</SymT>
         </text>
         <text x={gx1} y={gy1 + 28} textAnchor="end" fontSize={11} fill={C.dim}>
-          曲率 φ/φy
+          曲率 <SymT id="s_curv">φ</SymT>/<SymT id="s_phiy">φy</SymT>
         </text>
         {[1, 2, 4, 8].map((v) => (
           <text key={v} x={GX(v)} y={gy1 + 14} textAnchor="middle" fontSize={10.5} fill={C.dim}>
@@ -241,21 +241,21 @@ export function PlasticFig() {
         ))}
         <line x1={gx0} y1={GY(hs.f)} x2={gx1} y2={GY(hs.f)} stroke={C.gray} strokeDasharray="4 3" />
         <Val how={dH} x={gx1} y={GY(hs.f) + 14} textAnchor="end" fontSize={11} fontWeight={700} fill={C.dim}>
-          H 形なら Mp ≈ {tn(hs.f, 2)} My
+          H 形なら <SymT id="s_Mp">Mp</SymT> ≈ {tn(hs.f, 2)} <SymT id="s_My">My</SymT>
         </Val>
         <line x1={gx0} y1={GY(1.5)} x2={gx1} y2={GY(1.5)} stroke={C.orange} strokeDasharray="4 3" />
         <Val how={dMp} x={gx1} y={gy0 - 14} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.orange}>
-          長方形の Mp = 1.5 My(上限)
+          長方形の <SymT id="s_Mp">Mp</SymT> = 1.5 <SymT id="s_My">My</SymT>(上限)
         </Val>
         <path d={curve} fill="none" stroke={NAVY} strokeWidth={2.2} />
         <DragX svg={svg} hit={{ x: GX(mu) - 22, y: GY(r.m) - 22, w: 44, h: 44 }} onX={(px) => setTo(((px - gx0) / (gx1 - gx0)) * MU)} onStep={(dd) => setTo(mu + dd * 0.2)} label="曲率 φ/φy" valueText={`${tn(mu)} 倍`}>
           <Grip x={GX(mu)} y={GY(r.m)} color={C.violet} r={9} />
         </DragX>
         <Val how={dMu} x={GX(4.3)} y={gy1 - 30} fontSize={12.5} fontWeight={700} fill={C.violet} style={halo}>
-          φ = {tn(mu)} φy
+          <SymT id="s_curv">φ</SymT> = {tn(mu)} <SymT id="s_phiy">φy</SymT>
         </Val>
         <Val how={dM} x={GX(4.3)} y={gy1 - 12} fontSize={12.5} fontWeight={700} fill={NAVY} style={halo}>
-          M = {tn(r.m, 3)} My
+          <SymT id="s_M">M</SymT> = {tn(r.m, 3)} <SymT id="s_My">My</SymT>
         </Val>
       </svg>
     </Fig>
@@ -333,7 +333,7 @@ export function ColumnFig() {
           応力(N/mm²)
         </text>
         <text x={gx1} y={gy1 + 28} textAnchor="end" fontSize={11} fill={C.dim}>
-          細長比 λ = L/r
+          細長比 <SymT id="s_lam">λ</SymT> = <SymT id="s_Lcol">L</SymT>/<SymT id="s_r">r</SymT>
         </text>
         {[50, 100, 150, 200].map((v) => (
           <text key={v} x={GX(v)} y={gy1 + 14} textAnchor="middle" fontSize={10.5} fill={C.dim}>
@@ -350,7 +350,7 @@ export function ColumnFig() {
         ))}
         <line x1={gx0} y1={GY(SY)} x2={gx1} y2={GY(SY)} stroke={C.blue} strokeDasharray="2 3" />
         <Val how={dSy} x={gx1} y={GY(SY) - 5} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.blue}>
-          σy = {SY}
+          <SymT id="s_sy">σy</SymT> = {SY}
         </Val>
         <g clipPath="url(#col-clip)">
           <path d={euler} fill="none" stroke={C.red} strokeWidth={2} strokeDasharray="5 4" />
@@ -374,16 +374,16 @@ export function ColumnFig() {
       </svg>
       <div className="mt-2 grid grid-cols-1 gap-1 rounded-lg bg-studio-800 px-3 py-2 text-[14px] sm:grid-cols-2">
         <span>
-          長さ <ValB how={dL}>L = {tn(L / 1000)} m</ValB>、<ValB how={dR}>r = {rr} mm</ValB>
+          長さ <SymB id="s_Lcol">L</SymB> = <ValB how={dL}>{tn(L / 1000)} m</ValB>、<SymB id="s_r">r</SymB> = <ValB how={dR}>{rr} mm</ValB>
         </span>
         <span>
-          細長比 <ValB how={dLam}>λ = {tn(c.lam, 0)}</ValB>(<ValB how={dLb}>λ̄ = {tn(c.lb, 2)}</ValB>)
+          細長比 <SymB id="s_lam">λ</SymB> = <ValB how={dLam}>{tn(c.lam, 0)}</ValB>(<SymB id="s_lamb">λ̄</SymB> = <ValB how={dLb}>{tn(c.lb, 2)}</ValB>)
         </span>
         <span>
-          理想の柱 <ValB how={dSe}>σe = {tn(c.se, 0)} N/mm²</ValB>
+          理想の柱 <SymB id="s_se">σe</SymB> = <ValB how={dSe}>{tn(c.se, 0)} N/mm²</ValB>
         </span>
         <span>
-          実際の柱 <ValB how={dScr}>σcr = {tn(c.scr, 0)} N/mm²</ValB>
+          実際の柱 <SymB id="s_scr">σcr</SymB> = <ValB how={dScr}>{tn(c.scr, 0)} N/mm²</ValB>
         </span>
         <span className="sm:col-span-2">
           理想の柱は、実際の柱の <ValB how={dRatio}>{tn(c.se / c.scr, 2)} 倍</ValB>の強さに見える
@@ -467,7 +467,7 @@ export function PlateFig() {
             <line x1={36} y1={60} x2={146} y2={60} stroke={C.orange} strokeWidth={6} />
             <line x1={36} y1={42} x2={146} y2={42} stroke={C.violet} />
             <text x={91} y={38} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.violet}>
-              b(両側を支える)
+              <SymT id="s_bpl">b</SymT>(両側を支える)
             </text>
             <text x={91} y={176} textAnchor="middle" fontSize={11.5} fill={C.dim}>
               橙の板が圧縮を受ける
@@ -484,7 +484,7 @@ export function PlateFig() {
             <line x1={36} y1={150} x2={146} y2={150} stroke={STEEL} strokeWidth={6} />
             <line x1={91} y1={42} x2={146} y2={42} stroke={C.violet} />
             <text x={118} y={38} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.violet}>
-              b
+              <SymT id="s_bpl">b</SymT>
             </text>
             <text x={91} y={176} textAnchor="middle" fontSize={11.5} fill={C.dim}>
               片側の縁が自由
@@ -495,10 +495,10 @@ export function PlateFig() {
         <line x1={gx0} y1={gy1} x2={gx1} y2={gy1} stroke={C.axis} />
         <line x1={gx0} y1={gy1} x2={gx0} y2={gy0 - 8} stroke={C.axis} />
         <text x={gx0 + 4} y={gy0 - 12} fontSize={11} fill={C.dim}>
-          σcr/σy
+          <SymT id="s_scr">σcr</SymT>/<SymT id="s_sy">σy</SymT>
         </text>
         <text x={gx1} y={gy1 + 28} textAnchor="end" fontSize={11} fill={C.dim}>
-          幅厚比 b/t
+          幅厚比 <SymT id="s_bpl">b</SymT>/<SymT id="s_tpl">t</SymT>
         </text>
         {[20, 40, 60].map((v) => (
           <text key={v} x={GX(v)} y={gy1 + 14} textAnchor="middle" fontSize={10.5} fill={C.dim}>
@@ -524,7 +524,7 @@ export function PlateFig() {
         </text>
         <line x1={GX(lim)} y1={gy0} x2={GX(lim)} y2={gy1} stroke={C.red} strokeDasharray="4 3" />
         <Val how={dLim} x={gx1} y={gy0 - 12} textAnchor="end" fontSize={11} fontWeight={700} fill={C.red}>
-          赤の点線 R = 0.7: b/t = {tn(lim, 1)}
+          赤の点線 <SymT id="s_Rpl">R</SymT> = 0.7: <SymT id="s_bpl">b</SymT>/<SymT id="s_tpl">t</SymT> = {tn(lim, 1)}
         </Val>
         <DragX svg={svg} hit={{ x: GX(bt) - 22, y: GY(p.ratio) - 22, w: 44, h: 44 }} onX={(px) => setTo(((px - gx0) / (gx1 - gx0)) * BT)} onStep={(dd) => setTo(bt + dd)} label="幅厚比 b/t" valueText={`${bt}`}>
           <Grip x={GX(bt)} y={GY(p.ratio)} color={C.violet} r={9} />
@@ -532,13 +532,13 @@ export function PlateFig() {
       </svg>
       <div className="mt-2 grid grid-cols-1 gap-1 rounded-lg bg-studio-800 px-3 py-2 text-[14px] sm:grid-cols-2">
         <span>
-          幅厚比 <ValB how={dBt}>b/t = {bt}</ValB>(b = {bt * t} mm)
+          幅厚比 <SymB id="s_bpl">b</SymB>/<SymB id="s_tpl">t</SymB> = <ValB how={dBt}>{bt}</ValB>(b = {bt * t} mm)
         </span>
         <span>
-          <ValB how={dR}>R = {tn(p.R, 2)}</ValB>
+          <SymB id="s_Rpl">R</SymB> = <ValB how={dR}>{tn(p.R, 2)}</ValB>
         </span>
         <span>
-          耐荷力 <ValB how={dScr}>σcr = {tn(p.scr, 0)} N/mm²</ValB>(σy の {tn(p.ratio * 100, 0)}%)
+          耐荷力 <SymB id="s_scr">σcr</SymB> = <ValB how={dScr}>{tn(p.scr, 0)} N/mm²</ValB>(σy の {tn(p.ratio * 100, 0)}%)
         </span>
         <span>
           {kind === 'both' ? '自由突出板' : '両縁支持板'}なら R = 0.7 は b/t = {tn(other, 1)}
@@ -607,10 +607,10 @@ export function BoltFig() {
           </g>
         ))}
         <Val how={dN} x={150} y={yc - 48} fontSize={12} fontWeight={700} fill={C.blue} style={halo}>
-          締めつける力 N = {BOLT.N} kN/本
+          締めつける力 <SymT id="s_Nb">N</SymT> = {BOLT.N} kN/本
         </Val>
         <Val how={dMu} x={236} y={yc + 50} fontSize={12} fontWeight={700} fill={C.blue} style={halo}>
-          すべり係数 μ = {BOLT.mu}
+          すべり係数 <SymT id="s_mu">μ</SymT> = {BOLT.mu}
         </Val>
         {/* 引く力 */}
         <Arrow x1={xEnd + off} y1={yc} x2={xEnd + off + Math.max(10, kP * P)} y2={yc} color={NAVY} w={3.5} />
@@ -618,13 +618,13 @@ export function BoltFig() {
           <Grip x={xEnd + off + Math.max(10, kP * P)} y={yc} color={C.violet} r={10} />
         </DragX>
         <Val how={dP} x={474} y={yc - 22} textAnchor="end" fontSize={12.5} fontWeight={700} fill={NAVY}>
-          P = {P} kN
+          <SymT id="s_Pst">P</SymT> = {P} kN
         </Val>
         <text x={8} y={22} fontSize={13} fontWeight={700} fill={slipped ? C.red : C.green}>
           {slipped ? 'すべった: 板がずれ、ボルトの軸が孔の壁に当たる' : 'すべらない: 摩擦だけで力が伝わる'}
         </text>
         <Val how={dRs} x={8} y={190} fontSize={12.5} fontWeight={700} fill={slipped ? C.red : C.green}>
-          すべり耐力 {Rs} kN {slipped ? '<' : '≧'} P = {P} kN
+          すべり耐力 {Rs} kN {slipped ? '<' : '≧'} <SymT id="s_Pst">P</SymT> = {P} kN
         </Val>
       </svg>
     </Fig>
@@ -697,7 +697,7 @@ export function WeldFig() {
         <line x1={x0} y1={180} x2={x0} y2={192} stroke={C.violet} />
         <line x1={xe} y1={180} x2={xe} y2={192} stroke={C.violet} />
         <Val how={dL} x={(x0 + xe) / 2} y={206} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.violet}>
-          l = {l} mm
+          <SymT id="s_lw">l</SymT> = {l} mm
         </Val>
         <DragX svg={svg} hit={{ x: x0 - 20, y: yT - 4, w: 40, h: yB - yT + 8 }} onX={(px) => setTo((xe - px) / k)} onStep={(dd) => setTo(l - dd * 10)} label="溶接の長さ l" valueText={`${l} mm`}>
           <Grip x={x0} y={(yT + yB) / 2} color={C.violet} r={10} />
@@ -705,7 +705,7 @@ export function WeldFig() {
         {/* 引く力 */}
         <Arrow x1={420} y1={(yT + yB) / 2} x2={470} y2={(yT + yB) / 2} color={NAVY} w={3.5} />
         <Val how={dP} x={474} y={yT - 8} textAnchor="end" fontSize={12.5} fontWeight={700} fill={NAVY}>
-          P = {P} kN
+          <SymT id="s_Pst">P</SymT> = {P} kN
         </Val>
         {/* 溶接の断面 */}
         <g transform="translate(330,150)">
@@ -717,10 +717,10 @@ export function WeldFig() {
           <path d="M44,56L44,32L68,56Z" fill={C.orange} fillOpacity={0.7} stroke={C.orange} />
           <line x1={44} y1={56} x2={56} y2={44} stroke={C.violet} strokeWidth={2} />
           <Val how={dS} x={74} y={42} fontSize={11.5} fontWeight={700} fill={C.orange}>
-            s = {s}
+            <SymT id="s_leg">s</SymT> = {s}
           </Val>
           <Val how={dA} x={104} y={66} fontSize={11.5} fontWeight={700} fill={C.violet}>
-            a = {tn(f.a, 2)}
+            <SymT id="s_throat">a</SymT> = {tn(f.a, 2)}
           </Val>
         </g>
         <text x={8} y={22} fontSize={13} fontWeight={700} fill={ok ? C.green : C.red}>
@@ -729,7 +729,7 @@ export function WeldFig() {
       </svg>
       <div className="mt-2 grid grid-cols-1 gap-1 rounded-lg bg-studio-800 px-3 py-2 text-[14px] sm:grid-cols-2">
         <span>
-          溶接のせん断応力 <ValB how={dTau}>τ = {tn(f.tau, 0)} N/mm²</ValB>
+          溶接のせん断応力 <SymB id="s_tauw">τ</SymB> = <ValB how={dTau}>{tn(f.tau, 0)} N/mm²</ValB>
         </span>
         <span>
           せん断で降伏する応力 <ValB how={dTy}>{tn(f.ty, 0)} N/mm²</ValB>
@@ -786,7 +786,7 @@ export function FatigueFig() {
         <line x1={gx0} y1={gy1} x2={gx1} y2={gy1} stroke={C.axis} />
         <line x1={gx0} y1={gy1} x2={gx0} y2={gy0 - 8} stroke={C.axis} />
         <text x={gx0 + 4} y={gy0 - 12} fontSize={11} fill={C.dim}>
-          Δσ(N/mm²)
+          <SymT id="s_ds">Δσ</SymT>(N/mm²)
         </text>
         <text x={gx1} y={gy1 + 28} textAnchor="end" fontSize={11} fill={C.dim}>
           壊れるまでの回数
@@ -842,7 +842,7 @@ export function FatigueFig() {
           <Grip x={gx0 + 18} y={ly(ds)} color={C.violet} r={10} dir="y" />
         </DragX>
         <Val how={dDs} x={gx0 + 34} y={ly(ds) - 7} fontSize={12.5} fontWeight={700} fill={C.violet} style={halo}>
-          Δσ = {ds}
+          <SymT id="s_ds">Δσ</SymT> = {ds}
         </Val>
       </svg>
       <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-studio-800 px-3 py-2 text-[14px] sm:grid-cols-4">

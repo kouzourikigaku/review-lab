@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { C, Fig, Seg } from '../doc/ui.tsx';
 import { DRAG_SVG, DragX, Grip } from '../ui/drag.tsx';
 import { FitTex } from '../ui/Tex.tsx';
-import { Val } from '../ui/derive.tsx';
+import { Val, SymT } from '../ui/derive.tsx';
 import type { Derivation } from '../ui/glossary.tsx';
 import { Arrow } from './figsA11.tsx';
 import { GC, GS, GW, boxWeight, combos, k0, ka, needStrength, triPressure, uplift } from './loads.ts';
@@ -162,12 +162,12 @@ export function WallPressureFig() {
           <Arrow key={z} x1={wallX - kp * K * g * z} y1={top + km * z} x2={wallX - 1} y2={top + km * z} color={NAVY} w={1.6} />
         ))}
         <Val how={dP} x={wallX - kp * r.p - 6} y={base - 8} textAnchor="end" fontSize={15} fill={NAVY} fontWeight={700} style={halo}>
-          p = {tn(r.p, 1)} kPa
+          <SymT id="s_p">p</SymT> = {tn(r.p, 1)} kPa
         </Val>
         {/* 合力 */}
         <Arrow x1={wallX - 92} y1={base - km * r.z} x2={wallX - 2} y2={base - km * r.z} color={C.violet} w={3.5} dash="6 4" />
         <Val how={dPP} x={wallX - 96} y={base - km * r.z - 8} fontSize={15} fill={C.violet} fontWeight={700} style={halo}>
-          合力 P = {tn(r.P, 1)} kN/m
+          合力 <SymT id="s_P">P</SymT> = {tn(r.P, 1)} kN/m
         </Val>
         {/* 寸法: h と h/3 */}
         <g stroke={C.violet} strokeWidth={1.2}>
@@ -178,10 +178,10 @@ export function WallPressureFig() {
           <line x1={360} y1={base - km * r.z} x2={372} y2={base - km * r.z} />
         </g>
         <text x={402} y={(top + base) / 2 + 5} fontSize={15} fill={C.violet} fontWeight={700}>
-          h = {tn(h)} m
+          <SymT id="s_h">h</SymT> = {tn(h)} m
         </text>
         <Val how={dPP} x={402} y={base - (km * r.z) / 2 + 22} fontSize={13} fill={C.violet}>
-          h/3
+          <SymT id="s_h">h</SymT>/3
         </Val>
         {/* つかむ: 水面・地表面 */}
         <DragX
@@ -280,18 +280,18 @@ export function UpliftFig() {
         {/* 重さ W(下向き)と揚圧力の合力 U(上向き) */}
         <Arrow x1={xL + 96} y1={yT + 12} x2={xL + 96} y2={yT + 12 + kF * W} color={NAVY} w={3.5} />
         <Val how={dW} x={xL + 88} y={yT + 50} textAnchor="end" fontSize={15} fill={NAVY} fontWeight={700} style={halo}>
-          W = {tn(W, 1)}
+          <SymT id="s_W">W</SymT> = {tn(W, 1)}
         </Val>
         <Arrow x1={xR - 50} y1={yB - 4} x2={xR - 50} y2={yB - 4 - kF * r.U} color={WATER} w={3.5} />
         <Val how={dU} x={xR - 58} y={yB - 20} textAnchor="end" fontSize={15} fill={WATER} fontWeight={700} style={halo}>
-          U = {tn(r.U, 1)}
+          <SymT id="s_U">U</SymT> = {tn(r.U, 1)}
         </Val>
         {/* 底面の圧力 */}
         {Array.from({ length: 10 }, (_, i) => xL + 10 + i * 20).map((x) => (
           <Arrow key={x} x1={x} y1={yB + 4 + ku * r.u} x2={x} y2={yB + 2} color={WATER} w={1.5} />
         ))}
         <Val how={du} x={(xL + xR) / 2} y={yB + ku * r.u + 22} textAnchor="middle" fontSize={14} fill={WATER} fontWeight={700} style={halo}>
-          底面の水圧 u = {tn(r.u, 1)} kPa
+          底面の水圧 <SymT id="s_u">u</SymT> = {tn(r.u, 1)} kPa
         </Val>
         {/* 寸法 */}
         <g stroke={C.violet} strokeWidth={1.2}>
@@ -300,10 +300,10 @@ export function UpliftFig() {
           <line x1={xR + 18} y1={yB} x2={xR + 30} y2={yB} />
         </g>
         <text x={xR + 34} y={(yW + yB) / 2 + 5} fontSize={14} fill={C.violet} fontWeight={700}>
-          hw = {hw} m
+          <SymT id="s_hw">hw</SymT> = {hw} m
         </text>
         <text x={(xL + xR) / 2} y={246} textAnchor="middle" fontSize={13} fill={C.violet}>
-          B = {B} m
+          <SymT id="s_B">B</SymT> = {B} m
         </text>
       </svg>
       <p className="mt-1 text-[13px] text-ink-dim">点線の下線の数値は、押すと求め方が出る。</p>
@@ -448,10 +448,10 @@ export function SpreadFig() {
         <path d={curve(172, 15)} fill="none" stroke={C.green} strokeWidth={2.5} />
         <line x1={X(50)} y1={yb} x2={X(230)} y2={yb} stroke={C.axis} />
         <text x={X(100)} y={yb - hgt - 6} textAnchor="middle" fontSize={15} fontWeight={700} fill={NAVY}>
-          荷重の効果 S
+          荷重の効果 <SymT id="s_S">S</SymT>
         </text>
         <text x={X(172)} y={yb - hgt - 6} textAnchor="middle" fontSize={15} fontWeight={700} fill={C.green}>
-          耐力 R
+          耐力 <SymT id="s_Rr">R</SymT>
         </text>
         {mark(Sk, NAVY, 'Sk', 92, 'end')}
         {mark(Sd, NAVY, 'Sd', 54, 'end')}
@@ -460,7 +460,7 @@ export function SpreadFig() {
         <Arrow x1={X(Sk)} y1={100} x2={X(Sd)} y2={100} color={NAVY} w={2} />
         <Arrow x1={X(Rk)} y1={78} x2={X(Rd)} y2={78} color={C.green} w={2} />
         <text x={X(140)} y={yb + 20} textAnchor="middle" fontSize={13} fill={C.ink}>
-          Sd ≦ Rd を確かめる
+          <SymT id="s_Sd">Sd</SymT> ≦ <SymT id="s_Rd">Rd</SymT> を確かめる
         </text>
       </svg>
     </Fig>
@@ -514,12 +514,12 @@ export function MethodFig() {
         <rect x={xb} y={26} width={k1 * Lv} height={28} fill={SEG_COLOR.L[0]} stroke="#fff" />
         {D >= 100 && (
           <Val how={dD} x={x0 + 6} y={45} fontSize={13} fontWeight={700} fill="#fff">
-            固定 D = {D}
+            固定 <SymT id="s_D">D</SymT> = {D}
           </Val>
         )}
         {Lv >= 100 && (
           <Val how={dD} x={x0 + k1 * T - 6} y={45} textAnchor="end" fontSize={13} fontWeight={700} fill="#fff">
-            活 L = {Lv}
+            活 <SymT id="s_Llive">L</SymT> = {Lv}
           </Val>
         )}
         {(

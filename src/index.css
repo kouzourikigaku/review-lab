@@ -87,6 +87,18 @@ input[type='range']::-moz-range-thumb {
   background-color: rgb(2 132 199 / 0.1);
 }
 
+/*
+ * 式の中の記号を押せるように: KaTeX の配置用の部品(分数・根号・添え字の縦の箱、根号の svg)は、
+ * 分母や根号の中の記号の上に透明に重なり、押しても記号に届かない。部品は押せないようにして、記号だけを押せるようにする。
+ */
+.katex,
+.katex * {
+  pointer-events: none;
+}
+.katex [data-sym] {
+  pointer-events: auto;
+}
+
 /* 式の中の記号(押すと説明が出る)。下に細い点線、触れると薄く色づく。ボタンの中の式では印を出さない */
 .katex [data-sym] {
   cursor: help;
@@ -152,4 +164,27 @@ a .katex [data-sym]:hover {
 }
 .val-b:hover {
   opacity: 0.75;
+}
+
+/* 図の中の記号(押すと説明が出る)。式の中の記号と同じ青い点線 */
+.sym-t {
+  cursor: help;
+  text-decoration: underline dotted rgb(2 132 199);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.sym-t:hover {
+  opacity: 0.75;
+}
+.sym-t:focus {
+  outline: none;
+}
+.sym-t:focus-visible {
+  text-decoration-style: solid;
+}
+.sym-b {
+  cursor: help;
+  text-decoration: underline dotted rgb(2 132 199);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
