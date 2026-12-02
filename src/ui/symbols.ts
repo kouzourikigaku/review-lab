@@ -80,6 +80,46 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_gc: { title: 'γc(コンクリートの単位体積重量)', short: 'コンクリート 1 m³ の重さ(kN/m³)。', body: '鉄筋コンクリートで 24〜24.5 kN/m³ 程度が多い(基準で値が決まる)。この単元の例では 24.5。', see: ['deadLoad'] },
   s_Ac: { title: 'Ac(コンクリートの断面積)', short: '断面の中で、コンクリートが占める面積(m²)。奥行き 1 m あたりの重さは γc Ac。', see: ['deadLoad'] },
   s_Rk: { title: 'Rk(耐力の特性値)', short: '材料の強さの特性値(規格値など)から求めた耐力。', body: '多くの材料がそれ以上の強さを持つように決めた値。', see: ['materialFactor'] },
+  // ---- A1-3 鉄筋コンクリート
+  s_brc: { title: 'b(断面の幅)', short: '長方形の断面の幅(mm)。', body: 'この単元の例では 400 mm。', see: ['rcSection'] },
+  s_drc: { title: 'd(有効高さ)', short: '断面の圧縮の縁から、引張鉄筋の中心までの距離(mm)。', body: '全高 h ではない。h − かぶり − スターラップの径 − 主鉄筋の径/2。曲げ耐力はほぼ d に比例するので、図面の寸法から求まる値と合っているかを確かめる。この単元の例では 600 mm。', sym: 'd = h − c − φs − φ/2', see: ['effectiveDepth'] },
+  s_hsec: { title: 'h(断面の全高)', short: '断面の上の縁から下の縁までの高さ(mm)。', body: 'この単元の例では 670 mm。', see: ['rcSection'] },
+  s_As: { title: 'As(引張鉄筋の断面積)', short: '引張側に入れた主鉄筋の断面積の合計(mm²)。', body: 'D25 1本で 506.7 mm²(公称の断面積)。3-D25 なら 1,520 mm²。', see: ['rcSection'] },
+  s_Aw: { title: 'Aw(スターラップ1組の断面積)', short: '1か所に入れたスターラップの、せん断を受け持つ足の断面積の合計(mm²)。', body: 'D13 の2本足なら 2 × 126.7 = 253.4 mm²。', see: ['stirrup'] },
+  s_fy: { title: 'fy(鉄筋の降伏強度)', short: '鉄筋が降伏する応力(N/mm²)。', body: 'SD345 なら 345 N/mm²(規格の下限の値)。', see: ['ductility'] },
+  s_fwy: { title: 'fwy(スターラップの降伏強度)', short: 'スターラップの鉄筋が降伏する応力(N/mm²)。', body: 'この単元の例では主鉄筋と同じ 345 N/mm²。', see: ['stirrup'] },
+  s_fc: { title: "f'c(コンクリートの圧縮強度)", short: 'コンクリートが押しつぶされるときの応力(N/mm²)。設計基準強度。', body: '円柱の試験体を押して決める。この単元の例では 24 N/mm²。引張強度はこのおよそ 1/10 以下。', see: ['rcMaterial'] },
+  s_ft: { title: 'ft(コンクリートの引張強度)', short: 'コンクリートが引張で割れるときの応力(N/mm²)。', body: '圧縮強度のおよそ 1/10 以下で、ばらつきも大きい。この単元では土木学会示方書の特性値の形 0.23 f\'c^(2/3) を使った(24 N/mm² で約 1.9)。', see: ['rcMaterial'] },
+  s_fvc: { title: 'fvc(コンクリートのせん断強度の基本の値)', short: 'コンクリートが受け持つせん断の、単位面積あたりの強さ(N/mm²)。', body: '土木学会示方書の形では 0.20 f\'c^(1/3)(上限あり)。安全係数は掛けていない。', see: ['shearCrack'] },
+  s_Es: { title: 'Es(鉄筋のヤング係数)', short: '鉄筋の伸びにくさ(N/mm²)。', body: '2.0×10⁵ N/mm²。降伏するまでは σs = Es εs。', see: ['rcMaterial'] },
+  s_ecu: { title: 'εcu(コンクリートの終局ひずみ)', short: 'コンクリートが圧縮で壊れるときの、縁のひずみ。', body: '多くの基準で 0.0035 前後(強度が高いと小さくなる)。曲げ耐力は、圧縮の縁がこのひずみに達したときで決める。', see: ['stressBlock'] },
+  s_es: { title: 'εs(鉄筋のひずみ)', short: '引張鉄筋の位置でのひずみ。', body: '断面のひずみは直線に分布する(平面保持)ので、εs = εcu (d − x)/x。εy を超えていれば鉄筋は降伏している。', see: ['balanced'] },
+  s_ey: { title: 'εy(鉄筋の降伏ひずみ)', short: '鉄筋が降伏し始めるひずみ。', sym: 'εy = fy / Es', body: 'SD345 で 345 / 200,000 ≈ 0.0017。', see: ['ductility'] },
+  s_sigs: { title: 'σs(鉄筋の応力)', short: '鉄筋1本あたりの、単位面積あたりの引張の力(N/mm²)。', body: '降伏するまでは Es εs、降伏した後は fy で頭打ち。', see: ['rcSection'] },
+  s_ablk: { title: 'a(等価応力ブロックの深さ)', short: '圧縮側の応力を、一様な四角い分布に置きかえたときの深さ(mm)。', body: 'a = β x(β は 0.8 前後。基準で違う)。', see: ['stressBlock'] },
+  s_xna: { title: 'x(中立軸の深さ)', short: '圧縮の縁から、ひずみが 0 になる位置(中立軸)までの深さ(mm)。', body: 'x より上が圧縮、下が引張。鉄筋が多いほど x は深くなる。', see: ['stressBlock', 'balanced'] },
+  s_Trc: { title: 'T(鉄筋の引張力)', short: '引張鉄筋が受け持つ力の合計(kN)。', sym: 'T = As σs(降伏していれば As fy)', see: ['rcSection'] },
+  s_Crc: { title: 'C(コンクリートの圧縮力)', short: '圧縮側のコンクリートが受け持つ力の合計(kN)。', sym: 'C = k1 f\'c b a', body: '断面の中の力のつり合いから、C = T。', see: ['stressBlock'] },
+  s_zarm: { title: 'z(腕の長さ)', short: '圧縮力 C と引張力 T の間の距離(mm)。', body: '曲げ耐力 = T × z。等価応力ブロックでは z = d − a/2。ひび割れた後の概算では約 7d/8、せん断の式では d/1.15。', see: ['rcSection'] },
+  s_Mu: { title: 'Mu(曲げ耐力)', short: '断面が耐えられる最大の曲げモーメント(kN·m)。', body: 'この単元では安全係数を掛けない値。設計では材料係数・部材係数で割り引く。', see: ['stressBlock'] },
+  s_Mcr: { title: 'Mcr(ひび割れ曲げモーメント)', short: 'コンクリートの引張の縁が割れるときの曲げモーメント(kN·m)。', sym: 'Mcr = ft Z', body: '鉄筋が受け持てる力が Mcr より小さいと、ひび割れた瞬間に壊れる。これを防ぐのが最小鉄筋量。', see: ['minRebar'] },
+  s_k1: { title: 'k1(応力ブロックの応力の係数)', short: '等価応力ブロックの応力を f\'c の何倍とするか。', body: 'この単元では 0.85(基準で少し違う)。', see: ['stressBlock'] },
+  s_beta1: { title: 'β(応力ブロックの深さの係数)', short: '等価応力ブロックの深さ a を、中立軸の深さ x の何倍とするか。', body: 'この単元では 0.8(基準で違う。強度が高いと小さくなる)。', see: ['stressBlock'] },
+  s_Vc: { title: 'Vc(コンクリートが受け持つせん断耐力)', short: 'スターラップなしで、コンクリートが受け持てるせん断力(kN)。', body: '圧縮側のコンクリート・ひび割れ面のかみ合い・主鉄筋のだぼの働きの合計。基準の式で、強度・有効高さ・鉄筋量から求める。', see: ['shearCrack'] },
+  s_Vs: { title: 'Vs(スターラップが受け持つせん断耐力)', short: '斜めのひび割れを横切るスターラップが受け持てるせん断力(kN)。', sym: 'Vs = Aw fwy z / s', see: ['stirrup'] },
+  s_src: { title: 's(スターラップの間隔)', short: 'スターラップを梁の軸の方向に並べる間隔(mm)。', body: '狭いほど、斜めのひび割れを横切る本数が増える。間隔には上限がある(値は基準で決まる)。', see: ['stirrup'] },
+  s_bd: { title: 'βd(寸法の効果)', short: '有効高さが大きいほど、せん断の強さが下がることを表す係数。', sym: 'βd = (1000/d)^(1/4)', body: '大きな部材ほど、ひび割れ面のかみ合いが効きにくい。上限がある。', see: ['shearCrack'] },
+  s_bp: { title: 'βp(主鉄筋の量の効果)', short: '引張鉄筋が多いほど、せん断の強さが上がることを表す係数。', sym: 'βp = (100 As/(b d))^(1/3)', body: '鉄筋が多いとひび割れが開きにくく、だぼの働きも増える。上限がある。', see: ['shearCrack'] },
+  s_n: { title: 'n(本数)', short: '斜めのひび割れを横切るスターラップの組の数。', see: ['stirrup'] },
+  s_crc: { title: 'c(かぶり)', short: 'コンクリートの表面から、いちばん外側の鉄筋(多くはスターラップ)の表面までの厚さ(mm)。', body: '鉄筋を、さび・火・付着の割れから守る。図面の寸法で確かめる。', see: ['cover'] },
+  s_kc: { title: 'k(中性化の速さの係数)', short: '中性化の深さが √(年) に比例して進むときの係数(mm/√年)。', body: 'セメントの種類・水セメント比・屋内か屋外かで大きく変わる。この単元の値は説明用の例。', see: ['carbonation'] },
+  s_tyr: { title: 't(年数)', short: 'コンクリートを打ってからの年数。', see: ['carbonation'] },
+  s_dia: { title: 'φ(鉄筋の直径)', short: '鉄筋の公称の直径(mm)。', body: 'D25 で 25.4 mm、D13 で 12.7 mm。定着長や重ね継手の長さは、直径の何倍(例: 40φ)で表すことが多い。', see: ['anchorage'] },
+  s_phiS: { title: 'φs(スターラップの直径)', short: 'スターラップの鉄筋の公称の直径(mm)。D13 で 12.7 mm。', see: ['stirrup'] },
+  s_tau: { title: 'τ(付着の強さ)', short: '鉄筋とコンクリートの間で、ずれずに伝えられる単位面積あたりの力(N/mm²)。', body: '異形鉄筋の節がコンクリートにかみ合って生じる。コンクリートの強度・かぶり・鉄筋の位置で変わる。この単元の値(2.0)は説明用の例。', see: ['bond', 'anchorage'] },
+  s_ld: { title: 'l(定着長)', short: '鉄筋を、力を伝えたい位置から先へ埋め込む長さ(mm)。', body: '付着で鉄筋の降伏の力を伝えきれる長さが要る。', see: ['anchorage'] },
+  s_pi: { title: 'π(円周率)', short: '3.14…。鉄筋の周の長さは π φ。' },
+  s_Lrc: { title: 'L(スパン)', short: '梁の支点の間の長さ(m)。', body: '図3-2 では 4 m。', see: ['rcSection'] },
 };
 
 interface Sym {
@@ -110,6 +150,29 @@ const SYMS: Sym[] = [
   // 改行の間隔(\\[2pt] など)は触らない
   { key: '', re: `\\\\\\\\\\[[^\\]]*\\]`, id: '' },
   { key: '', re: `\\\\(?:text|mathrm|operatorname|textbf|mathbf|textcolor|color|begin|end)\\{[^{}]*\\}`, id: '' },
+  { key: 'fc', re: `f'_(?:\\{c\\}|c)`, id: 's_fc' },
+  { key: 'fwy', re: `f_\\{wy\\}`, id: 's_fwy' },
+  { key: 'fvc', re: `f_\\{vc\\}`, id: 's_fvc' },
+  { key: 'Mcr', re: `M_\\{cr\\}`, id: 's_Mcr' },
+  { key: 'ecu', re: `\\\\varepsilon_\\{cu\\}`, id: 's_ecu' },
+  { key: 'es', re: g('varepsilon', 's'), id: 's_es' },
+  { key: 'ey', re: g('varepsilon', 'y'), id: 's_ey' },
+  { key: 'sigs', re: g('sigma', 's'), id: 's_sigs' },
+  { key: 'bd', re: g('beta', 'd'), id: 's_bd' },
+  { key: 'bp', re: g('beta', 'p'), id: 's_bp' },
+  { key: 'beta1', re: g('beta'), id: 's_beta1' },
+  { key: 'tau', re: g('tau'), id: 's_tau' },
+  { key: 'pi', re: g('pi'), id: 's_pi' },
+  { key: 'phiS', re: `\\\\phi_(?:\\{s\\}|s(?![a-zA-Z]))`, id: 's_phiS' },
+  { key: 'As', re: s('A', 's'), id: 's_As' },
+  { key: 'Aw', re: s('A', 'w'), id: 's_Aw' },
+  { key: 'fy', re: s('f', 'y'), id: 's_fy' },
+  { key: 'ft', re: s('f', 't'), id: 's_ft' },
+  { key: 'Es', re: s('E', 's'), id: 's_Es' },
+  { key: 'Mu', re: s('M', 'u'), id: 's_Mu' },
+  { key: 'Vc', re: s('V', 'c'), id: 's_Vc' },
+  { key: 'Vs', re: s('V', 's'), id: 's_Vs' },
+  { key: 'k1', re: s('k', '1'), id: 's_k1' },
   { key: 'SFx', re: `\\\\Sigma\\s*F_(?:\\{x\\}|x)`, id: 's_SFx' },
   { key: 'SFy', re: `\\\\Sigma\\s*F_(?:\\{y\\}|y)`, id: 's_SFy' },
   { key: 'SM', re: `\\\\Sigma\\s*M(?![_a-zA-Z])`, id: 's_SM' },
@@ -173,6 +236,16 @@ const SYMS: Sym[] = [
   { key: 'a', re: W('a'), id: 's_a' },
   { key: 'z', re: W('z'), id: 's_z' },
   { key: 'u', re: W('u'), id: 's_u' },
+  { key: 'T', re: L('T'), id: 's_Trc' },
+  { key: 'C', re: L('C'), id: 's_Crc' },
+  { key: 'b', re: W('b'), id: 's_brc' },
+  { key: 'd', re: W('d'), id: 's_drc' },
+  { key: 's', re: W('s'), id: 's_src' },
+  { key: 'c', re: W('c'), id: 's_crc' },
+  { key: 'k', re: W('k'), id: 's_kc' },
+  { key: 't', re: W('t'), id: 's_tyr' },
+  { key: 'l', re: W('l'), id: 's_ld' },
+  { key: 'n', re: W('n'), id: 's_n' },
   // 上で拾わなかった添え字は触らない(添え字の中の文字を、別の記号として包まない)
   { key: '', re: `_\\{[^{}]*\\}`, id: '' },
 ];
@@ -192,6 +265,9 @@ export function tagSymbols(tex: string, over?: SymOverride): string {
     return id ? `\\htmlData{sym=${id}}{${m}}` : m;
   });
 }
+
+/** A1-3: a は応力ブロックの深さ、x は中立軸の深さ、h は断面の全高、z は腕の長さ、φ は鉄筋の直径、L は図3-2 のスパン */
+export const OVER_RC: SymOverride = { a: 's_ablk', x: 's_xna', h: 's_hsec', z: 's_zarm', phi: 's_dia', L: 's_Lrc' };
 
 /** A1-2: L は活荷重(スパンではない)、P は水圧・土圧の合力(集中荷重ではない) */
 export const OVER_LOADS: SymOverride = { L: 's_Llive', P: 's_P' };
