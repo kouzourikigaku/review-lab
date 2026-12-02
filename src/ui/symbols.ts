@@ -300,6 +300,11 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   // --- A1-9 法令・技術基準の体系 ---
   s_Rneed: { title: 'R(部材に必要な強さ)', short: '照査を満たすために、部材の耐力(強さの特性値から求めた値)が少なくともいくら要るか。', see: ['asd', 'lsd'] },
   s_nreq: { title: 'n(必要な強さの倍率)', short: '必要な強さ R を、係数を掛けない荷重 D + L で割った値。全体として見た安全の余裕の大きさ。', sym: 'n = R / (D + L)', see: ['safetyFactor', 'mixStandards'] },
+  // --- A2-1 土木の法令・技術基準 ---
+  s_Hb: { title: 'Hb(桁下の高さ)', short: '橋の桁の下端の高さ(m)。図2.1-2 では川底から測る。', body: '道路の計画(取付けの道路の勾配・交差する道路)から決まり、河川の決まり(計画高水位 + 余裕高 以上)で確かめる。', see: ['freeboard'] },
+  s_HWL: { title: 'HWL(計画高水位)', short: '計画高水流量が流れるときの水位(m)。', body: '河川管理者が、河川の区間ごとに決めている。堤防の高さ・橋の桁下の高さを決める基準になる。', see: ['freeboard'] },
+  s_dHf: { title: 'ΔH(余裕高)', short: '計画高水位の上に加える高さの余裕(m)。計画高水流量の区分で段々に決まる。', body: '波・流木・水位の計算の不確かさなどに備える。流量が大きい川ほど大きい(0.6〜2.0 m)。', see: ['freeboard'] },
+  s_Qplan: { title: 'Q(計画高水流量)', short: '河川整備の計画で決めた、計画の洪水の流量(m³/s)。', body: '余裕高・堤防の天端の幅・橋の径間長などの区分に使われる。', see: ['freeboard'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -472,6 +477,9 @@ const SYMS: Sym[] = [
   { key: 'dK', re: `\\\\Delta\\s*K(?![a-zA-Z_])`, id: 's_dK' },
   { key: 'eta', re: g('eta'), id: 's_eta' },
   { key: 'Md', re: s('M', 'd'), id: 's_Md' },
+  { key: 'HWL', re: `H_\\{WL\\}`, id: 's_HWL' },
+  { key: 'Hb', re: s('H', 'b'), id: 's_Hb' },
+  { key: 'dHf', re: `\\\\Delta\\s*H(?![a-zA-Z_])`, id: 's_dHf' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -619,6 +627,9 @@ export const OVER_CRACK: SymOverride = { a: 's_acrack', C: 's_Cparis', m: 's_mpa
 
 /** A1-9: R = 部材に必要な強さ、n = 必要な強さの倍率、r = 活荷重の割合、L = 活荷重 */
 export const OVER_LAW: SymOverride = { R: 's_Rneed', Rr: 's_Rneed', n: 's_nreq', r: 's_rL', L: 's_Llive' };
+
+/** A2-1: Q = 計画高水流量、c = かぶり */
+export const OVER_A21: SymOverride = { Q: 's_Qplan', c: 's_crc' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
