@@ -20,8 +20,9 @@ import LessonA26 from './units/A26.tsx';
 import LessonA31 from './units/A31.tsx';
 import LessonA32 from './units/A32.tsx';
 import LessonA33 from './units/A33.tsx';
+import LessonA34 from './units/A34.tsx';
 
-const LESSONS: Record<string, () => React.JSX.Element> = { 'A1-1': LessonA11, 'A1-2': LessonA12, 'A1-3': LessonA13, 'A1-4': LessonA14, 'A1-5': LessonA15, 'A1-6': LessonA16, 'A1-7': LessonA17, 'A1-8': LessonA18, 'A1-9': LessonA19, 'A2-1': LessonA21, 'A2-2': LessonA22, 'A2-3': LessonA23, 'A2-4': LessonA24, 'A2-5': LessonA25, 'A2-6': LessonA26, 'A3-1': LessonA31, 'A3-2': LessonA32, 'A3-3': LessonA33 };
+const LESSONS: Record<string, () => React.JSX.Element> = { 'A1-1': LessonA11, 'A1-2': LessonA12, 'A1-3': LessonA13, 'A1-4': LessonA14, 'A1-5': LessonA15, 'A1-6': LessonA16, 'A1-7': LessonA17, 'A1-8': LessonA18, 'A1-9': LessonA19, 'A2-1': LessonA21, 'A2-2': LessonA22, 'A2-3': LessonA23, 'A2-4': LessonA24, 'A2-5': LessonA25, 'A2-6': LessonA26, 'A3-1': LessonA31, 'A3-2': LessonA32, 'A3-3': LessonA33, 'A3-4': LessonA34 };
 
 /** 画面はハッシュで切り替える(# なし = 全体概要、#A1-1 = 単元。古い形 #/u/A1-1 も読む)。ページ内の節へはスクロールで移る */
 function useRoute() {

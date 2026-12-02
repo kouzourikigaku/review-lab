@@ -430,6 +430,26 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_xwall: { title: 'xw(耐震壁の位置)', short: '図3.3-2 で動かす耐震壁の、平面の左の端からの距離(m)。', see: ['eccRatio'] },
   s_xplan: { title: 'x(架構の位置)', short: 'Y 方向の架構・壁の、平面の左の端からの距離(m)。', see: ['eccRatio'] },
   s_yplan: { title: 'y(架構の位置)', short: 'X 方向の架構・壁の、平面の下の端からの距離(m)。', see: ['eccRatio'] },
+  // --- A3-4 建築の構造種別 ---
+  s_Lspan: { title: 'L(梁のスパン)', short: '大梁の、柱の中心の間の距離(m)。', see: ['semiRigid'] },
+  s_Dbeam: { title: 'D(梁せい)', short: '梁の断面の高さ(mm)。スパンに対する比で目安をつける。', sym: 'S 造 L/20〜L/15、RC 造 L/12〜L/10(目安)' },
+  s_hcol: { title: 'h(柱の高さ)', short: '柱脚から柱頭(梁の中心)までの高さ(m)。' },
+  s_Phor: { title: 'P(水平力)', short: '骨組の頭に働く水平の力(kN)。地震力・風圧力の代わり。' },
+  s_betaFix: { title: 'β(柱脚の固定度)', short: '柱脚の回転ばねの硬さ kθ を、柱の曲げにくさ EI/h とくらべた値。0 = ピン、1 = 固定。', sym: 'β = kθ / (kθ + EI/h)', see: ['semiRigid'] },
+  s_Mbase: { title: 'Mb(柱脚の曲げモーメント)', short: '柱の下の端(柱脚)に生じる曲げモーメント(kN·m)。柱脚の詳細で受け持つ。', see: ['semiRigid'] },
+  s_Mtop: { title: 'Mt(柱頭の曲げモーメント)', short: '柱の上の端(柱頭)に生じる曲げモーメント(kN·m)。梁の端の曲げとつり合う。', see: ['semiRigid'] },
+  s_dsway: { title: 'δ(骨組の頭の水平変位)', short: '水平力で、骨組の頭が横にずれる量(mm)。' },
+  s_dsway0: { title: 'δ0(柱脚が固定のときの変位)', short: '同じ水平力で、柱脚を固定としたときの、骨組の頭の水平変位。', see: ['semiRigid'] },
+  s_bbr: { title: 'b(筋かいの板の幅)', short: '平鋼の筋かいの板の幅(mm)。', see: ['fullStrength'] },
+  s_tbr: { title: 't(筋かいの板厚)', short: '平鋼の筋かいの板の厚さ(mm)。', see: ['fullStrength'] },
+  s_d0: { title: 'd0(ボルトの孔の径)', short: 'ボルトを通す孔の直径(mm)。ボルトの径より少し大きい。', see: ['fullStrength'] },
+  s_Abr: { title: 'A(軸部の断面積)', short: '孔のない所の、筋かいの断面積(mm²)。', sym: 'A = b t', see: ['fullStrength'] },
+  s_An: { title: 'An(有効断面積)', short: '孔の位置で、孔の分を差し引いた断面積(mm²)。', sym: 'An = (b − d0) t', see: ['fullStrength'] },
+  s_Fst: { title: 'F(鋼の基準強度)', short: '設計に使う鋼の強度(N/mm²)。降伏点にあたる値。400 N/mm² 級の鋼で 235 など。', see: ['fullStrength'] },
+  s_Fu: { title: 'Fu(引張強さ)', short: '鋼がちぎれるまでに耐える応力の最大(N/mm²)。400 N/mm² 級の鋼で 400 以上。', see: ['fullStrength'] },
+  s_alphaJ: { title: 'α(接合部の割り増しの係数)', short: '接合部の耐力を、部材の耐力の何倍以上にするかの係数。実際の降伏点が基準強度より高いことなどを見込む。', see: ['fullStrength'] },
+  s_Ny: { title: 'Ny(軸部の降伏耐力)', short: '筋かいの軸部が、引張で降伏し始める力(kN)。', sym: 'Ny = A F', see: ['fullStrength'] },
+  s_Nuj: { title: 'Nu(孔の位置の破断耐力)', short: '孔で欠けた断面が、引張でちぎれる力(kN)。', sym: 'Nu = An Fu', see: ['fullStrength'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -668,6 +688,14 @@ const SYMS: Sym[] = [
   { key: 'yr', re: s('y', 'r'), id: 's_yrig' },
   { key: 'xg', re: s('x', 'g'), id: 's_xg' },
   { key: 'xw', re: s('x', 'w'), id: 's_xwall' },
+  { key: 'delta0', re: g('delta', '0'), id: 's_dsway0' },
+  { key: 'Fu', re: s('F', 'u'), id: 's_Fu' },
+  { key: 'Ny', re: s('N', 'y'), id: 's_Ny' },
+  { key: 'Nu', re: s('N', 'u'), id: 's_Nuj' },
+  { key: 'An', re: s('A', 'n'), id: 's_An' },
+  { key: 'd0', re: s('d', '0'), id: 's_d0' },
+  { key: 'Mb', re: s('M', 'b'), id: 's_Mbase' },
+  { key: 'Mt', re: s('M', 't'), id: 's_Mtop' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -850,6 +878,9 @@ export const OVER_ROUTE: SymOverride = { H: 's_Hbld', h: 's_hbld', T: 's_Tbld', 
 
 /** A3-3: 建築の耐震設計(e = 偏心距離、D = 水平剛性、δ = 層間変位、h = 階高、Fs・Fe = 形状係数、Qu = 保有水平耐力、x・y = 架構の位置) */
 export const OVER_SEISB: SymOverride = { e: 's_eecc', D: 's_Dlat', delta: 's_dstory', h: 's_hst', Fs: 's_Fsh', Fe: 's_Fecc', Qu: 's_Qubld', x: 's_xplan', y: 's_yplan' };
+
+/** A3-4: 建築の構造種別(L = 梁のスパン、D = 梁せい、h = 柱の高さ、β = 柱脚の固定度、P = 水平力、δ = 頭の変位、b・t・A・F・α = 筋かいの板と接合部) */
+export const OVER_KINDS: SymOverride = { L: 's_Lspan', D: 's_Dbeam', h: 's_hcol', beta1: 's_betaFix', P: 's_Phor', delta: 's_dsway', b: 's_bbr', t: 's_tbr', A: 's_Abr', F: 's_Fst', alpha: 's_alphaJ' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
