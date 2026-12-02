@@ -388,6 +388,9 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_dnear: { title: 'd(掘削からの距離)', short: '土留め壁から、既設の構造物の基礎の端までの水平の距離(m)。', see: ['adjacentWork'] },
   s_bzone: { title: 'b(影響範囲の幅)', short: '地表で、掘削の影響を受けやすい範囲の幅(m)。主働のすべり面の線で見る目安。', sym: 'b = H tan(45° − φ/2)', see: ['adjacentWork'] },
   s_Dfn: { title: 'Df(基礎の深さ)', short: '地表から、既設の構造物の基礎の底までの深さ(m)。', see: ['adjacentWork'] },
+  // --- A3-1 建築法令・確認申請 ---
+  s_Aadd: { title: 'A(増築の面積)', short: '増築する部分の床面積の合計(m²)。', see: ['nonConforming'] },
+  s_A0ex: { title: 'A0(既存の延べ面積)', short: '既存の建物の、基準時の延べ面積(m²)。', see: ['nonConforming'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -602,6 +605,7 @@ const SYMS: Sym[] = [
   { key: 'Rfr', re: s('R', 'f'), id: 's_Rfr' },
   { key: 'Rbk', re: s('R', 'b'), id: 's_Rbk' },
   { key: 'qa', re: s('q', 'a'), id: 's_qa' },
+  { key: 'A0ex', re: s('A', '0'), id: 's_A0ex' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -775,6 +779,9 @@ export const OVER_ERECT: SymOverride = { a: 's_aov' };
 export const OVER_SHEET: SymOverride = { H: 's_Hexc', Pa: 's_PaE', p: 's_pE' };
 export const OVER_CRANE: SymOverride = { W: 's_Wlift', Rr: 's_Rrad', q: 's_qpad', A: 's_Apad', B: 's_Bout' };
 export const OVER_NEAR: SymOverride = { H: 's_Hexc', d: 's_dnear', b: 's_bzone', Df: 's_Dfn' };
+
+/** A3-1: 増築(A = 増築の面積) */
+export const OVER_EXP: SymOverride = { A: 's_Aadd' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
