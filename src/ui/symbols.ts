@@ -352,6 +352,20 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_sigLoose: { title: 'σv(緩み土圧)', short: 'トンネルの上で緩んだ土が、覆工を上から押す圧力(kN/m²)。', body: '土かぶりが深いと、上の土の全部の重さ γH より小さく、ある上限に近づく(アーチ作用)。', see: ['loosePressure'] },
   s_B1: { title: 'B1(緩む範囲の半幅)', short: 'トンネルの上で緩む土の帯の、幅の半分(m)。', sym: 'B1 = R0 cot((π/4 + φ/2)/2)', see: ['loosePressure'] },
   s_R0: { title: 'R0(トンネルの外の半径)', short: 'トンネルの覆工の外の面までの半径(m)。図2.4-2 では 3 m。', see: ['loosePressure'] },
+  // --- A2-5 橋梁・下部構造 ---
+  s_Rbear: { title: 'R(支承の反力)', short: '支承 1 つが、桁から受けて下部構造へ渡す鉛直の力(kN)。', sym: '単純桁・等分布: R = wL/2', see: ['bearing', 'loadPath'] },
+  s_ngir: { title: 'n(桁の本数)', short: '橋の幅の方向に並ぶ主桁の本数。図2.5-1 では 5 本。', see: ['loadPath'] },
+  s_Hbi: { title: 'Hi(支点が受ける水平力)', short: 'i 番目の支点の下部構造が受ける、地震などの水平の力(kN)。', sym: 'Hi = H ki / Σk', see: ['bearing'] },
+  s_kbi: { title: 'ki(支点の水平のばね)', short: 'i 番目の支点の、上部構造から見た水平の硬さ(kN/m)。固定なら下部構造の硬さ、可動なら 0、ゴムなら直列のばね。', see: ['bearing'] },
+  s_kp: { title: 'kp(下部構造の水平のばね)', short: '橋脚・橋台の頭を横に 1 m 動かすのに要る力(kN/m)。低い橋脚ほど硬い。', see: ['bearing'] },
+  s_kb: { title: 'kb(ゴムの支承の水平のばね)', short: 'ゴムの支承を横に 1 m ずらすのに要る力(kN/m)。図2.5-2 では 20,000 kN/m の例。', see: ['bearing'] },
+  s_Vfoot: { title: 'V(基礎の鉛直力)', short: 'フーチングの底に働く、鉛直の力の合計(kN)。', see: ['loadPath'] },
+  s_npile: { title: 'n(杭の本数)', short: '基礎の杭の本数。図2.5-3 では 9 本。', see: ['loadPath'] },
+  s_Pi: { title: 'Pi(杭の軸力)', short: 'i 番目の杭の、杭頭の軸の向きの力(kN)。正が押込み、負が引抜き。', sym: 'Pi = V/n + M xi / Σx²', see: ['loadPath'] },
+  s_xi: { title: 'xi(杭の位置)', short: '杭の群れの中心から、i 番目の杭までの距離(m)。曲げの向きに測る。', see: ['loadPath'] },
+  s_SE: { title: 'SE(桁かかり長)', short: '桁の端から、下部構造の頂部の縁までの長さ(m)。', see: ['unseating'] },
+  s_SEM: { title: 'SEM(必要な最小の桁かかり長)', short: '桁かかり長の最小の値(m)。支間が長いほど長い。', sym: 'SEM = 0.7 + 0.005 l(道路橋示方書 V の形)', see: ['unseating'] },
+  s_lspan: { title: 'l(支間)', short: '桁の支間の長さ(m)。', see: ['unseating'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -550,6 +564,13 @@ const SYMS: Sym[] = [
   { key: 'y12', re: s('y', '[12]'), id: 's_ybnd' },
   { key: 'B1', re: s('B', '1'), id: 's_B1' },
   { key: 'R0', re: s('R', '0'), id: 's_R0' },
+  { key: 'ki', re: s('k', 'i'), id: 's_kbi' },
+  { key: 'kp', re: s('k', 'p'), id: 's_kp' },
+  { key: 'kb', re: s('k', 'b'), id: 's_kb' },
+  { key: 'Pi', re: s('P', 'i'), id: 's_Pi' },
+  { key: 'xi', re: s('x', 'i'), id: 's_xi' },
+  { key: 'SEM', re: `(?<![a-zA-Z_^])S_\\{EM\\}`, id: 's_SEM' },
+  { key: 'SE', re: s('S', 'E'), id: 's_SE' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -711,6 +732,12 @@ export const OVER_WEIR: SymOverride = { e: 's_ecc', x: 's_xr', lam: 's_lamU', q:
 export const OVER_CHAN: SymOverride = { H: 's_Hwall', hw: 's_hwin' };
 export const OVER_PTUN: SymOverride = { r: 's_rtun', t: 's_tlin', N: 's_Nhoop' };
 export const OVER_LOOSE: SymOverride = { H: 's_Hcov', sigv: 's_sigLoose' };
+
+/** A2-5: 荷重の流れ(R = 支承の反力、n = 桁の本数、q = 地盤の反力)、支承(H = 慣性力、Hi = 支点の水平力、W = 上部構造の重量)、杭(V = 鉛直力、e = ずれ、n = 杭の本数)、桁かかり長(l = 支間) */
+export const OVER_PATH: SymOverride = { Rr: 's_Rbear', n: 's_ngir', q: 's_qbase' };
+export const OVER_BEAR: SymOverride = { H: 's_Hsup', Hi: 's_Hbi', W: 's_WU', k: 's_kbi' };
+export const OVER_PILE: SymOverride = { V: 's_Vfoot', e: 's_ecc', n: 's_npile', x: 's_xi' };
+export const OVER_SEAT: SymOverride = { l: 's_lspan' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
