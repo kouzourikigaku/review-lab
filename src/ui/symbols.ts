@@ -450,6 +450,17 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_alphaJ: { title: 'α(接合部の割り増しの係数)', short: '接合部の耐力を、部材の耐力の何倍以上にするかの係数。実際の降伏点が基準強度より高いことなどを見込む。', see: ['fullStrength'] },
   s_Ny: { title: 'Ny(軸部の降伏耐力)', short: '筋かいの軸部が、引張で降伏し始める力(kN)。', sym: 'Ny = A F', see: ['fullStrength'] },
   s_Nuj: { title: 'Nu(孔の位置の破断耐力)', short: '孔で欠けた断面が、引張でちぎれる力(kN)。', sym: 'Nu = An Fu', see: ['fullStrength'] },
+  // --- A3-5 既存建築物の耐震診断・改修 ---
+  s_Is: { title: 'Is(構造耐震指標)', short: '既存の建物の耐震性能を表す指標。強さと粘りから求めた E0 に、形の悪さ SD と老朽化 T を掛けた値。', sym: 'Is = E0 SD T', see: ['isIndex'] },
+  s_Is0: { title: 'Is0(構造耐震判定指標)', short: 'Is と比べる目安の値。二次・三次診断で 0.6 を基本に、地域・地盤・用途で決める。', see: ['isIndex'] },
+  s_E0d: { title: 'E0(保有性能基本指標)', short: '強さ(強度指標 C)と粘り(靱性指標 F)から求める、建物の基本の耐震性能。', sym: 'E0 = (n + 1)/(n + i) × C × F(簡単な形)', see: ['isIndex'] },
+  s_Cdiag: { title: 'C(強度指標)', short: '柱・壁の終局の水平の強さを、その階より上の重さで割った値。', see: ['isIndex', 'retrofit'] },
+  s_Fduct: { title: 'F(靱性指標)', short: '壊れるまでにどれだけ変形できるか(粘り)を表す値。せん断で壊れる柱 1.0、粘り強い曲げ柱で最大 3.2 程度(RC 造)。', see: ['isIndex', 'retrofit'] },
+  s_SD: { title: 'SD(形状指標)', short: '平面・立面の形の悪さ(不整形・吹抜け・剛性の偏りなど)で、耐震性能を割り引く係数。', see: ['isIndex'] },
+  s_Tage: { title: 'T(経年指標)', short: 'ひび割れ・変形・老朽化の程度で、耐震性能を割り引く係数。現地の調査で決める。', see: ['isIndex'] },
+  s_CTU: { title: 'CTU(終局の累積強度指標)', short: '建物が終局に達したときの強さの指標。粘りに頼りすぎないよう、CTU·SD に下限(0.3 など)を設ける。', see: ['isIndex'] },
+  s_nst: { title: 'n(階数)', short: '建物の地上の階数。', see: ['isIndex'] },
+  s_ist: { title: 'i(調べる階)', short: '評価する階の番号(1 階が 1)。', see: ['isIndex'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -696,6 +707,10 @@ const SYMS: Sym[] = [
   { key: 'd0', re: s('d', '0'), id: 's_d0' },
   { key: 'Mb', re: s('M', 'b'), id: 's_Mbase' },
   { key: 'Mt', re: s('M', 't'), id: 's_Mtop' },
+  { key: 'Is0', re: s('I', 's0'), id: 's_Is0' },
+  { key: 'Is', re: s('I', 's'), id: 's_Is' },
+  { key: 'SD', re: s('S', 'D'), id: 's_SD' },
+  { key: 'CTU', re: s('C', 'TU'), id: 's_CTU' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -881,6 +896,9 @@ export const OVER_SEISB: SymOverride = { e: 's_eecc', D: 's_Dlat', delta: 's_dst
 
 /** A3-4: 建築の構造種別(L = 梁のスパン、D = 梁せい、h = 柱の高さ、β = 柱脚の固定度、P = 水平力、δ = 頭の変位、b・t・A・F・α = 筋かいの板と接合部) */
 export const OVER_KINDS: SymOverride = { L: 's_Lspan', D: 's_Dbeam', h: 's_hcol', beta1: 's_betaFix', P: 's_Phor', delta: 's_dsway', b: 's_bbr', t: 's_tbr', A: 's_Abr', F: 's_Fst', alpha: 's_alphaJ' };
+
+/** A3-5: 耐震診断(E0 = 保有性能基本指標、C = 強度指標、F = 靱性指標、T = 経年指標、n = 階数、i = 調べる階) */
+export const OVER_DIAG: SymOverride = { E0: 's_E0d', C: 's_Cdiag', F: 's_Fduct', T: 's_Tage', n: 's_nst', i: 's_ist' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
