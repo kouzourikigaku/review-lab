@@ -305,6 +305,29 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_HWL: { title: 'HWL(計画高水位)', short: '計画高水流量が流れるときの水位(m)。', body: '河川管理者が、河川の区間ごとに決めている。堤防の高さ・橋の桁下の高さを決める基準になる。', see: ['freeboard'] },
   s_dHf: { title: 'ΔH(余裕高)', short: '計画高水位の上に加える高さの余裕(m)。計画高水流量の区分で段々に決まる。', body: '波・流木・水位の計算の不確かさなどに備える。流量が大きい川ほど大きい(0.6〜2.0 m)。', see: ['freeboard'] },
   s_Qplan: { title: 'Q(計画高水流量)', short: '河川整備の計画で決めた、計画の洪水の流量(m³/s)。', body: '余裕高・堤防の天端の幅・橋の径間長などの区分に使われる。', see: ['freeboard'] },
+  // --- A2-2 土木構造物の耐震設計 ---
+  s_WU: { title: 'WU(上部構造の重量)', short: '桁・床版・舗装・付属物など、橋脚が支える上部構造の重量(kN)。', body: '例題・図2.2-2 では 5,000 kN。', see: ['seismicCoeff'] },
+  s_WP: { title: 'WP(柱の重量)', short: '橋脚の柱(躯体)の重量(kN)。', body: '図2.2-2 では 2.2 m 角・高さ 7 m で約 830 kN。柱の慣性力は、柱の高さの中ほどに働くとみなせる(重さが高さに一様なら)。', see: ['seismicCoeff'] },
+  s_Weq: { title: 'W(等価重量)', short: '地震時保有水平耐力法で、慣性力を求めるのに使う重量(kN)。', sym: 'W = WU + cP WP', body: '上部構造の重量に、柱の重量の一部(曲げで壊れる橋脚では cP = 0.5)を足す。', see: ['horizCapacity'] },
+  s_cP: { title: 'cP(柱の重量の換算係数)', short: '柱の重量のうち、等価重量に含める割合。曲げで壊れる橋脚で 0.5、せん断で壊れる橋脚で 1.0(道路橋示方書の形)。', see: ['horizCapacity'] },
+  s_Bcol: { title: 'B(柱の幅)', short: '正方形の柱の一辺の長さ(m)。図2.2-2 では 2.2 m。', see: ['seismicCoeff'] },
+  s_hp: { title: 'hp(柱の高さ)', short: '柱の基部から上の端(支承の下)までの高さ(m)。図2.2-2 では 7 m。', see: ['seismicCoeff'] },
+  s_Hsup: { title: 'H(水平力)', short: '基部で受け止める、横の力の合計(kN)。', see: ['seismicCoeff'] },
+  s_khc: { title: 'khc(レベル 2 の設計水平震度)', short: '橋脚が弾性のままなら受ける力を、重量で割った値。', body: '地震動のタイプ・地盤の種別・固有周期・地域で基準が決める。強い揺れでは 1 を超えることもある(重量より大きな横の力)。', see: ['horizCapacity'] },
+  s_khe: { title: 'khe(等価水平震度)', short: '許容塑性率まで粘れるとして、設計水平震度を割り引いた値。', sym: 'khe = khc / √(2μa − 1)', body: 'khe W ≤ Pa を確かめる。エネルギー一定則から導かれる。', see: ['horizCapacity', 'ductilityRatio'] },
+  s_Pa: { title: 'Pa(保有水平耐力)', short: '橋脚が出せる横の力の最大(kN)。', body: '柱の基部の断面の曲げ耐力 ÷ 腕の長さ(基部から慣性力の作用位置まで)で求める(曲げで壊れる場合)。せん断耐力の方が小さければ、せん断で壊れる。', see: ['horizCapacity'] },
+  s_mua: { title: 'μa(許容塑性率)', short: '照査で許す塑性率の上限。', sym: 'μa = 1 + (δu − δy)/(α δy)', body: '終局変位まで使い切らず、安全係数 α で余裕を残す。', see: ['ductilityRatio'] },
+  s_muR: { title: 'μR(応答の塑性率)', short: '地震で生じる最大の変位 ÷ 降伏変位。', sym: 'μR = {(khc W/Pa)² + 1}/2(エネルギー一定則)', see: ['ductilityRatio'] },
+  s_du: { title: 'δu(終局変位)', short: '橋脚が壊れる(耐力が落ち始める)ときの横の変位(mm)。', body: '柱の基部の塑性ヒンジの回転の能力から求める。横拘束の鉄筋(帯鉄筋)が多いほど大きい。', see: ['ductilityRatio'] },
+  s_dR: { title: 'δR(残留変位)', short: '地震の後に残る、橋脚の頭の横のずれ(mm)。', sym: 'δR = cR (μR − 1) δy(降伏の後の剛性 0 のとき)', see: ['residualDisp'] },
+  s_dRa: { title: 'δRa(許容残留変位)', short: '地震の後に残ってよい変位の上限(mm)。道路橋では、橋脚の高さの 1/100 の形。', see: ['residualDisp'] },
+  s_cR: { title: 'cR(残留変位の補正係数)', short: '最大の変位から、残る変位を見積もるための係数。道路橋示方書(平成 24 年版)の形で 0.6。', see: ['residualDisp'] },
+  s_alphaS: { title: 'α(許容塑性率の安全係数)', short: '終局変位に対して、どれだけ余裕を残すかの係数。', body: '性能の目標・地震動のタイプで基準が決める。大きいほど、許す塑性率が小さい。図2.2-3 では 1.5 の例。', see: ['ductilityRatio'] },
+  s_hpier: { title: 'h(橋脚の高さ)', short: '残留変位の許容値を決める高さ(m)。基部から上部構造の慣性力の作用位置まで。', see: ['residualDisp'] },
+  s_TG: { title: 'TG(地盤の特性値)', short: '表層の地盤の固有周期の目安(s)。せん断波が表層を 4 回渡る時間。', sym: 'TG = 4 Σ Hi/Vsi', body: '道路橋では、TG < 0.2 s を I 種、0.2 以上 0.6 s 未満を II 種、0.6 s 以上を III 種の地盤とする。', see: ['siteClass'] },
+  s_Hi: { title: 'Hi(層の厚さ)', short: '工学的な基盤より上の、i 番目の層の厚さ(m)。', see: ['siteClass'] },
+  s_Vsi: { title: 'Vsi(層のせん断波の速さ)', short: 'i 番目の層を、せん断波(横に揺する波)が伝わる速さ(m/s)。', body: 'PS 検層で測るか、N 値から推定する(粘性土 100 N^(1/3)、砂質土 80 N^(1/3)、道路橋示方書の形)。', see: ['siteClass'] },
+  s_Ni: { title: 'Ni(層の N 値)', short: 'i 番目の層の、標準貫入試験の N 値の平均。', see: ['siteClass'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -480,6 +503,23 @@ const SYMS: Sym[] = [
   { key: 'HWL', re: `H_\\{WL\\}`, id: 's_HWL' },
   { key: 'Hb', re: s('H', 'b'), id: 's_Hb' },
   { key: 'dHf', re: `\\\\Delta\\s*H(?![a-zA-Z_])`, id: 's_dHf' },
+  { key: 'WU', re: s('W', 'U'), id: 's_WU' },
+  { key: 'WP', re: s('W', 'P'), id: 's_WP' },
+  { key: 'cP', re: s('c', 'P'), id: 's_cP' },
+  { key: 'cR', re: s('c', 'R'), id: 's_cR' },
+  { key: 'hp', re: s('h', 'p'), id: 's_hp' },
+  { key: 'khc', re: `(?<![a-zA-Z_^])k_\\{hc\\}`, id: 's_khc' },
+  { key: 'khe', re: `(?<![a-zA-Z_^])k_\\{he\\}`, id: 's_khe' },
+  { key: 'Pa', re: s('P', 'a'), id: 's_Pa' },
+  { key: 'mua', re: g('mu', 'a'), id: 's_mua' },
+  { key: 'muR', re: g('mu', 'R'), id: 's_muR' },
+  { key: 'du', re: g('delta', 'u'), id: 's_du' },
+  { key: 'dRa', re: `\\\\delta_\\{Ra\\}`, id: 's_dRa' },
+  { key: 'dR', re: g('delta', 'R'), id: 's_dR' },
+  { key: 'TG', re: s('T', 'G'), id: 's_TG' },
+  { key: 'Hi', re: s('H', 'i'), id: 's_Hi' },
+  { key: 'Vsi', re: `V_\\{si\\}`, id: 's_Vsi' },
+  { key: 'Ni', re: s('N', 'i'), id: 's_Ni' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -630,6 +670,9 @@ export const OVER_LAW: SymOverride = { R: 's_Rneed', Rr: 's_Rneed', n: 's_nreq',
 
 /** A2-1: Q = 計画高水流量、c = かぶり */
 export const OVER_A21: SymOverride = { Q: 's_Qplan', c: 's_crc' };
+
+/** A2-2: W = 等価重量、H = 基部の水平力、h = 橋脚の高さ、α = 許容塑性率の安全係数、B = 柱の幅 */
+export const OVER_SEIS: SymOverride = { W: 's_Weq', H: 's_Hsup', h: 's_hpier', alpha: 's_alphaS', B: 's_Bcol', M: 's_M' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
