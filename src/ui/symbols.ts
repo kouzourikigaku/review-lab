@@ -1,0 +1,197 @@
+// 式の中の記号を、押すと説明が出るようにするための表。
+// Tex・FitTex が式を描く前に tagSymbols で記号を \htmlData{sym=…}{…} で包み、押されたら用語の説明(glossary.tsx)を開く。
+// 新しい記号を式に出したら、SYM_ENTRIES と SYMS の両方に足す(点検は scratchpad の audit の手順。押せない記号を 0 にする)。
+
+/** 用語の説明と同じ形(glossary.tsx の Entry)。sym = 式や代表的な値 */
+export interface SymEntry {
+  title: string;
+  short: string;
+  body?: string;
+  sym?: string;
+  see?: string[];
+}
+
+export const SYM_ENTRIES: Record<string, SymEntry> = {
+  // --- つり合い・反力・断面力(A1-1) ---
+  s_SFx: { title: 'ΣFx(左右の力の合計)', short: '構造物(または切り出した部分)に働く、左右の向きの力の合計。', body: '静止していれば 0。右向きを正とすることが多い。', see: ['equilibrium'] },
+  s_SFy: { title: 'ΣFy(上下の力の合計)', short: '構造物(または切り出した部分)に働く、上下の向きの力の合計。', body: '静止していれば 0。上向きを正とすることが多い。荷重の合計と反力の合計が等しい、という確かめに使う。', see: ['equilibrium', 'reaction'] },
+  s_SM: { title: 'ΣM(回そうとする力の合計)', short: 'ある点のまわりに、構造物を回そうとする力(力 × 腕の長さ)の合計。', body: '静止していれば、どの点のまわりで考えても 0。反力を求めるときは、未知の反力が通る点のまわりで考えると、未知数が1つ減る。断面力の曲げモーメント M とは別の使い方。', see: ['equilibrium', 'moment'] },
+  s_R: { title: 'RA・RB(反力)', short: '支点 A(左)・B(右)が梁を押し返す力。上向きを正とする。', body: '図1-1・1-2 の灰色の矢印。単純梁に等分布荷重なら、左右に半分ずつ。', sym: '例: 単純梁・等分布荷重で RA = RB = wL/2', see: ['reaction'] },
+  s_x: { title: 'x(位置)', short: '梁の左端からの距離(m)。', body: '断面力の式は、x の位置で梁を切ったときの値を表す。', see: ['sectionForce'] },
+  s_w: { title: 'w(分布荷重の強さ)', short: '梁の長さ 1 m あたりにかかる荷重(kN/m)。下向きを正とする。', body: '等分布荷重なら、梁全体の荷重の合計は w × L。', sym: '図1-2 では 10 kN/m', see: ['sectionForce'] },
+  s_V: { title: 'V(せん断力)', short: '切り口を、軸と直角にずらそうとする力(kN)。', body: '切り口より左にある上下の力の合計(上向きが正)。図1-2 の「切る位置」で、反力から切り口までの荷重を引いた値になる。', sym: 'V = (左の反力) − (切り口より左の荷重)', see: ['shear', 'sectionForce'] },
+  s_M: { title: 'M(曲げモーメント)', short: '部材を曲げようとする力の大きさ(kN·m)。下側が引張になる向きを正とする。', body: '切り口より左にある力に、切り口までの距離を掛けて足したもの(固定端があれば、その曲げも足す)。', see: ['moment', 'sectionForce'] },
+  s_MB: { title: 'MB(右端の固定端の曲げモーメント)', short: '右端が固定されているとき、壁が梁の回転を止めることで生じる曲げモーメント。', body: '右端(x = L)での曲げモーメントの値。両端固定で荷重が左右対称なら MA と同じ。集中荷重が左右どちらかに寄ると、荷重に近い端の方が大きい。', see: ['moment', 'indeterminate'] },
+  s_MA: { title: 'MA(固定端の曲げモーメント)', short: '左端が固定されているとき、壁が梁の回転を止めることで生じる曲げモーメント。', body: '左端(x = 0)での曲げモーメントの値。単純梁(ピンの支点)では 0。両端固定・等分布荷重なら −wL²/12(上側が引張)。', see: ['moment', 'indeterminate'] },
+  s_Pload: { title: 'P(集中荷重)', short: '1点に集中してかかる荷重(kN)。下向きを正とする。', body: '図1-2 では 60 kN(等分布荷重の合計と同じ大きさ)。集中荷重の位置では、せん断力図が P だけ段差になる。', see: ['sectionForce'] },
+  s_a: { title: 'a(集中荷重の位置)', short: '梁の左端から、集中荷重がかかる点までの距離(m)。', body: '図1-2 では、矢印をつかんで動かせる。', see: ['sectionForce'] },
+  s_dMdx: { title: 'dM/dx(曲げモーメントの傾き)', short: '位置 x が少し進んだときの、曲げモーメントの増え方。せん断力 V に等しい。', body: '曲げモーメント図の傾きを見れば、せん断力が分かる。傾きが 0 になる所(V = 0)で、曲げモーメントが最大または最小になる。', see: ['moment', 'shear'] },
+  s_dVdx: { title: 'dV/dx(せん断力の傾き)', short: '位置 x が少し進んだときの、せん断力の増え方。下向きの分布荷重 w に −1 を掛けたもの。', body: '等分布荷重なら傾きが一定なので、せん断力図は直線になる。荷重のない区間では傾き 0(せん断力は一定)。', see: ['shear'] },
+  s_N: { title: 'N(軸力)', short: '部材の軸の方向に押す・引く力(kN)。', body: 'この教材では引張を正とする(分野・ソフトで逆のこともある)。', see: ['axial'] },
+  s_A: { title: 'A(断面積)', short: '部材を輪切りにした面の面積(mm²)。', body: '幅 200 mm・高さ 400 mm の長方形なら 80,000 mm²。', see: ['stress'] },
+  s_I: { title: 'I(断面二次モーメント)', short: '断面の形で決まる、曲げにくさの量(mm⁴)。', body: '中立軸から遠い所に材料が多いほど大きい。長方形なら bh³/12 で、高さを2倍にすると8倍。', sym: '長方形: I = bh³/12', see: ['stiffness'] },
+  s_y: { title: 'y(中立軸からの距離)', short: '断面の中の点の、中立軸(曲げで伸びも縮みもしない線)からの距離(mm)。', body: '曲げの応力は y に比例し、上下の縁(y が最大)で最大になる。', see: ['stress'] },
+  s_Z: { title: 'Z(断面係数)', short: '曲げで縁に生じる応力を求めるための、断面の量(mm³)。', body: 'I を、中立軸から縁までの距離で割ったもの。長方形なら bh²/6。', sym: '長方形: Z = bh²/6', see: ['stress'] },
+  s_sig: { title: 'σ(応力)', short: '断面の中の一点にかかる、単位面積あたりの力(N/mm²)。', body: '軸力なら断面の平均 N/A、曲げなら中立軸からの距離に比例する。', see: ['stress'] },
+  s_sigmax: { title: 'σmax(縁の最大応力)', short: '曲げで、断面の上下の縁に生じる最大の応力。', body: '材料の強さと比べるのは、ふつうこの縁の値。', sym: 'σmax = M/Z', see: ['stress'] },
+  s_eps: { title: 'ε(ひずみ)', short: 'もとの長さに対する伸び縮みの割合(単位なし)。', body: '弾性の範囲では応力に比例する(ε = σ/E)。', see: ['strain'] },
+  s_E: { title: 'E(ヤング係数)', short: '材料の伸びにくさ(N/mm²)。応力 ÷ ひずみ。', body: '鋼でおよそ 2.0×10⁵ N/mm²、コンクリートはその 1/10 前後(強度で変わる)。強さ(どこまで耐えるか)とは別の量。', see: ['stiffness', 'strain'] },
+  s_EI: { title: 'EI(曲げ剛性)', short: '材料の伸びにくさ E と、断面の曲げにくさ I を掛けた、梁の曲げにくさ(kN·m²)。', body: 'たわみは EI に反比例する。不静定の構造では、EI の比で力の配り方が変わる。', see: ['stiffness'] },
+  s_delta: { title: 'δ(たわみ)', short: '荷重で梁が下がる量(mm)。', body: '単純梁に等分布荷重なら中央で最大。スパン L の4乗に比例するので、スパンが少し違うだけで大きく変わる。', sym: '単純梁・等分布: δ = 5wL⁴/(384EI)', see: ['compat'] },
+  s_L: { title: 'L(スパン)', short: '梁の支点の間の長さ(m)。', body: '図1-2 では 6 m。', see: ['sectionForce'] },
+  s_Mp: { title: 'Mp(全塑性モーメント)', short: '断面全体が降伏して、それ以上曲げに耐えられなくなるときの曲げモーメント。', body: 'ここに届いた所が塑性ヒンジになる。粘りがあれば、曲げを Mp に保ったまま回転し、増えた荷重はほかの所が受け持つ。', see: ['hinge'] },
+  s_w1: { title: 'w1(最初に Mp に届く荷重)', short: '両端固定梁で、端の曲げが先に Mp に届くときの等分布荷重。', sym: 'w1 = 12Mp/L²', see: ['hinge'] },
+  s_wu: { title: 'wu(崩壊する荷重)', short: '端と中央の3か所が Mp に届き、梁が崩壊の形になるときの等分布荷重。', body: '粘りがあれば w1 の 4/3 倍まで耐える(力の再配分)。', sym: 'wu = 16Mp/L²', see: ['hinge', 'indeterminate'] },
+
+  // --- 荷重・組合せ・設計法(A1-2) ---
+  s_D: { title: 'D(固定荷重)', short: '構造物そのものの重さなど、いつも同じ大きさで働く荷重。', body: '材料の単位体積重量と寸法から求めるので、ばらつきが小さい。', see: ['deadLoad'] },
+  s_Llive: { title: 'L(活荷重・積載荷重)', short: '人・車・物など、時間とともに大きさや位置が変わる荷重。', body: 'ばらつきが大きいので、限界状態設計法では固定荷重より大きな荷重係数を掛けるのがふつう。この単元の L はスパンではなく、この荷重を表す。', see: ['liveLoad'] },
+  s_gD: { title: 'γD(固定荷重の荷重係数)', short: '固定荷重に掛ける係数。ばらつきが小さいので 1 に近い。', body: 'この単元の値(1.1)は説明用の仮の値。実際の値は、基準・荷重の組合せごとに決まる。', see: ['loadFactor'] },
+  s_gL: { title: 'γL(活荷重の荷重係数)', short: '活荷重に掛ける係数。ばらつきが大きいので γD より大きい。', body: 'この単元の値(1.3)は説明用の仮の値。実際の値は、基準・荷重の組合せごとに決まる。', see: ['loadFactor'] },
+  s_gm: { title: 'γm(材料係数)', short: '材料の強さのばらつきを見込んで、強さを割り引く係数。', body: '強さの特性値を γm で割って設計の強さにする。この単元の値(1.3)は説明用の仮の値。', see: ['materialFactor'] },
+  s_gw: { title: 'γw(水の単位体積重量)', short: '水 1 m³ の重さ。およそ 9.8 kN/m³。', body: '海水では少し重い(およそ 10.1 kN/m³)。土砂を含む水も重くなる。', see: ['hydro'] },
+  s_gs: { title: 'γ(土の単位体積重量)', short: '土 1 m³ の重さ(kN/m³)。', body: '土の種類と湿り具合で変わる(この単元の例では 18 kN/m³)。地下水より下では、浮力の分を引いた値(水中単位体積重量)を使う。', see: ['earthPressure'] },
+  s_h: { title: 'h(深さ・高さ)', short: '水面や地表面から測った深さ(m)。', body: '静水圧・土圧は深さに比例して大きくなる。', see: ['hydro', 'earthPressure'] },
+  s_p: { title: 'p(圧力の強さ)', short: '壁 1 m² あたりにかかる力(kN/m² = kPa)。', body: '静水圧は p = γw h、土圧は p = Kγh。深さに比例するので、分布は三角形になる。', see: ['hydro', 'earthPressure'] },
+  s_P: { title: 'P(圧力の合力)', short: '三角形に分布する圧力を、1本の力にまとめたもの(壁の奥行き 1 m あたり、kN/m)。', body: '三角形の面積なので、深さ h の2乗に比例する。働く位置は底から h/3 の高さ。', sym: '静水圧: P = γw h²/2', see: ['resultant', 'hydro'] },
+  s_K: { title: 'K(土圧係数)', short: '土の鉛直の重さのうち、どれだけが横向きの圧力になるかの割合。', body: '壁が動かないとき(静止土圧 K0)、土から離れる向きに動くとき(主働土圧 Ka、小さい)、土を押す向きに動くとき(受働土圧 Kp、大きい)で値が大きく違う。', see: ['earthPressure'] },
+  s_Ka: { title: 'Ka(主働土圧係数)', short: '壁が土から離れる向きに少し動いたときの土圧係数。', body: 'ランキンの理論では Ka = (1 − sin φ)/(1 + sin φ)。φ = 30° で 1/3。', see: ['earthPressure'] },
+  s_K0: { title: 'K0(静止土圧係数)', short: '壁が動かないときの土圧係数。', body: '正規圧密の土では、経験式 K0 = 1 − sin φ(ヤーキーの式)がよく使われる。φ = 30° で 0.5。', see: ['earthPressure'] },
+  s_Kp: { title: 'Kp(受働土圧係数)', short: '壁が土を押す向きに動いたときの土圧係数。', body: 'ランキンの理論では Kp = (1 + sin φ)/(1 − sin φ)。φ = 30° で 3。大きく動かないと発揮されないので、設計では割り引いて使うことが多い。', see: ['earthPressure'] },
+  s_phi: { title: 'φ(内部摩擦角)', short: '土の粒どうしの、ずれにくさを角度で表した値。', body: '砂で 30° 前後。大きいほど土は崩れにくく、主働土圧は小さい。', see: ['earthPressure'] },
+  s_hw: { title: 'hw(底面から地下水面までの高さ)', short: '構造物の底面から、地下水面(または外の水面)までの高さ(m)。', body: '揚圧力の強さは γw hw。どの水位を使うか(ふだん・洪水時・工事中)で値が大きく変わるので、設計条件の水位の根拠を確かめる。', see: ['uplift'] },
+  s_B: { title: 'B(底面の幅)', short: '構造物の底面の幅(m)。', body: '揚圧力の合力は、底面の水圧 × 幅(奥行き 1 m あたり)。', see: ['uplift'] },
+  s_Ma: { title: 'Ma(許容曲げモーメント)', short: '常時に使ってよい曲げモーメントの上限(許容応力度設計法)。', body: '暴風時・地震時などの一時的な状態では、これに割増しの係数を掛けた値と比べる。この単元の値(80 kN·m)は例の値。', see: ['asd', 'temporary'] },
+  s_U: { title: 'U(揚圧力)', short: '構造物の底面を、下から押し上げる水の圧力の合力。', body: '底面の深さの水圧 × 底面の面積。構造物の重さを打ち消す向きに働くので、浮き上がりや滑りの照査で効く。', see: ['uplift'] },
+  s_W: { title: 'W(構造物の重さ)', short: '浮き上がりに抵抗する、構造物(と上に載る土など)の重さ。', body: '浮き上がりの照査では、重さを大きめに見ると危険側なので、確実に期待できる重さだけを数える。', see: ['uplift'] },
+  s_S: { title: 'S(荷重の効果)', short: '荷重によって部材に生じる断面力や応力。', body: '荷重そのものではなく、構造に入れて計算した結果の量(軸力・曲げモーメント・応力など)。', see: ['lsd'] },
+  s_Rr: { title: 'R(抵抗・耐力)', short: '部材が耐えられる断面力や応力の上限。', body: '材料の強さと断面の寸法から決まる。この単元の R は反力ではない。', see: ['strength', 'lsd'] },
+  s_sa: { title: 'σa(許容応力度)', short: '材料の強さを安全率で割った、使ってよい応力の上限。', body: '許容応力度設計法では、荷重を掛け算せずに求めた応力が、これ以下であることを確かめる。', sym: 'σa = 強さ ÷ 安全率', see: ['asd', 'safetyFactor'] },
+  s_Fs: { title: 'Fs(安全率)', short: '強さ(耐えられる値)が、働く値の何倍あるか。', body: '許容応力度設計法では、余裕をこの1つの数にまとめて持たせる。この単元の値(1.7)は説明用の仮の値。', see: ['safetyFactor'] },
+  s_Sd: { title: 'Sd(設計の荷重の効果)', short: '荷重係数を掛けた荷重で求めた断面力。', sym: 'Sd = γD·D + γL·L から求めた断面力', see: ['lsd', 'loadFactor'] },
+  s_Rd: { title: 'Rd(設計耐力)', short: '材料係数などで割り引いた耐力。', sym: 'Rd = 耐力の特性値 ÷ γm', see: ['lsd', 'materialFactor'] },
+  s_tauf: { title: 'τf(せん断強さ)', short: '土がずれて壊れるときの、面の上のせん断応力。', body: '粘着力のない土(砂など)では τf = σ tan φ。面を押す力 σ が大きいほど、ずれにくい。', see: ['earthPressure'] },
+  s_sig1: { title: 'σ1(最大主応力)', short: '土の一点で、向きを変えて見たときに最も大きい垂直応力。', body: '主働状態では縦の σv、受働状態では横の σh が σ1 になる。', see: ['earthPressure'] },
+  s_sig3: { title: 'σ3(最小主応力)', short: '土の一点で、向きを変えて見たときに最も小さい垂直応力。', body: 'σ1 との差が大きいほど、土はずれて壊れやすい。', see: ['earthPressure'] },
+  s_sigv: { title: 'σv(鉛直応力)', short: '深さ z の土を、上から押す応力(上の土の重さ)。', body: '地表面に載る物がなく地下水もなければ σv = γz。壁が動いても変わらない。', sym: 'σv = γz', see: ['earthPressure'] },
+  s_sigh: { title: 'σh(水平応力)', short: '深さ z の土が、横に押す応力。壁が受ける土圧はこれ。', body: 'σv と違い、壁が動くと変わる。σh = Kσv。', sym: 'σh = K σv', see: ['earthPressure'] },
+  s_u: { title: 'u(底面の水圧)', short: '構造物の底面の深さでの水圧(kPa)。', sym: 'u = γw hw', see: ['uplift'] },
+  s_z: { title: 'z(深さ)', short: '地表面から測った深さ(m)。', see: ['earthPressure'] },
+  s_gc: { title: 'γc(コンクリートの単位体積重量)', short: 'コンクリート 1 m³ の重さ(kN/m³)。', body: '鉄筋コンクリートで 24〜24.5 kN/m³ 程度が多い(基準で値が決まる)。この単元の例では 24.5。', see: ['deadLoad'] },
+  s_Ac: { title: 'Ac(コンクリートの断面積)', short: '断面の中で、コンクリートが占める面積(m²)。奥行き 1 m あたりの重さは γc Ac。', see: ['deadLoad'] },
+  s_Rk: { title: 'Rk(耐力の特性値)', short: '材料の強さの特性値(規格値など)から求めた耐力。', body: '多くの材料がそれ以上の強さを持つように決めた値。', see: ['materialFactor'] },
+};
+
+interface Sym {
+  /** 場所ごとの読み替え(SymScope)で使う名前 */
+  key: string;
+  /** 式(LaTeX)の中での書き方の正規表現(捕捉のかっこは使わない) */
+  re: string;
+  id: string;
+}
+
+/** \sigma_{a} と \sigma_a(1文字なら {} なしも)の両方に合う形 */
+const g = (cmd: string, sub?: string) =>
+  sub === undefined
+    ? `\\\\${cmd}(?![a-zA-Z_])`
+    : sub.length === 1
+      ? `\\\\${cmd}_(?:\\{${sub}\\}|${sub}(?![a-zA-Z]))`
+      : `\\\\${cmd}_\\{${sub}\\}`;
+/** 添え字つきの1文字(R_A・M_p など) */
+const s = (c: string, sub: string) => `(?<!\\\\[a-zA-Z]*)(?<![a-zA-Z_^])${c}_(?:\\{${sub}\\}|${sub}(?![a-zA-Z]))`;
+/** 大文字1文字の記号(\frac などの命令の中・添え字・上付きの中でない。wL⁴ のように小文字の後に続けて書いてもよい) */
+const L = (c: string) => `(?<!\\\\[a-zA-Z]*)(?<![_^])${c}(?![a-z_])`;
+/** 小文字1文字の量(wL⁴ のように並べて書くので、前後の文字は気にしない。命令・添え字・上付きの中は除く) */
+const W = (c: string) => `(?<!\\\\[a-zA-Z]*)(?<![_^])${c}(?!_)`;
+
+// 先に書いたものが優先(長い書き方を先に)
+const SYMS: Sym[] = [
+  // 文字の部分(\text{…} など)は触らない
+  // 改行の間隔(\\[2pt] など)は触らない
+  { key: '', re: `\\\\\\\\\\[[^\\]]*\\]`, id: '' },
+  { key: '', re: `\\\\(?:text|mathrm|operatorname|textbf|mathbf|textcolor|color|begin|end)\\{[^{}]*\\}`, id: '' },
+  { key: 'SFx', re: `\\\\Sigma\\s*F_(?:\\{x\\}|x)`, id: 's_SFx' },
+  { key: 'SFy', re: `\\\\Sigma\\s*F_(?:\\{y\\}|y)`, id: 's_SFy' },
+  { key: 'SM', re: `\\\\Sigma\\s*M(?![_a-zA-Z])`, id: 's_SM' },
+  { key: 'dMdx', re: `\\\\frac\\{dM\\}\\{dx\\}|dM/dx`, id: 's_dMdx' },
+  { key: 'dVdx', re: `\\\\frac\\{dV\\}\\{dx\\}|dV/dx`, id: 's_dVdx' },
+  { key: 'sigmax', re: `\\\\sigma_\\{\\\\max\\}`, id: 's_sigmax' },
+  { key: 'sa', re: g('sigma', 'a'), id: 's_sa' },
+  { key: 'sig1', re: g('sigma', '1'), id: 's_sig1' },
+  { key: 'sig3', re: g('sigma', '3'), id: 's_sig3' },
+  { key: 'sigv', re: g('sigma', 'v'), id: 's_sigv' },
+  { key: 'sigh', re: g('sigma', 'h'), id: 's_sigh' },
+  { key: 'tauf', re: g('tau', 'f'), id: 's_tauf' },
+  { key: 'sig', re: g('sigma'), id: 's_sig' },
+  { key: 'eps', re: `${g('varepsilon')}|${g('epsilon')}`, id: 's_eps' },
+  { key: 'delta', re: g('delta'), id: 's_delta' },
+  { key: 'phi', re: `${g('varphi')}|${g('phi')}`, id: 's_phi' },
+  { key: 'gD', re: g('gamma', 'D'), id: 's_gD' },
+  { key: 'gL', re: g('gamma', 'L'), id: 's_gL' },
+  { key: 'gm', re: g('gamma', 'm'), id: 's_gm' },
+  { key: 'gw', re: g('gamma', 'w'), id: 's_gw' },
+  { key: 'gc', re: g('gamma', 'c'), id: 's_gc' },
+  { key: 'gs', re: g('gamma'), id: 's_gs' },
+  { key: 'R', re: `${s('R', 'A')}|${s('R', 'B')}`, id: 's_R' },
+  { key: 'Rd', re: s('R', 'd'), id: 's_Rd' },
+  { key: 'Rk', re: s('R', 'k'), id: 's_Rk' },
+  { key: 'Sd', re: s('S', 'd'), id: 's_Sd' },
+  { key: 'Mp', re: s('M', 'p'), id: 's_Mp' },
+  { key: 'MA', re: s('M', 'A'), id: 's_MA' },
+  { key: 'MB', re: s('M', 'B'), id: 's_MB' },
+  { key: 'w1', re: s('w', '1'), id: 's_w1' },
+  { key: 'wu', re: s('w', 'u'), id: 's_wu' },
+  { key: 'Ka', re: s('K', 'a'), id: 's_Ka' },
+  { key: 'K0', re: s('K', '0'), id: 's_K0' },
+  { key: 'Kp', re: s('K', 'p'), id: 's_Kp' },
+  { key: 'Fs', re: s('F', 's'), id: 's_Fs' },
+  { key: 'hw', re: s('h', 'w'), id: 's_hw' },
+  { key: 'Ma', re: s('M', 'a'), id: 's_Ma' },
+  { key: 'Ac', re: s('A', 'c'), id: 's_Ac' },
+  { key: 'EI', re: `(?<!\\\\[a-zA-Z]*)(?<![a-zA-Z_^])EI(?![a-z_])`, id: 's_EI' },
+  { key: 'V', re: L('V'), id: 's_V' },
+  { key: 'M', re: L('M'), id: 's_M' },
+  { key: 'N', re: L('N'), id: 's_N' },
+  { key: 'A', re: L('A'), id: 's_A' },
+  { key: 'I', re: L('I'), id: 's_I' },
+  { key: 'Z', re: L('Z'), id: 's_Z' },
+  { key: 'E', re: L('E'), id: 's_E' },
+  { key: 'L', re: L('L'), id: 's_L' },
+  { key: 'D', re: L('D'), id: 's_D' },
+  { key: 'P', re: L('P'), id: 's_Pload' },
+  { key: 'K', re: L('K'), id: 's_K' },
+  { key: 'U', re: L('U'), id: 's_U' },
+  { key: 'W', re: L('W'), id: 's_W' },
+  { key: 'S', re: L('S'), id: 's_S' },
+  { key: 'Rr', re: L('R'), id: 's_Rr' },
+  { key: 'B', re: L('B'), id: 's_B' },
+  { key: 'x', re: W('x'), id: 's_x' },
+  { key: 'w', re: W('w'), id: 's_w' },
+  { key: 'y', re: W('y'), id: 's_y' },
+  { key: 'h', re: W('h'), id: 's_h' },
+  { key: 'p', re: W('p'), id: 's_p' },
+  { key: 'a', re: W('a'), id: 's_a' },
+  { key: 'z', re: W('z'), id: 's_z' },
+  { key: 'u', re: W('u'), id: 's_u' },
+  // 上で拾わなかった添え字は触らない(添え字の中の文字を、別の記号として包まない)
+  { key: '', re: `_\\{[^{}]*\\}`, id: '' },
+];
+
+const RE = new RegExp(SYMS.map((v) => `(${v.re})`).join('|'), 'g');
+
+/** 場所ごとの読み替え: 記号の名前(key)→ 開く説明の id。null なら押せなくする */
+export type SymOverride = Record<string, string | null>;
+
+/** 式の中の記号を \htmlData{sym=id}{…} で包む */
+export function tagSymbols(tex: string, over?: SymOverride): string {
+  return tex.replace(RE, (m: string, ...groups: unknown[]) => {
+    const i = groups.findIndex((v, j) => j < SYMS.length && v !== undefined);
+    const v = SYMS[i];
+    if (!v || !v.id) return m;
+    const id = over && v.key in over ? over[v.key] : v.id;
+    return id ? `\\htmlData{sym=${id}}{${m}}` : m;
+  });
+}
+
+/** A1-2: L は活荷重(スパンではない)、P は水圧・土圧の合力(集中荷重ではない) */
+export const OVER_LOADS: SymOverride = { L: 's_Llive', P: 's_P' };

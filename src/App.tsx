@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react';
+import Overview from './pages/Overview.tsx';
+import UnitPage from './pages/UnitPage.tsx';
+import { byId } from './pages/parts.tsx';
+import LessonA11 from './units/A11.tsx';
+import LessonA12 from './units/A12.tsx';
+
+const LESSONS: Record<string, () => React.JSX.Element> = { 'A1-1': LessonA11, 'A1-2': LessonA12 };
+
+/** 画面はハッシュで切り替える(# なし = 全体概要、#A1-1 = 単元。古い形 #/u/A1-1 も読む)。ページ内の節へはスクロールで移る */
+function useRoute() {
+  const read = () => decodeURIComponent(location.hash.replace(/^#\/?(u\/)?/, ''));
+  const [r, setR] = useState(read);
+  useEffect(() => {
+    const on = () => {
+      setR(read());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return r;
+}
+
+export default function App() {
+  const r = useRoute();
+  const id = r;
+  const u = byId[id];
+  const Lesson = u ? LESSONS[u.id] : undefined;
+  useEffect(() => {
+    document.title = u ? `${u.id} ${u.t}|レビューラボ` : 'レビューラボ — 設計レビュー教育体系';
+  }, [u]);
+  return (
+    <div className="min-h-dvh">
+      <header className="border-b border-studio-600 bg-studio-900">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2.5">
+          <a href="#" className="font-bold">
+            レビューラボ
+          </a>
+          <span className="text-xs text-ink-dim">設計レビュー教育体系</span>
+          {u && (
+            <a href="#" className="ml-auto text-sm text-comp">
+              全体概要へ
+            </a>
+          )}
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl px-4 pt-5 pb-16">{u ? Lesson ? <Lesson /> : <UnitPage u={u} /> : <Overview />}</main>
+    </div>
+  );
+}
