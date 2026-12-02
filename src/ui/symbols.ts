@@ -366,6 +366,26 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_SE: { title: 'SE(桁かかり長)', short: '桁の端から、下部構造の頂部の縁までの長さ(m)。', see: ['unseating'] },
   s_SEM: { title: 'SEM(必要な最小の桁かかり長)', short: '桁かかり長の最小の値(m)。支間が長いほど長い。', sym: 'SEM = 0.7 + 0.005 l(道路橋示方書 V の形)', see: ['unseating'] },
   s_lspan: { title: 'l(支間)', short: '桁の支間の長さ(m)。', see: ['unseating'] },
+  // --- A2-6 施工・仮設 ---
+  s_aov: { title: 'a(張出しの長さ)', short: '橋脚から、張り出した桁の先までの長さ(m)。', see: ['stageCheck'] },
+  s_Mcan: { title: 'Mc(張出しの途中の曲げ)', short: '張り出した片持ちの根元の曲げ(kN·m)。上の側が引張。', sym: 'Mc = w a² / 2', see: ['stageCheck'] },
+  s_Mfin: { title: 'Mf(完成時の曲げ)', short: '完成した単純桁の、支間の中央の曲げ(kN·m)。下の側が引張。', sym: 'Mf = w L² / 8', see: ['stageCheck'] },
+  s_Hexc: { title: 'H(掘削の深さ)', short: '地表から掘削の底までの深さ(m)。', see: ['retaining', 'adjacentWork'] },
+  s_PaE: { title: 'Pa(主働土圧の合力)', short: '土留め壁の幅 1 m あたりに働く、背面の土の主働土圧の合計(kN/m)。', sym: 'Pa = ½ Ka γ H²', see: ['retaining'] },
+  s_pE: { title: 'p(土圧の強さ)', short: '掘削の底の高さで、壁の面 1 m² が受ける主働土圧(kN/m²)。', sym: 'p = Ka γ H', see: ['retaining'] },
+  s_Wlift: { title: 'W(吊り荷の重量)', short: '吊り荷とフック・吊り具の重量(kN)。', see: ['stageCheck'] },
+  s_Wc: { title: 'Wc(クレーン本体の重量)', short: 'カウンターウェイトを含む、クレーン本体の重量(kN)。', see: ['stageCheck'] },
+  s_ec: { title: 'ec(本体の重心のずれ)', short: '旋回の中心から、本体の重心までの、後ろの向きの距離(m)。', see: ['stageCheck'] },
+  s_Rrad: { title: 'R(作業半径)', short: '旋回の中心から、吊り荷までの水平の距離(m)。', see: ['stageCheck'] },
+  s_Rfr: { title: 'Rf(前のアウトリガーの反力)', short: '吊り荷の側のアウトリガー 2 つが地面から受ける力の合計(kN)。', see: ['stageCheck'] },
+  s_Rbk: { title: 'Rb(後ろのアウトリガーの反力)', short: '吊り荷と反対の側のアウトリガー 2 つの反力の合計(kN)。0 になると転倒する。', see: ['stageCheck'] },
+  s_qpad: { title: 'q(敷板の下の地盤の反力)', short: 'アウトリガー 1 つの反力を、敷板の面積で割った値(kN/m²)。', see: ['stageCheck'] },
+  s_qa: { title: 'qa(地盤の許容の支持力度)', short: '地盤 1 m² に載せてよい力の上限(kN/m²)。', see: ['stageCheck'] },
+  s_Apad: { title: 'A(敷板の面積)', short: 'アウトリガー 1 つの下に敷く板の面積(m²)。', see: ['stageCheck'] },
+  s_Bout: { title: 'B(アウトリガーの間隔)', short: '前と後ろのアウトリガーの間の距離(m)。', see: ['stageCheck'] },
+  s_dnear: { title: 'd(掘削からの距離)', short: '土留め壁から、既設の構造物の基礎の端までの水平の距離(m)。', see: ['adjacentWork'] },
+  s_bzone: { title: 'b(影響範囲の幅)', short: '地表で、掘削の影響を受けやすい範囲の幅(m)。主働のすべり面の線で見る目安。', sym: 'b = H tan(45° − φ/2)', see: ['adjacentWork'] },
+  s_Dfn: { title: 'Df(基礎の深さ)', short: '地表から、既設の構造物の基礎の底までの深さ(m)。', see: ['adjacentWork'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -571,6 +591,13 @@ const SYMS: Sym[] = [
   { key: 'xi', re: s('x', 'i'), id: 's_xi' },
   { key: 'SEM', re: `(?<![a-zA-Z_^])S_\\{EM\\}`, id: 's_SEM' },
   { key: 'SE', re: s('S', 'E'), id: 's_SE' },
+  { key: 'Mcan', re: s('M', 'c'), id: 's_Mcan' },
+  { key: 'Mfin', re: s('M', 'f'), id: 's_Mfin' },
+  { key: 'Wc', re: s('W', 'c'), id: 's_Wc' },
+  { key: 'ec', re: s('e', 'c'), id: 's_ec' },
+  { key: 'Rfr', re: s('R', 'f'), id: 's_Rfr' },
+  { key: 'Rbk', re: s('R', 'b'), id: 's_Rbk' },
+  { key: 'qa', re: s('q', 'a'), id: 's_qa' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -738,6 +765,12 @@ export const OVER_PATH: SymOverride = { Rr: 's_Rbear', n: 's_ngir', q: 's_qbase'
 export const OVER_BEAR: SymOverride = { H: 's_Hsup', Hi: 's_Hbi', W: 's_WU', k: 's_kbi' };
 export const OVER_PILE: SymOverride = { V: 's_Vfoot', e: 's_ecc', n: 's_npile', x: 's_xi' };
 export const OVER_SEAT: SymOverride = { l: 's_lspan' };
+
+/** A2-6: 張出し(a = 張出しの長さ)、土留め(H = 掘削の深さ、Pa = 土圧の合力、p = 土圧の強さ)、揚重(W = 吊り荷、R = 作業半径、q = 敷板の下の反力、A = 敷板の面積、B = アウトリガーの間隔)、近接施工(H = 掘削の深さ、d = 距離、b = 影響範囲の幅) */
+export const OVER_ERECT: SymOverride = { a: 's_aov' };
+export const OVER_SHEET: SymOverride = { H: 's_Hexc', Pa: 's_PaE', p: 's_pE' };
+export const OVER_CRANE: SymOverride = { W: 's_Wlift', Rr: 's_Rrad', q: 's_qpad', A: 's_Apad', B: 's_Bout' };
+export const OVER_NEAR: SymOverride = { H: 's_Hexc', d: 's_dnear', b: 's_bzone', Df: 's_Dfn' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
