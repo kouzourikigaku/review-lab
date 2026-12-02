@@ -391,6 +391,28 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   // --- A3-1 建築法令・確認申請 ---
   s_Aadd: { title: 'A(増築の面積)', short: '増築する部分の床面積の合計(m²)。', see: ['nonConforming'] },
   s_A0ex: { title: 'A0(既存の延べ面積)', short: '既存の建物の、基準時の延べ面積(m²)。', see: ['nonConforming'] },
+  // --- A3-2 建築の構造計算体系 ---
+  s_Hbld: { title: 'H(建物の高さ)', short: '地盤面からの建物の高さ(m)。号・ルートの境目に使う。', see: ['firstSecond'] },
+  s_hbld: { title: 'h(建物の高さ)', short: '設計用一次固有周期を求めるときの建物の高さ(m)。', see: ['aiDist'] },
+  s_Tbld: { title: 'T(設計用一次固有周期)', short: '建物が横に揺れるときの、いちばん長い周期の略算の値(s)。', sym: 'T = h (0.02 + 0.01 α)', see: ['aiDist'] },
+  s_alphaSt: { title: 'α(S 造の部分の高さの割合)', short: '建物の高さのうち、柱・梁が S 造の部分の割合。RC 造は 0、S 造は 1。', see: ['aiDist'] },
+  s_Zreg: { title: 'Z(地域係数)', short: 'その地域の、過去の地震の記録などから決めた地震力の割り引きの係数(1.0〜0.7)。', see: ['aiDist'] },
+  s_Rt: { title: 'Rt(振動特性係数)', short: '建物の周期 T と地盤の周期 Tc で決まる、地震力の大きさの係数。周期が長いほど小さい。', sym: 'T < Tc で 1、Tc ≦ T < 2Tc で 1 − 0.2(T/Tc − 1)²、2Tc ≦ T で 1.6Tc/T', see: ['aiDist'] },
+  s_Tc: { title: 'Tc(地盤の周期)', short: '地盤の種別で決まる周期(s)。第 1 種 0.4、第 2 種 0.6、第 3 種 0.8。', see: ['aiDist'] },
+  s_Ai: { title: 'Ai(地震層せん断力係数の分布係数)', short: '地震層せん断力係数の、高さ方向の分布を表す係数。1 階で 1、上の階ほど大きい。', sym: 'Ai = 1 + (1/√αi − αi) 2T/(1 + 3T)', see: ['aiDist'] },
+  s_alphai: { title: 'αi(上の重量の割合)', short: 'i 階より上の重量の和 ΣWi を、建物の全重量で割った値。1 階で 1。', see: ['aiDist'] },
+  s_C0q: { title: 'C0(標準せん断力係数)', short: '地震層せん断力係数の基本の値。一次設計で 0.2 以上、二次設計(保有水平耐力の確かめ)で 1.0 以上。', see: ['firstSecond'] },
+  s_Ci: { title: 'Ci(地震層せん断力係数)', short: 'i 階が受け持つ地震力を、その階より上の重量で割った値。', sym: 'Ci = Z Rt Ai C0', see: ['aiDist'] },
+  s_Qi: { title: 'Qi(地震層せん断力)', short: 'i 階の柱・壁が受け持つ、地震の水平の力の合計(kN)。', sym: 'Qi = Ci ΣWi', see: ['aiDist'] },
+  s_Wi: { title: 'Wi(各階の重量)', short: 'i 階の重量(kN)。固定荷重と、地震用の積載荷重の和。ΣWi は i 階より上の和。', see: ['aiDist'] },
+  s_Wtot: { title: 'W(建物の全重量)', short: '地上部分の全部の階の重量の和(kN)。', see: ['aiDist'] },
+  s_Qubld: { title: 'Qu(保有水平耐力)', short: '各階が、壊れる形(崩壊形)に達したときに出せる水平の力(kN)。', see: ['qun'] },
+  s_Qun: { title: 'Qun(必要保有水平耐力)', short: '大きな地震に対して、各階に必要な水平の耐力(kN)。', sym: 'Qun = Ds Fes Qud', see: ['qun'] },
+  s_Qud: { title: 'Qud(C0 = 1.0 の地震層せん断力)', short: '標準せん断力係数 C0 を 1.0 として求めた、各階の地震層せん断力(kN)。', see: ['qun'] },
+  s_Ds: { title: 'Ds(構造特性係数)', short: '粘り(塑性変形の能力)と減衰で、必要な耐力を下げる係数。粘りがあるほど小さい(RC 造で 0.30〜0.55 など)。', see: ['qun'] },
+  s_Fes: { title: 'Fes(形状係数)', short: '剛性率と偏心率のバランスの悪さで、必要な耐力を割り増す係数(1.0 以上)。', sym: 'Fes = Fs × Fe', see: ['qun'] },
+  s_Rs: { title: 'Rs(剛性率)', short: '各階の硬さ(層間変形角の逆数)を、全部の階の平均で割った値。小さい階は柔らかい。', sym: 'Rs ≧ 0.6 が目安', see: ['qun'] },
+  s_Re: { title: 'Re(偏心率)', short: '重心と剛心のずれを、ねじれへの抵抗(弾力半径)で割った値。大きいとねじれやすい。', sym: 'Re ≦ 0.15 が目安', see: ['qun'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -606,6 +628,19 @@ const SYMS: Sym[] = [
   { key: 'Rbk', re: s('R', 'b'), id: 's_Rbk' },
   { key: 'qa', re: s('q', 'a'), id: 's_qa' },
   { key: 'A0ex', re: s('A', '0'), id: 's_A0ex' },
+  { key: 'Rt', re: s('R', 't'), id: 's_Rt' },
+  { key: 'Tc', re: s('T', 'c'), id: 's_Tc' },
+  { key: 'Ai', re: s('A', 'i'), id: 's_Ai' },
+  { key: 'alphai', re: g('alpha', 'i'), id: 's_alphai' },
+  { key: 'Ci', re: s('C', 'i'), id: 's_Ci' },
+  { key: 'Qi', re: s('Q', 'i'), id: 's_Qi' },
+  { key: 'Wi', re: s('W', 'i'), id: 's_Wi' },
+  { key: 'Qun', re: s('Q', 'un'), id: 's_Qun' },
+  { key: 'Qud', re: s('Q', 'ud'), id: 's_Qud' },
+  { key: 'Ds', re: s('D', 's'), id: 's_Ds' },
+  { key: 'Fes', re: s('F', 'es'), id: 's_Fes' },
+  { key: 'Rs', re: s('R', 's'), id: 's_Rs' },
+  { key: 'Re', re: s('R', 'e'), id: 's_Re' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -782,6 +817,9 @@ export const OVER_NEAR: SymOverride = { H: 's_Hexc', d: 's_dnear', b: 's_bzone',
 
 /** A3-1: 増築(A = 増築の面積) */
 export const OVER_EXP: SymOverride = { A: 's_Aadd' };
+
+/** A3-2: 建築の地震力(H・h = 建物の高さ、T = 一次固有周期、α = S 造の割合、Z = 地域係数、C0 = 標準せん断力係数、W = 全重量、Qu = 保有水平耐力) */
+export const OVER_ROUTE: SymOverride = { H: 's_Hbld', h: 's_hbld', T: 's_Tbld', alpha: 's_alphaSt', Z: 's_Zreg', C0: 's_C0q', W: 's_Wtot', Qu: 's_Qubld' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
