@@ -1,11 +1,11 @@
-// 土圧を詳しく見る素材(A1-2 で作り、A1-2 では使っていない)。A1-5 土質力学・基礎工学 の解説ページで使う。
+// 土圧を詳しく見る図(A1-2 で作り、A1-5 土質力学・基礎工学 の図5-5 として使っている)。
 // 壁の動きと土圧係数(土の要素の σv・σh、すべり面、モールの円、K と壁の動き)と、Ka・Kp をモール・クーロンの条件から導くポップアップ。
-// 組み込むときは、図の番号(n)と、本文の説明(下の EARTH_TEXT の要旨)を合わせる。
+// 図の中の記号は SymT で包み、押すと説明が出る(2026-12-02 の方針)。
 import { useRef, useState } from 'react';
 import { C, Fig } from '../doc/ui.tsx';
 import { DRAG_SVG, DragX, Grip } from '../ui/drag.tsx';
 import { FitTex } from '../ui/Tex.tsx';
-import { Val } from '../ui/derive.tsx';
+import { SymT, Val } from '../ui/derive.tsx';
 import type { Derivation } from '../ui/glossary.tsx';
 import { Arrow } from './figsA11.tsx';
 import { GS, k0, kOfMove, ka, kp } from './loads.ts';
@@ -77,7 +77,7 @@ export function EarthMoveFig({ n }: { n: string }) {
   // --- 下: K と壁の動き
   const gy0 = 388;
   const gy1 = 502;
-  const xc = 290;
+  const xc = 300;
   const GX = (uu: number) => xc + (uu >= 0 ? 160 * uu : 220 * uu);
   const lg = (v: number) => Math.log10(v);
   const GY = (K: number) => gy1 - ((lg(K) - lg(0.25)) / (lg(4) - lg(0.25))) * (gy1 - gy0);
@@ -132,7 +132,8 @@ export function EarthMoveFig({ n }: { n: string }) {
         {r.m > 0.5 && <line x1={wx} y1={base} x2={wx - run} y2={top} stroke={u > 0 ? C.orange : C.violet} strokeWidth={2} strokeDasharray="6 4" />}
         {r.m > 0.5 && (
           <text x={u > 0 ? wx - run - 6 : wx - run / 2} y={top + 18} textAnchor={u > 0 ? 'end' : 'middle'} fontSize={12.5} fontWeight={700} fill={u > 0 ? C.orange : C.violet} style={halo}>
-            {u > 0 ? 'すべり面 60°(45° + φ/2)' : 'すべり面 30°(45° − φ/2)'}
+            {u > 0 ? 'すべり面 60°(45° + ' : 'すべり面 30°(45° − '}
+            <SymT id="s_phi">φ</SymT>/2)
           </text>
         )}
         <line x1={20} y1={top} x2={wx} y2={top} stroke="#8a7a5c" strokeWidth={2} />
@@ -152,10 +153,10 @@ export function EarthMoveFig({ n }: { n: string }) {
         {sh * ks > 4 && <Arrow x1={ex - 12 - ks * sh} y1={ey} x2={ex - 12} y2={ey} color={C.orange} w={2.5} />}
         {sh * ks > 4 && <Arrow x1={ex + 12 + ks * sh} y1={ey} x2={ex + 12} y2={ey} color={C.orange} w={2.5} />}
         <Val how={dSv} x={ex + 8} y={ey - 22} fontSize={13} fontWeight={700} fill={NAVY} style={halo}>
-          σv = {tn(sv)}
+          <SymT id="s_sigv">σv</SymT> = {tn(sv)}
         </Val>
         <Val how={dSh} x={ex - 14} y={ey + 30} textAnchor="end" fontSize={13} fontWeight={700} fill={C.orange} style={halo}>
-          σh = {tn(sh, 1)}
+          <SymT id="s_sigh">σh</SymT> = {tn(sh, 1)}
         </Val>
         <text x={ex + 16} y={ey + 30} fontSize={11.5} fill={C.dim} style={halo}>
           深さ {z} m の土
@@ -172,23 +173,23 @@ export function EarthMoveFig({ n }: { n: string }) {
         <line x1={mx} y1={my} x2={470} y2={my} stroke={C.axis} />
         <line x1={mx} y1={my} x2={mx} y2={my - 120} stroke={C.axis} />
         <text x={466} y={my + 15} textAnchor="end" fontSize={12} fill={C.dim}>
-          σ
+          <SymT id="s_sig">σ</SymT>
         </text>
         <text x={mx - 6} y={my - 108} textAnchor="end" fontSize={12} fill={C.dim}>
-          τ
+          <SymT id="s_tauf">τ</SymT>
         </text>
         <line x1={mx} y1={my} x2={mx + kM * lineEnd} y2={my - kM * lineEnd * tanP} stroke={C.red} strokeWidth={2} />
         <Val how={MOHR_DERIVE} x={mx + kM * lineEnd - 4} y={my - kM * lineEnd * tanP + 16} textAnchor="end" fontSize={12} fontWeight={700} fill={C.red} style={halo}>
-          壊れる線 τ = σ tan φ
+          壊れる線 <SymT id="s_tauf">τ</SymT> = <SymT id="s_sig">σ</SymT> tan <SymT id="s_phi">φ</SymT>
         </Val>
         <path d={`M${mx + kM * (cM - rM)},${my}A${kM * rM},${kM * rM} 0 0 1 ${mx + kM * (cM + rM)},${my}`} fill={touch ? C.red : C.violet} fillOpacity={0.08} stroke={touch ? C.red : C.violet} strokeWidth={2} />
         <circle cx={mx + kM * sv} cy={my} r={4.5} fill={NAVY} />
         <circle cx={mx + kM * sh} cy={my} r={4.5} fill={C.orange} />
         <text x={mx + kM * sv} y={my + 16} textAnchor="middle" fontSize={12} fontWeight={700} fill={NAVY}>
-          σv
+          <SymT id="s_sigv">σv</SymT>
         </text>
         <text x={mx + kM * sh} y={my + 16} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.orange}>
-          σh
+          <SymT id="s_sigh">σh</SymT>
         </text>
         <text x={470} y={my - 108} textAnchor="end" fontSize={12} fontWeight={700} fill={touch ? C.red : C.dim}>
           {touch ? '円が線に触れた = 土が壊れる' : '円が線に触れていない = まだ壊れない'}
@@ -196,7 +197,7 @@ export function EarthMoveFig({ n }: { n: string }) {
 
         {/* K と壁の動き */}
         <text x={mx} y={gy0 - 14} fontSize={13} fontWeight={700} fill={C.ink}>
-          土圧係数 K と、壁の動き(壁の高さに対する割合)
+          土圧係数 <SymT id="s_K">K</SymT> と、壁の動き(壁の高さに対する割合)
         </text>
         <line x1={GX(-1)} y1={gy1} x2={GX(1)} y2={gy1} stroke={C.axis} />
         <line x1={xc} y1={gy0} x2={xc} y2={gy1} stroke={C.axis} strokeDasharray="3 3" />
@@ -209,8 +210,8 @@ export function EarthMoveFig({ n }: { n: string }) {
         ).map(([v, nm, col, how]) => (
           <g key={nm}>
             <line x1={GX(-1)} y1={GY(v)} x2={GX(1)} y2={GY(v)} stroke={col} strokeOpacity={0.4} strokeDasharray="4 3" />
-            <Val how={how} x={GX(-1) - 4} y={GY(v) + 4} textAnchor="end" fontSize={12} fontWeight={700} fill={col}>
-              {nm} = {nm === 'Ka' ? '1/3' : tn(v)}
+            <Val how={how} x={GX(-1) - 26} y={GY(v) + 4} textAnchor="end" fontSize={12} fontWeight={700} fill={col}>
+              <SymT id={`s_${nm}`}>{nm}</SymT> = {nm === 'Ka' ? '1/3' : tn(v)}
             </Val>
           </g>
         ))}
@@ -238,7 +239,7 @@ export function EarthMoveFig({ n }: { n: string }) {
           <Grip x={GX(u)} y={GY(r.K)} color={C.ink} r={9} />
         </DragX>
         <Val how={dK} x={GX(u) + (u > 0.4 ? -14 : 14)} y={GY(r.K) + (r.K > 1.5 ? 26 : -12)} textAnchor={u > 0.4 ? 'end' : 'start'} fontSize={14} fontWeight={700} fill={C.ink} style={halo}>
-          K = {tn(r.K)}
+          <SymT id="s_K">K</SymT> = {tn(r.K)}
         </Val>
       </svg>
       <p className="mt-1 rounded-lg bg-studio-800 px-3 py-2 text-[14px] leading-relaxed">
