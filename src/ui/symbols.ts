@@ -342,6 +342,16 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_nbeam: { title: 'n(主桁の本数)', short: 'ゲートの扉体の主桁の本数。', see: ['gateParts'] },
   s_bgate: { title: 'b(ゲートの幅)', short: 'ゲートの扉体の幅(両側の戸当りの間、m)。図2.3-2・2.3-3 では 5 m。', see: ['gateParts'] },
   s_Rgate: { title: 'R(門柱が受ける力)', short: 'ゲートの戸当りから門柱に伝わる力(kN)。', see: ['gateParts'] },
+  // --- A2-4 水路・トンネル ---
+  s_Hwall: { title: 'H(側壁の高さ)', short: '開水路の側壁の、底版の上の面から上の端までの高さ(m)。図2.4-3 では 3 m。', see: ['emptyFull'] },
+  s_hwin: { title: 'hw(内側の水深)', short: '水路の中の水深(m)。0 が空水時、側壁の高さが満水時。', see: ['emptyFull'] },
+  s_rtun: { title: 'r(覆工の平均の半径)', short: '覆工の厚さの中心までの半径(mm)。例題では 1,500 mm。', see: ['lining'] },
+  s_tlin: { title: 't(覆工の厚さ)', short: '覆工のコンクリートの厚さ(mm)。例題では 300 mm。既設では実測する。', see: ['lining'] },
+  s_Nhoop: { title: 'N(周方向の引張力)', short: '内水圧で、覆工の輪が周の向きに引っ張られる力(長さ 1 mm あたり N/mm = 1 m あたり kN/m)。', sym: 'N = p r', see: ['lining'] },
+  s_Hcov: { title: 'H(土かぶり)', short: 'トンネルの上の端から地表までの、土(地山)の厚さ(m)。', see: ['loosePressure'] },
+  s_sigLoose: { title: 'σv(緩み土圧)', short: 'トンネルの上で緩んだ土が、覆工を上から押す圧力(kN/m²)。', body: '土かぶりが深いと、上の土の全部の重さ γH より小さく、ある上限に近づく(アーチ作用)。', see: ['loosePressure'] },
+  s_B1: { title: 'B1(緩む範囲の半幅)', short: 'トンネルの上で緩む土の帯の、幅の半分(m)。', sym: 'B1 = R0 cot((π/4 + φ/2)/2)', see: ['loosePressure'] },
+  s_R0: { title: 'R0(トンネルの外の半径)', short: 'トンネルの覆工の外の面までの半径(m)。図2.4-2 では 3 m。', see: ['loosePressure'] },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -538,6 +548,8 @@ const SYMS: Sym[] = [
   { key: 'Mo', re: s('M', 'o'), id: 's_Mo' },
   { key: 'yk', re: s('y', 'k'), id: 's_yk' },
   { key: 'y12', re: s('y', '[12]'), id: 's_ybnd' },
+  { key: 'B1', re: s('B', '1'), id: 's_B1' },
+  { key: 'R0', re: s('R', '0'), id: 's_R0' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -694,6 +706,11 @@ export const OVER_SEIS: SymOverride = { W: 's_Weq', H: 's_Hsup', h: 's_hpier', a
 
 /** A2-3: e = 合力の偏心、x = 合力の作用位置、λ = 揚圧力の割合、q = 地盤の反力、k・n = 主桁の番号・本数、b = ゲートの幅、P = 水圧の合力、μ = 底面の摩擦係数、R = 門柱が受ける力 */
 export const OVER_WEIR: SymOverride = { e: 's_ecc', x: 's_xr', lam: 's_lamU', q: 's_qbase', k: 's_kbeam', n: 's_nbeam', b: 's_bgate', P: 's_P', mu: 's_muf', Rr: 's_Rgate' };
+
+/** A2-4: 開水路(H = 側壁の高さ、hw = 内側の水深)、圧力水路(r = 平均の半径、t = 覆工の厚さ、N = 周方向の引張力)、緩み土圧(H = 土かぶり、σv = 緩み土圧) */
+export const OVER_CHAN: SymOverride = { H: 's_Hwall', hw: 's_hwin' };
+export const OVER_PTUN: SymOverride = { r: 's_rtun', t: 's_tlin', N: 's_Nhoop' };
+export const OVER_LOOSE: SymOverride = { H: 's_Hcov', sigv: 's_sigLoose' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
