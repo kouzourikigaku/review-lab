@@ -32,8 +32,17 @@ import LessonB22 from './units/B22.tsx';
 import LessonB23 from './units/B23.tsx';
 import LessonB24 from './units/B24.tsx';
 import LessonB25 from './units/B25.tsx';
+import LessonB31 from './units/B31.tsx';
+import LessonB32 from './units/B32.tsx';
+import LessonB33 from './units/B33.tsx';
+import LessonB34 from './units/B34.tsx';
+import LessonB35 from './units/B35.tsx';
+import LessonB36 from './units/B36.tsx';
+import LessonB37 from './units/B37.tsx';
+import LessonB38 from './units/B38.tsx';
+import LessonB39 from './units/B39.tsx';
 
-const LESSONS: Record<string, () => React.JSX.Element> = { 'A1-1': LessonA11, 'A1-2': LessonA12, 'A1-3': LessonA13, 'A1-4': LessonA14, 'A1-5': LessonA15, 'A1-6': LessonA16, 'A1-7': LessonA17, 'A1-8': LessonA18, 'A1-9': LessonA19, 'A2-1': LessonA21, 'A2-2': LessonA22, 'A2-3': LessonA23, 'A2-4': LessonA24, 'A2-5': LessonA25, 'A2-6': LessonA26, 'A3-1': LessonA31, 'A3-2': LessonA32, 'A3-3': LessonA33, 'A3-4': LessonA34, 'A3-5': LessonA35, 'A3-6': LessonA36, 'B1-1': LessonB11, 'B1-2': LessonB12, 'B1-3': LessonB13, 'B1-4': LessonB14, 'B2-1': LessonB21, 'B2-2': LessonB22, 'B2-3': LessonB23, 'B2-4': LessonB24, 'B2-5': LessonB25 };
+const LESSONS: Record<string, () => React.JSX.Element> = { 'A1-1': LessonA11, 'A1-2': LessonA12, 'A1-3': LessonA13, 'A1-4': LessonA14, 'A1-5': LessonA15, 'A1-6': LessonA16, 'A1-7': LessonA17, 'A1-8': LessonA18, 'A1-9': LessonA19, 'A2-1': LessonA21, 'A2-2': LessonA22, 'A2-3': LessonA23, 'A2-4': LessonA24, 'A2-5': LessonA25, 'A2-6': LessonA26, 'A3-1': LessonA31, 'A3-2': LessonA32, 'A3-3': LessonA33, 'A3-4': LessonA34, 'A3-5': LessonA35, 'A3-6': LessonA36, 'B1-1': LessonB11, 'B1-2': LessonB12, 'B1-3': LessonB13, 'B1-4': LessonB14, 'B2-1': LessonB21, 'B2-2': LessonB22, 'B2-3': LessonB23, 'B2-4': LessonB24, 'B2-5': LessonB25, 'B3-1': LessonB31, 'B3-2': LessonB32, 'B3-3': LessonB33, 'B3-4': LessonB34, 'B3-5': LessonB35, 'B3-6': LessonB36, 'B3-7': LessonB37, 'B3-8': LessonB38, 'B3-9': LessonB39 };
 
 /** 画面はハッシュで切り替える(# なし = 全体概要、#A1-1 = 単元。古い形 #/u/A1-1 も読む)。ページ内の節へはスクロールで移る */
 function useRoute() {

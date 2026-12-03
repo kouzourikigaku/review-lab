@@ -549,6 +549,46 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_lbar: { title: 'l(鉄筋 1 本の長さ)', short: '定着・継手の長さを含む、鉄筋 1 本の長さ(m)。', body: '図B2.5-2 では 4.9 m(例の値)。', see: ['qtyCalc', 'anchorage'] },
   s_mbar: { title: 'm(単位質量)', short: '鉄筋 1 m あたりの質量(kg/m)。', body: 'D19 で 2.25、D22 で 3.04、D25 で 3.98 kg/m。', see: ['qtyCalc'] },
   s_Wqty: { title: 'W(鉄筋の質量)', short: '数量計算書に載る、鉄筋の質量(kg)。', sym: 'W = n l m', body: '図B2.5-2 の数量計算書の値は 909 kg(例の値)。', see: ['qtyCalc'] },
+  // --- B3 解析・FEM の照査 ---
+  s_dsbd: { title: 'Δσ(境界の乱れ)', short: '切り出した境界で、実物と違う支え方・荷重の与え方をしたために生じる、応力のずれ(N/mm²)。', body: 'つり合った乱れは、境界から離れるほど急に小さくなる(サン・ブナンの原理)。図B3.1-2 の exp(−πx/h) は帯板の減衰を安全側に丸めた目安。', see: ['cutRegion'] },
+  s_xcut: { title: 'x(境界からの距離)', short: '切り出した境界から、見たい点までの距離(m)。', see: ['cutRegion'] },
+  s_hgir: { title: 'h(桁高)', short: '桁の高さ(m)。乱れが減衰する長さの目安になる。', body: '図B3.1-2 では 2.0 m(例の値)。', see: ['cutRegion'] },
+  s_Ig: { title: 'Ig(鋼桁の断面二次モーメント)', short: '鋼桁だけの、自分の図心まわりの断面二次モーメント(mm⁴)。', body: '図B3.2-1 では 4.0×10⁹ mm⁴(例の値)。', see: ['offsetRigid'] },
+  s_Ic: { title: 'Ic(床版の断面二次モーメント)', short: '床版だけの、自分の図心まわりの断面二次モーメント(鋼に換算、mm⁴)。', body: '幅 2,500・厚さ 250 mm をヤング係数比 7 で割った例。', see: ['offsetRigid'] },
+  s_Ag: { title: 'Ag(鋼桁の断面積)', short: '鋼桁の断面積(mm²)。', body: '図B3.2-1 では 20,000 mm²(例の値)。', see: ['offsetRigid'] },
+  s_Acs: { title: 'Ac(床版の断面積)', short: '床版の断面積を、ヤング係数比で鋼に換算した値(mm²)。', body: '図B3.2-1 では 2,500 × 250 / 7 ≒ 89,300 mm²。', see: ['offsetRigid'] },
+  s_eoff: { title: 'e(図心の間の距離)', short: '鋼桁の図心と、床版の図心の間の距離(mm)。モデルのオフセットの量。', body: '0 にする(両方を同じ節点の線に置く)と、合成の効果が消え、剛性を大きく小さく見積もる。図B3.2-1 では実物 825 mm。', see: ['offsetRigid'] },
+  s_Icomp: { title: 'I(合成の断面二次モーメント)', short: '鋼桁と床版を一体と見た、断面二次モーメント(mm⁴)。', sym: 'I = Ig + Ic + Ag Ac e² / (Ag + Ac)', see: ['offsetRigid'] },
+  s_Mend: { title: 'Me(端の曲げ)', short: '支点の回転ばねが梁の回転を止めることで生じる、端の負の曲げの大きさ(kN·m)。', body: 'ばねが 0 ならピン(0)、無限なら固定(wL²/12)。', see: ['springSupport'] },
+  s_krot: { title: 'k(支点の回転ばね)', short: '支点を 1 rad 回すのに要る曲げ(kN·m/rad)。', body: '実物のボルト接合・支承・基礎は、ピンと固定の中間のことが多い。値は根拠(試験・算定式)とともに決める。', see: ['springSupport'] },
+  s_Lb33: { title: 'L(スパン)', short: '梁の支点の間の長さ(m)。', body: '例題では 6 m(A1-1 と同じ)。', see: ['springSupport'] },
+  s_Kh33: { title: 'K(支点の水平ばね)', short: '支点を水平に 1 m 動かすのに要る力(kN/m)。', body: 'ローラー(可動)なら 0、水平を止めたピンなら無限。ゴムの支承は中間。', see: ['overConstraint'] },
+  s_alphaT: { title: 'α(線膨張係数)', short: '温度が 1 ℃ 上がったときの、長さの伸びの割合(1/℃)。', body: '鋼で 1.2×10⁻⁵ 程度。コンクリートもほぼ同じ。', see: ['overConstraint'] },
+  s_dT: { title: 'ΔT(温度の変化)', short: '基準の温度からの、部材の温度の変化(℃)。', see: ['overConstraint'] },
+  s_sx34: { title: 'σx(x 方向の垂直応力)', short: '座標の x 軸の向きの垂直応力(N/mm²)。引張を正とする。', body: '例題では 120 N/mm²。出力の座標系(全体か要素か)で値が変わる。', see: ['principal', 'misesStress'] },
+  s_syy: { title: 'σy(y 方向の垂直応力)', short: '座標の y 軸の向きの垂直応力(N/mm²)。降伏点の σy とは別。', body: '例題では −40 N/mm²(圧縮)。', see: ['principal', 'misesStress'] },
+  s_txy: { title: 'τxy(せん断応力)', short: 'x 面に働く y 方向のせん断応力(N/mm²)。', body: '例題では 30 N/mm²。', see: ['principal', 'misesStress'] },
+  s_sp1: { title: 'σ1(最大主応力)', short: '向きを変えて見たとき最も大きい垂直応力(N/mm²)。せん断応力が 0 になる向き。', sym: 'σ1 = (σx + σy)/2 + √(((σx − σy)/2)² + τxy²)', see: ['principal'] },
+  s_sp2: { title: 'σ2(最小主応力)', short: '向きを変えて見たとき最も小さい垂直応力(N/mm²)。', sym: 'σ2 = (σx + σy)/2 − √(((σx − σy)/2)² + τxy²)', see: ['principal'] },
+  s_svm: { title: 'σvm(ミーゼス応力)', short: '多軸の応力を、鋼の降伏を判定する 1 つの値にまとめたもの(N/mm²)。いつも正。', sym: 'σvm = √(σx² − σxσy + σy² + 3τxy²)', body: '引張か圧縮かの情報がないので、コンクリートの破壊・座屈・疲労の判定には使えない。', see: ['misesStress'] },
+  s_s0hole: { title: 'σ0(遠くの応力)', short: '孔から十分に離れた所の、一様な引張応力(N/mm²)。', body: '図B3.4-2 では 100 N/mm²(例の値)。', see: ['stressConc'] },
+  s_sigth: { title: 'σ(孔の横の断面の応力)', short: '孔の中心を通り、引張と直角な断面の上の、引張の向きの応力(N/mm²)。', body: '孔の縁で 3σ0、離れると σ0 に近づく(無限に広い板の弾性の解、キルシュの解)。', see: ['stressConc'] },
+  s_ahole: { title: 'a(孔の半径)', short: '円孔の半径(mm)。', body: '図B3.4-2 では 50 mm(例の値)。', see: ['stressConc'] },
+  s_rhole: { title: 'r(孔の中心からの距離)', short: '孔の中心から、応力を見る点までの距離(mm)。', see: ['stressConc'] },
+  s_Runb: { title: 'R(不釣り合い力)', short: '外から加えた荷重と、変形した構造が出す内力の差(kN)。0 なら釣り合っている。', sym: 'R = P − F(u)', body: '非線形の解析では、各段で R が許容値より小さくなるまで反復する。反復をしない・許容値が大きいと、解が本当の曲線から外れていく。', see: ['convergence'] },
+  s_Pext: { title: 'P(加えた荷重)', short: '解析で、ある段までに加えた荷重(kN)。', see: ['convergence'] },
+  s_Fint: { title: 'F(内力)', short: '変位 u のときに、構造が出す抵抗の力(kN)。非線形では u に比例しない。', see: ['convergence'] },
+  s_uload: { title: 'u(変位)', short: '荷重点の変位(mm)。', see: ['convergence'] },
+  s_gcmat: { title: 'γc(コンクリートの材料係数)', short: 'コンクリートの強度のばらつき・不確かさを見込んで、強度を割る係数。', body: '図B3.5-2 では 1.0〜1.5 を動かせる(例題は 1.3)。どこで割るかを解析の前に決める。', see: ['factorPlace', 'materialFactor'] },
+  s_sult: { title: 'σu(初期不整のある柱の耐力)', short: '初期のたわみがある柱で、縁が降伏し始める平均の圧縮応力(N/mm²)。', body: 'エアトン・ペリーの式による目安。残留応力は入っていない。', see: ['imperfection'] },
+  s_etaimp: { title: 'η(初期不整のパラメータ)', short: '初期のたわみの大きさを、断面の大きさで割った値。', sym: 'η = e0 c / r²', see: ['imperfection'] },
+  s_e0imp: { title: 'e0(初期のたわみ)', short: '柱の中央の、最初から曲がっている量(mm)。', body: '部材の長さの 1/1,000 程度を使うことが多い(製作の許容値から)。図B3.6-2 で動かせる。', see: ['imperfection'] },
+  s_cedge: { title: 'c(縁までの距離)', short: '断面の図心から、最も遠い縁までの距離(mm)。', body: '図B3.6-2 では c/r = 1.5 とした(例の値)。', see: ['imperfection'] },
+  s_rgyr: { title: 'r(断面二次半径)', short: '断面の曲げにくさを、長さで表した値(mm)。r = √(I/A)。', body: 'A1-4 の例と同じ 75 mm。', see: ['columnBuckling'] },
+  s_Hwat: { title: 'H(水深)', short: '壁の前の水の深さ(m)。', body: '例題では 20 m。', see: ['hydrodynamic'] },
+  s_ywat: { title: 'y(水面からの深さ)', short: '水面から、動水圧を見る点までの深さ(m)。', see: ['hydrodynamic'] },
+  s_pdyn: { title: 'p(動水圧)', short: '地震のとき、壁と水が一緒に揺れることで増える水圧(kPa)。', body: 'ウェスターガードの式: 壁を剛として、水面で 0、深さの平方根に比例して増える。', see: ['hydrodynamic', 'addedMass'] },
+  s_Pdyn: { title: 'P(動水圧の合力)', short: '壁の幅 1 m あたりの、動水圧の合計(kN/m)。', sym: 'P = (7/12) kh γw H²', body: '働く高さは底から 0.4H。', see: ['hydrodynamic', 'addedMass'] },
 };
 
 interface Sym {
@@ -821,6 +861,17 @@ const SYMS: Sym[] = [
   { key: 'Areq', re: `(?<![a-zA-Z_^\\\\])A_\\{req\\}`, id: 's_Areq' },
   { key: 'G', re: L('G'), id: 's_Gshear' },
   { key: 'J', re: L('J'), id: 's_Jtor' },
+  // --- B3 ---
+  { key: 'sx', re: g('sigma', 'x'), id: 's_sx34' },
+  { key: 'txy', re: g('tau', 'xy'), id: 's_txy' },
+  { key: 'sig2', re: g('sigma', '2'), id: 's_sp2' },
+  { key: 'svm', re: g('sigma', 'vm'), id: 's_svm' },
+  { key: 'sig0', re: g('sigma', '0'), id: 's_s0hole' },
+  { key: 'Me', re: s('M', 'e'), id: 's_Mend' },
+  { key: 'dT', re: `\\\\Delta\\s*T(?![a-zA-Z_])`, id: 's_dT' },
+  { key: 'Ig', re: s('I', 'g'), id: 's_Ig' },
+  { key: 'Ic', re: s('I', 'c'), id: 's_Ic' },
+  { key: 'Ag', re: s('A', 'g'), id: 's_Ag' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -1037,6 +1088,22 @@ export const OVER_B23: SymOverride = { P: 's_Pin', Rr: 's_Rsum', v: 's_vdef', L:
 export const OVER_B24: SymOverride = { Mcr: 's_Mltb', Md: 's_Mdb24', Mu: 's_Mub24' };
 /** B2-5: As = 1 m あたりの鉄筋量、a = 1 本の断面積、s = 間隔、n = 本数、L = 壁の長さ、l = 1 本の長さ、m = 単位質量、W = 質量 */
 export const OVER_B25: SymOverride = { As: 's_Asm', a: 's_abar', s: 's_sbar', n: 's_nbar', L: 's_Lwall', l: 's_lbar', m: 's_mbar', W: 's_Wqty' };
+/** B3-1: Δσ = 境界の乱れ、x = 境界からの距離、h = 桁高 */
+export const OVER_B31: SymOverride = { ds: 's_dsbd', x: 's_xcut', h: 's_hgir' };
+/** B3-2: Ac = 換算した床版の断面積、e = 図心の間の距離、I = 合成の断面二次モーメント */
+export const OVER_B32: SymOverride = { Ac: 's_Acs', e: 's_eoff', I: 's_Icomp' };
+/** B3-3: k = 支点の回転ばね、L = スパン、K = 支点の水平ばね、α = 線膨張係数 */
+export const OVER_B33: SymOverride = { k: 's_krot', L: 's_Lb33', K: 's_Kh33', alpha: 's_alphaT' };
+/** B3-4: σy = y 方向の応力(降伏点ではない)、σ1 = 最大主応力、σ = 孔の横の応力、a = 孔の半径、r = 中心からの距離 */
+export const OVER_B34: SymOverride = { sy: 's_syy', sig1: 's_sp1', sig: 's_sigth', a: 's_ahole', r: 's_rhole' };
+/** B3-5: R = 不釣り合い力、P = 荷重、F = 内力、u = 変位、a = 応力ブロックの深さ、γc = 材料係数 */
+export const OVER_B35: SymOverride = { Rr: 's_Runb', P: 's_Pext', F: 's_Fint', u: 's_uload', a: 's_ablk', gc: 's_gcmat' };
+/** B3-6: σu = 初期不整のある柱の耐力、η・e0 = 初期不整、c = 縁までの距離、r = 断面二次半径 */
+export const OVER_B36: SymOverride = { su: 's_sult', eta: 's_etaimp', e0: 's_e0imp', c: 's_cedge', r: 's_rgyr' };
+/** B3-7: 1 自由度系の記号と建物の高さ */
+export const OVER_B37: SymOverride = { m: 's_mass', k: 's_kspr', T: 's_Tn', h: 's_hbld' };
+/** B3-8: H = 水深、y = 水面からの深さ、p・P = 動水圧 */
+export const OVER_B38: SymOverride = { H: 's_Hwat', y: 's_ywat', p: 's_pdyn', P: 's_Pdyn' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
