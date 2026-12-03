@@ -461,6 +461,29 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_CTU: { title: 'CTU(終局の累積強度指標)', short: '建物が終局に達したときの強さの指標。粘りに頼りすぎないよう、CTU·SD に下限(0.3 など)を設ける。', see: ['isIndex'] },
   s_nst: { title: 'n(階数)', short: '建物の地上の階数。', see: ['isIndex'] },
   s_ist: { title: 'i(調べる階)', short: '評価する階の番号(1 階が 1)。', see: ['isIndex'] },
+  // --- A3-6 非構造部材・設備・工場建屋 ---
+  s_KH: { title: 'KH(設計用水平震度)', short: '機器の重さに掛けて、地震の水平の力にする係数。設置する階(屋上・上の階ほど大きい)・機器の重要度で決める。', see: ['localSeismic'] },
+  s_Wmach: { title: 'W(機器の重さ)', short: '運転時(水・油などを入れた状態)の機器の重さ(kN)。', see: ['localSeismic'] },
+  s_hcg: { title: 'h(重心の高さ)', short: '床(ボルトの位置)から機器の重心までの高さ(m)。', see: ['localSeismic'] },
+  s_lanc: { title: 'l(ボルトの間隔)', short: '倒れる向きに測った、両側のアンカーボルトの間の距離(m)。', see: ['localSeismic'] },
+  s_Tanc: { title: 'T(片側の引抜き)', short: '浮き上がる側のアンカーボルトが受け持つ引張の力の合計(kN)。', sym: 'T = (Mo − Mr)/l', see: ['localSeismic'] },
+  s_Tbolt: { title: 'Tb(ボルト 1 本の引抜き)', short: '片側の引抜き T を、片側のボルトの本数で割った値(kN)。', see: ['localSeismic'] },
+  s_Qbolt: { title: 'Qb(ボルト 1 本のせん断)', short: '水平の地震力を、全部のボルトの本数で割った値(kN)。', sym: 'Qb = KH W / n', see: ['localSeismic'] },
+  s_nbolt: { title: 'n(ボルトの本数)', short: '機器を留めるアンカーボルトの全部の本数。', see: ['localSeismic'] },
+  s_Moeq: { title: 'Mo(転倒モーメント)', short: '地震力が、倒れる側の端のまわりに、機器を倒そうとするモーメント(kN·m)。', sym: 'Mo = KH W h', see: ['localSeismic'] },
+  s_Mreq: { title: 'Mr(抵抗モーメント)', short: '機器の自重が、倒れる側の端のまわりに、元に戻そうとするモーメント(kN·m)。', sym: 'Mr = W l / 2', see: ['localSeismic'] },
+  s_Req: { title: 'R(床の押す力)', short: '機器の底が床から受ける上向きの反力(kN)。浮き上がるときは、倒れる側の端に集まる。', see: ['localSeismic'] },
+  s_eeq: { title: 'e(反力のずれ)', short: '床の反力の合力の位置の、機器の中心からのずれ(m)。l/2 を超えると浮き上がる。', sym: 'e = Mo / W', see: ['localSeismic'] },
+  s_fop: { title: 'f(機械の振動数)', short: '回転する機械の回転数から決まる、加振の振動数(Hz)。1,500 rpm なら 25 Hz。' },
+  s_fnat: { title: 'fn(固有振動数)', short: '防振架台(ばね)に載せた機械が、自由に揺れるときの振動数(Hz)。ばねが柔らかいほど小さい。' },
+  s_rfreq: { title: 'r(振動数比)', short: '機械の振動数 f を、固有振動数 fn で割った値。1 の近くで共振する。', sym: 'r = f / fn' },
+  s_TR: { title: 'TR(伝達率)', short: '機械が出す振動の力のうち、ばねを通って床に伝わる割合。r > √2 で 1 未満になる。' },
+  s_dst: { title: 'δst(ばねの静的なたわみ)', short: '機械の重さで防振ばねが縮む量(mm)。', sym: 'δst = g / (2π fn)²' },
+  s_Pwheel: { title: 'Pd(割り増した車輪荷重)', short: 'クレーンの静的な最大の車輪荷重に、走行の衝撃の割り増しを掛けた値(kN)。' },
+  s_Pwst: { title: 'P(静的な車輪荷重)', short: '吊り荷を吊ったトロリーが寄った側の、クレーンの車輪 1 つの最大の荷重(kN)。' },
+  s_Lrun: { title: 'L(走行梁のスパン)', short: 'クレーンの走行梁を支える柱の間の距離(m)。' },
+  s_awheel: { title: 'a(車輪の間隔)', short: 'クレーンの同じ側の、2 つの車輪の中心の間の距離(m)。' },
+  s_xcrane: { title: 'x(車輪の位置)', short: '走行梁の左の支点から、車輪までの距離(m)。' },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
 };
 
@@ -711,6 +734,12 @@ const SYMS: Sym[] = [
   { key: 'Is', re: s('I', 's'), id: 's_Is' },
   { key: 'SD', re: s('S', 'D'), id: 's_SD' },
   { key: 'CTU', re: s('C', 'TU'), id: 's_CTU' },
+  { key: 'KH', re: s('K', 'H'), id: 's_KH' },
+  { key: 'Tb', re: s('T', 'b'), id: 's_Tbolt' },
+  { key: 'Qbolt', re: s('Q', 'b'), id: 's_Qbolt' },
+  { key: 'fn', re: s('f', 'n'), id: 's_fnat' },
+  { key: 'TR', re: s('T', 'R'), id: 's_TR' },
+  { key: 'dst', re: g('delta', 'st'), id: 's_dst' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -899,6 +928,13 @@ export const OVER_KINDS: SymOverride = { L: 's_Lspan', D: 's_Dbeam', h: 's_hcol'
 
 /** A3-5: 耐震診断(E0 = 保有性能基本指標、C = 強度指標、F = 靱性指標、T = 経年指標、n = 階数、i = 調べる階) */
 export const OVER_DIAG: SymOverride = { E0: 's_E0d', C: 's_Cdiag', F: 's_Fduct', T: 's_Tage', n: 's_nst', i: 's_ist' };
+
+/** A3-6: 設備機器のアンカー(W = 機器の重さ、h = 重心の高さ、l = ボルトの間隔、T = 片側の引抜き、n = ボルトの本数、Mo・Mr = 転倒・抵抗モーメント、R = 床の押す力、e = 反力のずれ) */
+export const OVER_EQUIP: SymOverride = { W: 's_Wmach', h: 's_hcg', l: 's_lanc', T: 's_Tanc', n: 's_nbolt', Mo: 's_Moeq', Mr: 's_Mreq', Rr: 's_Req', e: 's_eeq' };
+/** A3-6: 防振(f = 機械の振動数、h = 減衰定数、r = 振動数比) */
+export const OVER_ISO: SymOverride = { f: 's_fop', h: 's_hdamp', r: 's_rfreq' };
+/** A3-6: クレーンの走行梁(Pd = 割り増した車輪荷重、P = 静的な車輪荷重、L = スパン、a = 車輪の間隔、x = 車輪の位置) */
+export const OVER_RUNWAY: SymOverride = { Pd: 's_Pwheel', P: 's_Pwst', L: 's_Lrun', a: 's_awheel', x: 's_xcrane' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
