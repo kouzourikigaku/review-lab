@@ -485,6 +485,18 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_awheel: { title: 'a(車輪の間隔)', short: 'クレーンの同じ側の、2 つの車輪の中心の間の距離(m)。' },
   s_xcrane: { title: 'x(車輪の位置)', short: '走行梁の左の支点から、車輪までの距離(m)。' },
   s_rL: { title: 'r(活荷重の割合)', short: '荷重の合計 D + L のうち、活荷重 L が占める割合。', sym: 'r = L / (D + L)', see: ['loadFactor'] },
+
+  // --- B1-1 要求性能・設計目的・成果物の範囲 ---
+  s_dresp: { title: 'δ(応答の変位)', short: '解析で求めた、地震のときの最大の水平変位(mm)。', body: '照査の指標の一つ。求める性能の水準ごとの制限値 δlim と比べる。', see: ['perfLevel'] },
+  s_dlim: { title: 'δlim(変位の制限値)', short: '求める性能の水準を満たすために、応答の変位が超えてはならない値(mm)。', body: 'この単元の例では、水準 1 は降伏変位 δy、水準 2・3 は δy + (δu − δy)/α。実際の決め方は、適用する基準で確かめる。', sym: 'δlim = δy + (δu − δy)/α', see: ['perfLevel', 'reqPerf'] },
+  s_alphaPL: { title: 'α(安全係数)', short: '降伏の後の変形の余裕(δu − δy)を割り引く係数。', body: 'この単元の例では、水準 2 で 2.5、水準 3 で 1.2。α が大きいほど、損傷を小さく抑える(高い水準)。', see: ['perfLevel', 'safetyFactor'] },
+  s_rperf: { title: 'r(性能の比)', short: '構造物の性能(耐力など)を、当初の性能を 1 とした比で表した値。', body: '劣化で下がり、補修・補強や更新で上がる。この単元の例では、劣化が始まった後は直線で下がるとした。', see: ['remainingPerf', 'designLife'] },
+  s_rmin: { title: 'rmin(要求される最小の性能の比)', short: '要求性能を満たすのに必要な、最小の性能の比。', body: 'この単元では 0.7 の例。性能の比がこれを下回る前に、補修・補強・更新などの手を打つ。', see: ['reqPerf', 'designLife'] },
+  s_tsvc: { title: 't(経年)', short: '構造物を建設してからの年数(年)。', see: ['designLife'] },
+  s_t0deg: { title: 't0(劣化が始まる時)', short: '性能の比が下がり始める時の経年(年)。', body: 'この単元の例では、既設のままで 20 年、補修・補強で 50 年、更新で 70 年(いまの 40 年に手を加えるとした)。', see: ['remainingPerf'] },
+  s_cdeg: { title: 'c(劣化の速さ)', short: '1 年あたりに性能の比が下がる量(1/年)。', body: 'この単元の例では、既設のままで 0.008、補修・補強の後で 0.006、更新の後で 0.004。実際は調査の結果と劣化の予測から推定する(A1-8)。', see: ['remainingPerf'] },
+  s_tlim: { title: 'tlim(要求を下回る時)', short: '性能の比が、要求される最小の比 rmin を下回る時の経年(年)。', sym: 'tlim = t0 + (1 − rmin)/c', see: ['designLife'] },
+  s_te: { title: 'te(供用を終える予定の時)', short: '構造物の供用を終える予定の時を、建設からの経年で表した値(年)。', body: '発注者が施設の計画から決める。これが決まらないと、残りの期間に要求を満たすかを照査できない。', see: ['designLife', 'serviceContinue'] },
 };
 
 interface Sym {
@@ -524,6 +536,7 @@ const SYMS: Sym[] = [
   { key: 'ud', re: `\\\\dot\\{u\\}`, id: 's_uvel' },
   { key: 'omega', re: g('omega'), id: 's_omega' },
   { key: 'dmax', re: `\\\\delta_\\{\\\\max\\}`, id: 's_dmax' },
+  { key: 'dlim', re: `\\\\delta_\\{\\\\lim\\}`, id: 's_dlim' },
   { key: 'dy', re: g('delta', 'y'), id: 's_dy' },
   { key: 'dele', re: g('delta', 'e'), id: 's_dele' },
   // --- A1-5 土質力学 ---
@@ -740,6 +753,10 @@ const SYMS: Sym[] = [
   { key: 'fn', re: s('f', 'n'), id: 's_fnat' },
   { key: 'TR', re: s('T', 'R'), id: 's_TR' },
   { key: 'dst', re: g('delta', 'st'), id: 's_dst' },
+  // --- B1-1 ---
+  { key: 'rmin', re: `(?<![a-zA-Z_^])r_\\{\\\\min\\}`, id: 's_rmin' },
+  { key: 'tlim', re: `(?<![a-zA-Z_^])t_\\{\\\\lim\\}`, id: 's_tlim' },
+  { key: 'te', re: s('t', 'e'), id: 's_te' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -935,6 +952,11 @@ export const OVER_EQUIP: SymOverride = { W: 's_Wmach', h: 's_hcg', l: 's_lanc', 
 export const OVER_ISO: SymOverride = { f: 's_fop', h: 's_hdamp', r: 's_rfreq' };
 /** A3-6: クレーンの走行梁(Pd = 割り増した車輪荷重、P = 静的な車輪荷重、L = スパン、a = 車輪の間隔、x = 車輪の位置) */
 export const OVER_RUNWAY: SymOverride = { Pd: 's_Pwheel', P: 's_Pwst', L: 's_Lrun', a: 's_awheel', x: 's_xcrane' };
+
+/** B1-1: δ = 応答の変位、α = 安全係数(図B1.1-1) */
+export const OVER_PERF: SymOverride = { delta: 's_dresp', alpha: 's_alphaPL' };
+/** B1-1: r = 性能の比、t = 経年、t0 = 劣化が始まる時、c = 劣化の速さ(図B1.1-4) */
+export const OVER_LIFE: SymOverride = { r: 's_rperf', t: 's_tsvc', t0: 's_t0deg', c: 's_cdeg' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
