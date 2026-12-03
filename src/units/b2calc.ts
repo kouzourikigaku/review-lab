@@ -69,7 +69,7 @@ export function trib(i: number, j: number, g = GRID) {
 
 // ======================================================================
 // B2-3 電算の計算書・出力の照査
-/** 図B2.3-1: 入力した荷重の一覧と、出力の反力(例題: 4,000 kN と 3,640 kN) */
+/** 図B2.3-3: 入力した荷重の一覧と、出力の反力(例題: 4,000 kN と 3,640 kN) */
 export const LOAD_ITEMS = [
   { name: '自重(主桁)', v: 2400 },
   { name: '自重(床版・舗装)', v: 800 },
@@ -83,7 +83,7 @@ export function balance(on: boolean[]) {
   return { load, react, diff: load - react, ratio: react / load };
 }
 
-/** 図B2.3-2: 一端固定・他端ピンの梁と、支点の条件を誤った単純梁(等分布荷重) */
+/** 図B2.3-4: 一端固定・他端ピンの梁と、支点の条件を誤った単純梁(等分布荷重) */
 export const PC = { L: 10, w: 20, EI: 2.0e5 }; // m・kN/m・kN·m²
 export type Support = 'fixpin' | 'pinpin';
 export function beamAt(x: number, s: Support, c = PC) {

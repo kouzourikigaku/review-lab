@@ -188,3 +188,12 @@ a .katex [data-sym]:hover {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
+
+/* 段を進める図の、現れ方 */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.fade-in { animation: fadeIn 0.5s ease-out both; }
+.drop-in { animation: dropIn 0.6s ease-out both; }
+.rise-in { animation: riseIn 0.6s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .fade-in, .drop-in, .rise-in { animation: none; } }

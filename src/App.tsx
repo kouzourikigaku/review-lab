@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BMap from './pages/BMap.tsx';
 import Overview from './pages/Overview.tsx';
 import UnitPage from './pages/UnitPage.tsx';
 import { byId } from './pages/parts.tsx';
@@ -64,9 +65,10 @@ export default function App() {
   const id = r;
   const u = byId[id];
   const Lesson = u ? LESSONS[u.id] : undefined;
+  const isMap = id === 'B';
   useEffect(() => {
-    document.title = u ? `${u.id} ${u.t}|レビューラボ` : 'レビューラボ — 設計レビュー教育体系';
-  }, [u]);
+    document.title = u ? `${u.id} ${u.t}|レビューラボ` : isMap ? 'B シリーズの地図|レビューラボ' : 'レビューラボ — 設計レビュー教育体系';
+  }, [u, isMap]);
   return (
     <div className="min-h-dvh">
       <header className="border-b border-studio-600 bg-studio-900">
@@ -75,14 +77,14 @@ export default function App() {
             レビューラボ
           </a>
           <span className="text-xs text-ink-dim">設計レビュー教育体系</span>
-          {u && (
+          {(u || isMap) && (
             <a href="#" className="ml-auto text-sm text-comp">
               全体概要へ
             </a>
           )}
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 pt-5 pb-16">{u ? Lesson ? <Lesson /> : <UnitPage u={u} /> : <Overview />}</main>
+      <main className="mx-auto max-w-3xl px-4 pt-5 pb-16">{u ? Lesson ? <Lesson /> : <UnitPage u={u} /> : isMap ? <BMap /> : <Overview />}</main>
     </div>
   );
 }

@@ -59,6 +59,10 @@ export default function Overview() {
       </p>
 
       <H2>単元の一覧</H2>
+      <a href="#B" className="mt-3 block rounded-xl border-2 border-emerald-600 bg-emerald-600/10 px-3 py-2.5 hover:bg-emerald-600/20">
+        <span className="font-bold">B シリーズの地図</span>
+        <span className="ml-2 text-[13px] text-ink-dim">1 つの案件(ボックスカルバート)の成果品の、どこを各単元で見るか →</span>
+      </a>
       <p className="mt-2 text-[13px] text-ink-dim">
         単元名を押すと単元ページへ移ります。<span className="rounded bg-comp px-1.5 py-0.5 text-[11px] font-bold text-white">解説</span> の付いた単元は、解説ページ(図と説明)があります。
       </p>

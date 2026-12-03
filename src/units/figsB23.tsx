@@ -24,7 +24,7 @@ const I = ({ id, children }: { id: string; children: string }) => (
 const ITEM_COL = ['#475569', '#94a3b8', '#7c3aed', '#c084fc'];
 
 // ======================================================================
-/** 図B2.3-1: 荷重の合計と反力の合計の釣り合い(荷重の項目を押して、入れる・外すを切り替える) */
+/** 図B2.3-3: 荷重の合計と反力の合計の釣り合い(荷重の項目を押して、入れる・外すを切り替える) */
 export function BalanceFig() {
   const [on, setOn] = useState<boolean[]>(LOAD_ITEMS.map(() => true));
   const b = balance(on);
@@ -54,7 +54,7 @@ export function BalanceFig() {
     note: '0 でなければ釣り合っていない。差の値が、ある荷重の項目と一致しないかを探す。',
   };
   return (
-    <Fig n="B2.3-1" title="荷重の合計と反力の合計: 釣り合わなければ、ほかの出力を信用しない" caption="架空の電算の出力の例(荷重の項目と値は例題に合わせた)。棒の長さは力に比例。">
+    <Fig n="B2.3-3" title="荷重の合計と反力の合計: 釣り合わなければ、ほかの出力を信用しない" caption="架空の電算の出力の例(荷重の項目と値は例題に合わせた)。棒の長さは力に比例。">
       <p className="text-[13px] text-ink-dim">荷重の項目(□)を押すと、入れる・外すが切り替わる。どれを外すと反力と釣り合うかを探す。</p>
       <svg viewBox="0 36 480 270" className="mt-1 w-full select-none" role="group" aria-label="荷重の合計と反力の合計">
         {LOAD_ITEMS.map((it, i) => {
@@ -136,7 +136,7 @@ export function BalanceFig() {
 }
 
 // ======================================================================
-/** 図B2.3-2: 変形図と曲げの図で、支点の条件の入力の誤りを見つける(縦の線をつかんで左右に動かす) */
+/** 図B2.3-4: 変形図と曲げの図で、支点の条件の入力の誤りを見つける(縦の線をつかんで左右に動かす) */
 export function BeamFig() {
   const [sup, setSup] = useState<Support>('fixpin');
   const [xp, setXp] = useState(3);
@@ -214,7 +214,7 @@ export function BeamFig() {
   const dW = given(`等分布荷重 w = ${w} kN/m`, String.raw`w = ${w}\ \mathrm{kN/m}\ \ (\text{与えた値})`, '例の値。');
   const vy = (v: number) => yBeam + v * kv;
   return (
-    <Fig n="B2.3-2" title="変形図と曲げの図: 支点の条件の入力の誤りは、形を見れば分かる" caption={`支間 ${L} m・等分布荷重 ${w} kN/m の梁(例の値)。正しい条件は左端が固定。変形は誇張して描き、薄い点線はもう一方の条件の形。曲げは下側が引張を下に描く。`}>
+    <Fig n="B2.3-4" title="変形図と曲げの図: 支点の条件の入力の誤りは、形を見れば分かる" caption={`支間 ${L} m・等分布荷重 ${w} kN/m の梁(例の値)。正しい条件は左端が固定。変形は誇張して描き、薄い点線はもう一方の条件の形。曲げは下側が引張を下に描く。`}>
       <p className="text-[13px] text-ink-dim">支点の条件を切り替える。下の紺の ○ をつかんで左右に動かすと、その位置の曲げとたわみが出る。</p>
       <Seg
         value={sup}

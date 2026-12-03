@@ -1,0 +1,172 @@
+// B シリーズを通して使う架空の案件: 道路の下を横断する 1 連の鉄筋コンクリートのボックスカルバート。
+// 寸法・荷重・材料は説明のための例。骨組解析(部材の中心線、奥行き 1 m あたり、底版の反力は等分布)を、ここで解く。
+
+export const BOX = {
+  name: '○○線 横断ボックスカルバート(架空の案件)',
+  bIn: 3.0, // 内空の幅(m)
+  hIn: 2.5, // 内空の高さ(m)
+  tTop: 0.35, // 頂版の厚さ(m)
+  tWall: 0.35, // 側壁の厚さ(m)
+  tBot: 0.4, // 底版の厚さ(m)
+  cover: 2.0, // 土被り(m)
+  gSoil: 18, // 土の単位体積重量(kN/m³)
+  gConc: 24.5, // 鉄筋コンクリートの単位体積重量(kN/m³)
+  live: 10, // 活荷重(地表の等分布に置き換えた値、kN/m²)
+  K0: 0.5, // 静止土圧係数
+  Ec: 2.5e7, // コンクリートのヤング係数(kN/m²)
+  fck: 24, // 設計基準強度(N/mm²)
+} as const;
+
+/** 部材の中心線で表した骨組の寸法(m) */
+export const SPAN = BOX.bIn + BOX.tWall; // 3.35
+export const HGT = BOX.hIn + BOX.tTop / 2 + BOX.tBot / 2; // 2.875
+
+/** 計算書に仕込む誤り(thick: 底版の厚さの入力、live: 頂版の活荷重の入れ忘れ、side: 右の側壁の土圧の向きが逆) */
+export type BoxErr = 'thick' | 'live' | 'side';
+export type BoxOpt = { thick?: boolean; live?: boolean; side?: boolean };
+
+export function boxLoads(o: BoxOpt = {}) {
+  const tBot = o.thick ? 0.35 : BOX.tBot; // 誤り: 底版の厚さを側壁と同じにした
+  const soil = BOX.gSoil * BOX.cover;
+  const selfTop = BOX.gConc * BOX.tTop;
+  const top = soil + (o.live ? 0 : BOX.live) + selfTop; // 誤り: 頂版の活荷重の入れ忘れ
+  const selfWall = BOX.gConc * BOX.tWall; // 側壁の自重(kN/m、高さ方向)
+  const selfBot = BOX.gConc * tBot;
+  // 地盤の反力は、正しい荷重の合計から求めた値(誤りがあっても、反力は別の表で正しく出していた、という設定)
+  const topOk = soil + BOX.live + selfTop;
+  const total = topOk * SPAN + 2 * selfWall * HGT + BOX.gConc * tBot * SPAN;
+  const react = total / SPAN;
+  const zTop = BOX.cover + BOX.tTop / 2;
+  const zBot = zTop + HGT;
+  const pTop = BOX.K0 * (BOX.live + BOX.gSoil * zTop);
+  const pBot = BOX.K0 * (BOX.live + BOX.gSoil * zBot);
+  return { tBot, soil, selfTop, top, topOk, selfWall, selfBot, total, react, bot: react - selfBot, zTop, zBot, pTop, pBot, pRight: o.side ? -1 : 1 };
+}
+
+// ---------- 2 次元の骨組の剛性法(節点 3 自由度) ----------
+type Mem = { i: number; j: number; t: number; qa: number; qb: number; qx: number };
+
+function solve(A: number[][], b: number[]) {
+  const n = b.length;
+  const M = A.map((r, k) => [...r, b[k]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / M[c][c];
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  return M.map((r, k) => r[n] / r[k]);
+}
+
+export type MemberResult = {
+  name: string;
+  len: number;
+  t: number;
+  /** 位置 x(m、部材の始点から)と、曲げ(内側引張を正、kN·m)・せん断(kN)・軸力(圧縮を正、kN) */
+  at: (x: number) => { M: number; V: number; N: number };
+  qa: number;
+  qb: number;
+};
+
+/**
+ * 骨組を解く。節点 0 = 左下、1 = 右下、2 = 右上、3 = 左上。部材は反時計回り(底版・右の側壁・頂版・左の側壁)で、
+ * 部材の局所の y は内側を向く。仮の支点(節点 0 の水平・鉛直、節点 1 の鉛直)の反力は、荷重が釣り合えば 0 になる。
+ */
+export type FrameSpec = { L: number; H: number; tTop: number; tWall: number; tBot: number; top: number; bot: number; pTop: number; pBot: number; pRight: number; selfWall: number };
+export function boxFrame(o: BoxOpt = {}) {
+  const ld = boxLoads(o);
+  return { ld, ...frame({ L: SPAN, H: HGT, tTop: BOX.tTop, tWall: BOX.tWall, tBot: ld.tBot, top: ld.top, bot: ld.bot, pTop: ld.pTop, pBot: ld.pBot, pRight: ld.pRight, selfWall: ld.selfWall }) };
+}
+export function frame(sp: FrameSpec) {
+  const X = [0, sp.L, sp.L, 0];
+  const Y = [0, 0, sp.H, sp.H];
+  const mems: (Mem & { name: string })[] = [
+    { name: '底版', i: 0, j: 1, t: sp.tBot, qa: sp.bot, qb: sp.bot, qx: 0 },
+    { name: '右の側壁', i: 1, j: 2, t: sp.tWall, qa: sp.pBot * sp.pRight, qb: sp.pTop * sp.pRight, qx: -sp.selfWall },
+    { name: '頂版', i: 2, j: 3, t: sp.tTop, qa: sp.top, qb: sp.top, qx: 0 },
+    { name: '左の側壁', i: 3, j: 0, t: sp.tWall, qa: sp.pTop, qb: sp.pBot, qx: sp.selfWall },
+  ];
+  const K = Array.from({ length: 12 }, () => new Array(12).fill(0));
+  const F = new Array(12).fill(0);
+  const geo = mems.map((m) => {
+    const dx = X[m.j] - X[m.i];
+    const dy = Y[m.j] - Y[m.i];
+    const L = Math.hypot(dx, dy);
+    const c = dx / L;
+    const s = dy / L;
+    const EA = BOX.Ec * m.t;
+    const EI = (BOX.Ec * m.t ** 3) / 12;
+    const k = [
+      [EA / L, 0, 0, -EA / L, 0, 0],
+      [0, (12 * EI) / L ** 3, (6 * EI) / L ** 2, 0, (-12 * EI) / L ** 3, (6 * EI) / L ** 2],
+      [0, (6 * EI) / L ** 2, (4 * EI) / L, 0, (-6 * EI) / L ** 2, (2 * EI) / L],
+      [-EA / L, 0, 0, EA / L, 0, 0],
+      [0, (-12 * EI) / L ** 3, (-6 * EI) / L ** 2, 0, (12 * EI) / L ** 3, (-6 * EI) / L ** 2],
+      [0, (6 * EI) / L ** 2, (2 * EI) / L, 0, (-6 * EI) / L ** 2, (4 * EI) / L],
+    ];
+    const T = [
+      [c, s, 0, 0, 0, 0],
+      [-s, c, 0, 0, 0, 0],
+      [0, 0, 1, 0, 0, 0],
+      [0, 0, 0, c, s, 0],
+      [0, 0, 0, -s, c, 0],
+      [0, 0, 0, 0, 0, 1],
+    ];
+    const dq = m.qb - m.qa;
+    // 台形の分布荷重(局所の +y)と、一様な軸方向の荷重の、等価な節点の力(局所)
+    const fe = [(m.qx * L) / 2, (m.qa * L) / 2 + (dq * 3 * L) / 20, (m.qa * L * L) / 12 + (dq * L * L) / 30, (m.qx * L) / 2, (m.qa * L) / 2 + (dq * 7 * L) / 20, (-m.qa * L * L) / 12 - (dq * L * L) / 20];
+    const kg = T[0].map((_, a) => T[0].map((_, b) => k.reduce((acc, kr, p) => acc + T[p][a] * kr.reduce((s2, kv, q) => s2 + kv * T[q][b], 0), 0)));
+    const fg = T[0].map((_, a) => fe.reduce((acc, f, p) => acc + T[p][a] * f, 0));
+    const dof = [3 * m.i, 3 * m.i + 1, 3 * m.i + 2, 3 * m.j, 3 * m.j + 1, 3 * m.j + 2];
+    dof.forEach((r, a) => {
+      F[r] += fg[a];
+      dof.forEach((cc, b) => (K[r][cc] += kg[a][b]));
+    });
+    return { L, k, T, fe, dof };
+  });
+  const fixed = [0, 1, 4];
+  const free = Array.from({ length: 12 }, (_, i) => i).filter((i) => !fixed.includes(i));
+  const uf = solve(
+    free.map((r) => free.map((c) => K[r][c])),
+    free.map((r) => F[r]),
+  );
+  const u = new Array(12).fill(0);
+  free.forEach((r, k) => (u[r] = uf[k]));
+  const R = fixed.map((r) => K[r].reduce((a, kv, c) => a + kv * u[c], 0) - F[r]);
+  const members: MemberResult[] = mems.map((m, n) => {
+    const g = geo[n];
+    const ug = g.dof.map((d) => u[d]);
+    const ul = g.T.map((row) => row.reduce((a, tv, q) => a + tv * ug[q], 0));
+    const fl = g.k.map((row, a) => row.reduce((s2, kv, q) => s2 + kv * ul[q], 0) - g.fe[a]);
+    const [Ni, Vi, Mi] = fl;
+    const L = g.L;
+    const at = (x: number) => {
+      // ∫0^x q dξ と ∫0^x (x − ξ) q dξ(台形なので閉じた形)
+      const Q = m.qa * x + ((m.qb - m.qa) * x * x) / (2 * L);
+      const Qm = (m.qa * x * x) / 2 + ((m.qb - m.qa) * x ** 3) / (6 * L);
+      const Msag = -Mi + Vi * x + Qm; // 局所の −y の側(外側)引張を正
+      return { M: -Msag, V: Vi + Q, N: Ni + m.qx * x };
+    };
+    return { name: m.name, len: L, t: m.t, at, qa: m.qa, qb: m.qb };
+  });
+  return { members, R: { H0: R[0], V0: R[1], V1: R[2] }, u, X, Y };
+}
+
+/** 部材の中の曲げの最大(内側引張)と、端の曲げ(外側引張は負) */
+export function memberPeaks(m: MemberResult, n = 200) {
+  let max = -Infinity;
+  let xMax = 0;
+  for (let k = 0; k <= n; k++) {
+    const x = (m.len * k) / n;
+    const M = m.at(x).M;
+    if (M > max) {
+      max = M;
+      xMax = x;
+    }
+  }
+  return { Mi: m.at(0).M, Mj: m.at(m.len).M, max, xMax };
+}
