@@ -497,6 +497,22 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_cdeg: { title: 'c(劣化の速さ)', short: '1 年あたりに性能の比が下がる量(1/年)。', body: 'この単元の例では、既設のままで 0.008、補修・補強の後で 0.006、更新の後で 0.004。実際は調査の結果と劣化の予測から推定する(A1-8)。', see: ['remainingPerf'] },
   s_tlim: { title: 'tlim(要求を下回る時)', short: '性能の比が、要求される最小の比 rmin を下回る時の経年(年)。', sym: 'tlim = t0 + (1 − rmin)/c', see: ['designLife'] },
   s_te: { title: 'te(供用を終える予定の時)', short: '構造物の供用を終える予定の時を、建設からの経年で表した値(年)。', body: '発注者が施設の計画から決める。これが決まらないと、残りの期間に要求を満たすかを照査できない。', see: ['designLife', 'serviceContinue'] },
+  // --- B1-2 適用法令・基準・版の確認 ---
+  s_betaBf: { title: 'β(背面の地表面の傾き)', short: '擁壁の背面の地表面が、水平からなす角度(度)。', body: '図B1.2-2 では 0〜25°。ランキンの式で、地表面が水平という前提から外れる量。内部摩擦角 φ より大きくはできない(土がすべり落ちる)。', see: ['earthPressure', 'applyCond'] },
+  s_Hret: { title: 'H(擁壁の高さ)', short: '土圧を受ける擁壁の高さ(m)。', body: '図B1.2-2 では 5 m(例の値)。', see: ['earthPressure'] },
+  s_KaBeta: { title: 'Ka(主働土圧係数)', short: '壁が土から離れる向きに少し動いたときの土圧係数。', body: 'ランキンの式で、背面の地表面が β で傾くとき Ka = cos β (cos β − √(cos²β − cos²φ))/(cos β + √(cos²β − cos²φ))。β = 0 で (1 − sin φ)/(1 + sin φ)。土圧は地表面に平行に働く。', see: ['earthPressure', 'applyCond'] },
+  s_PaRet: { title: 'Pa(主働土圧の合力)', short: '擁壁の幅 1 m あたりに働く、背面の土の主働土圧の合計(kN/m)。', sym: 'Pa = ½ Ka γ H²', body: '働く高さは底から H/3。ランキンの式で地表面が傾くときは、地表面に平行に働く。', see: ['earthPressure'] },
+  // --- B1-3 既設の現況・調査結果の反映 ---
+  s_fcore: { title: 'fi(コアの圧縮強度)', short: '既設のコンクリートから採ったコアの、1 本ずつの圧縮強度(N/mm²)。', body: '図B1.3-2 の初めの値は例題の 21.5・23.0・19.8。採取の位置・径・高さと直径の比で補正することがある。', see: ['coreTest'] },
+  s_fbar: { title: 'f̄(コアの強度の平均)', short: 'コアの圧縮強度の平均(N/mm²)。', sym: 'f̄ = Σfi / n', see: ['coreTest'] },
+  s_sdev: { title: 's(標準偏差)', short: 'コアの強度のばらつきの大きさ(N/mm²)。', sym: 's = √(Σ(fi − f̄)² / (n − 1))', body: '本数が少ないときは n − 1 で割る(不偏分散の平方根)。本数が少ないほど、s そのものも確かでない。', see: ['coreTest'] },
+  s_ncore: { title: 'n(コアの本数)', short: '強度を調べたコアの本数。', body: '少ないと、平均・標準偏差の確からしさが低い。採取の本数と位置は、構造物の大きさ・打設の区分・劣化の分布から決める。', see: ['coreTest'] },
+  s_fck: { title: "f'c(設計基準強度)", short: '設計で基準にしたコンクリートの圧縮強度(N/mm²)。竣工図に書かれた値。', body: '既設の構造物の実際の強度を表すとは限らない。実測の値と区別して扱う。', see: ['coreTest', 'adoptValue'] },
+  s_tpave: { title: 't(舗装の厚さ)', short: '床版の上の舗装の厚さ(m)。', body: '舗装の補修で打ち重ねると、竣工図より厚くなっていることがある。図B1.3-1 では竣工図 75 mm。', see: ['asBuilt'] },
+  s_bshare: { title: 'b(受け持つ幅)', short: '1 本の桁が受け持つ床版・舗装の幅(m)。', body: '図B1.3-1 では桁の間隔 3.0 m(例の値)。', see: ['asBuilt'] },
+  s_gpave: { title: 'γ(舗装の単位体積重量)', short: '舗装 1 m³ の重さ(kN/m³)。', body: '図B1.3-1 ではアスファルト舗装の例として 22.5 kN/m³。適用する基準の値で確かめる。', see: ['asBuilt'] },
+  s_w0g: { title: 'w0(舗装以外の死荷重)', short: '1 本の桁が受ける、桁・床版・高欄などの重さ(kN/m)。', body: '図B1.3-1 では 60 kN/m(例の値)。', see: ['deadLoad'] },
+  s_Lgir: { title: 'L(支間)', short: '単純桁の支点の間の長さ(m)。', body: '図B1.3-1 では 20 m(例の値)。', see: ['sectionForce'] },
 };
 
 interface Sym {
@@ -757,6 +773,10 @@ const SYMS: Sym[] = [
   { key: 'rmin', re: `(?<![a-zA-Z_^])r_\\{\\\\min\\}`, id: 's_rmin' },
   { key: 'tlim', re: `(?<![a-zA-Z_^])t_\\{\\\\lim\\}`, id: 's_tlim' },
   { key: 'te', re: s('t', 'e'), id: 's_te' },
+  // --- B1-3 ---
+  { key: 'fbar', re: `\\\\bar\\{f\\}`, id: 's_fbar' },
+  { key: 'fk', re: `(?<![a-zA-Z_^\\\\])f_(?:\\{[1-9]\\}|[1-9])`, id: 's_fcore' },
+  { key: 'w0', re: s('w', '0'), id: 's_w0g' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -957,6 +977,12 @@ export const OVER_RUNWAY: SymOverride = { Pd: 's_Pwheel', P: 's_Pwst', L: 's_Lru
 export const OVER_PERF: SymOverride = { delta: 's_dresp', alpha: 's_alphaPL' };
 /** B1-1: r = 性能の比、t = 経年、t0 = 劣化が始まる時、c = 劣化の速さ(図B1.1-4) */
 export const OVER_LIFE: SymOverride = { r: 's_rperf', t: 's_tsvc', t0: 's_t0deg', c: 's_cdeg' };
+/** B1-2: β = 背面の地表面の傾き、H = 擁壁の高さ、Ka・Pa = 傾いた地表面の主働土圧(図B1.2-2) */
+export const OVER_B12: SymOverride = { beta1: 's_betaBf', H: 's_Hret', Ka: 's_KaBeta', Pa: 's_PaRet' };
+/** B1-3: fi = コアの強度、s = 標準偏差、n = 本数、f'c = 設計基準強度(図B1.3-2) */
+export const OVER_CORE: SymOverride = { fi: 's_fcore', s: 's_sdev', n: 's_ncore', fc: 's_fck' };
+/** B1-3: t = 舗装の厚さ、b = 受け持つ幅、γ = 舗装の単位体積重量、L = 支間(図B1.3-1) */
+export const OVER_PAVE: SymOverride = { t: 's_tpave', b: 's_bshare', gs: 's_gpave', L: 's_Lgir' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
