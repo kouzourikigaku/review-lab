@@ -513,6 +513,42 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_gpave: { title: 'γ(舗装の単位体積重量)', short: '舗装 1 m³ の重さ(kN/m³)。', body: '図B1.3-1 ではアスファルト舗装の例として 22.5 kN/m³。適用する基準の値で確かめる。', see: ['asBuilt'] },
   s_w0g: { title: 'w0(舗装以外の死荷重)', short: '1 本の桁が受ける、桁・床版・高欄などの重さ(kN/m)。', body: '図B1.3-1 では 60 kN/m(例の値)。', see: ['deadLoad'] },
   s_Lgir: { title: 'L(支間)', short: '単純桁の支点の間の長さ(m)。', body: '図B1.3-1 では 20 m(例の値)。', see: ['sectionForce'] },
+  // --- B2-1 設計条件・荷重・材料定数の照査 ---
+  s_Hwb: { title: 'H(壁の深さ)', short: '土と水に接する壁の、地表から下端までの深さ(m)。', body: '例題では 4 m。土圧・水圧は、この深さの点の値を比べている。', see: ['earthPressure', 'hydro'] },
+  s_pwall: { title: 'p(壁に働く圧力)', short: '壁の深さ H の点に働く、土圧と水圧の合計(kPa)。', body: '地下水位より下では、土の重さは水中単位体積重量 γ\' で数え、水の重さは水圧として別に足す。飽和単位体積重量で土圧を出して水圧も足すと、水を二度数える。', see: ['earthPressure', 'doubleCount'] },
+  s_Wcont: { title: 'Wc(中の水の重さ)', short: '水槽の中の水の重さ(幅 1 m あたり、kN/m)。', body: '図B2.1-2 では 196 kN/m(例の値)。空の状態の浮き上がりの照査では数えない。地盤の反力の照査では満水で数える。', see: ['emptyFull', 'governCase'] },
+  s_qbox: { title: 'q(底面の地盤の反力)', short: '底面が地盤を押す力の強さ(kN/m²)。', sym: 'q = (W + Wc − U) / B', body: '揚圧力が小さい(水位が低い)ほど、反力は大きい。図B2.1-2 では許容の支持力度を 80 kN/m² とした(例の値)。', see: ['bearingCapacity', 'governCase'] },
+  // --- B2-2 手計算・概算による確認 ---
+  s_Lb22: { title: 'L(支間)', short: '連続桁の 1 つの径間の、支点の間の長さ(m)。', body: '例題では 20 m。', see: ['sectionForce'] },
+  s_MBc: { title: 'MB(左の中間支点の曲げ)', short: '連続桁の中の径間の、左の支点の曲げモーメント(kN·m)。負は上側が引張。', body: '等しい 3 径間に等分布荷重を載せたとき、中の径間だけなら −0.05wL²、全部の径間なら −0.1wL²(三連モーメントの式)。', see: ['indeterminate', 'boundCheck'] },
+  s_MCc: { title: 'MC(右の中間支点の曲げ)', short: '連続桁の中の径間の、右の支点の曲げモーメント(kN·m)。負は上側が引張。', body: '対称な荷重なら MB と同じ値。', see: ['indeterminate', 'boundCheck'] },
+  s_qfloor: { title: 'q(床の荷重)', short: '床 1 m² あたりの荷重(固定荷重と積載荷重の合計、kN/m²)。', body: '図B2.2-1 では 12 kN/m² とした(例の値)。', see: ['tribArea'] },
+  s_Atrib: { title: 'A(負担面積)', short: '1 本の柱が受け持つ床の面積(m²)。', body: '隣の柱との中間の線で区切った面積。内側の柱は 1 スパン × 1 スパン、端の柱は半分、隅の柱は 4 分の 1。', see: ['tribArea'] },
+  s_nfl: { title: 'n(層の数)', short: 'その柱が支える床の数。', body: '図B2.2-1 では 4(例の値)。', see: ['tribArea'] },
+  // --- B2-3 電算の計算書・出力の照査 ---
+  s_Pin: { title: 'P(入力した荷重)', short: '計算の入力の、荷重の 1 つの項目(kN)。', body: '例題では、自重 3,200 kN と積載 800 kN の合計 4,000 kN。', see: ['equilibrium', 'equilCheck'] },
+  s_Rsum: { title: 'R(鉛直反力)', short: '出力の、支点ごとの鉛直の反力(kN)。', body: '例題では合計 3,640 kN。荷重の合計と一致しなければ、モデルか入力のどこかがおかしい。', see: ['reaction', 'equilCheck'] },
+  s_vdef: { title: 'v(たわみ)', short: '梁の位置 x の点が、下向きに動いた量(mm)。', body: '図B2.3-2 では、一端固定・他端ピンの梁で最大 wL⁴/(185EI) 程度、単純梁で 5wL⁴/(384EI)。', see: ['deformShape'] },
+  s_Lb23: { title: 'L(支間)', short: '梁の支点の間の長さ(m)。', body: '図B2.3-2 では 10 m(例の値)。', see: ['sectionForce'] },
+  // --- B2-4 照査式・判定基準・照査漏れの確認 ---
+  s_Mltb: { title: 'Mcr(弾性の横ねじれ座屈モーメント)', short: '曲げを受ける梁が、横にずれながらねじれて座屈するときの曲げモーメント(kN·m)。', sym: 'Mcr = (π/Lb)√(E Iy G J + (πE/Lb)² Iy Iw)', body: '両端で横のずれとねじれを止め、一様な曲げを受ける場合の式。固定点の間隔 Lb が長いほど小さい。設計の式は、これと降伏モーメントから曲げの耐力(許容値)を決める。', see: ['ltb'] },
+  s_Lbltb: { title: 'Lb(固定点の間隔)', short: '圧縮側のフランジの横のずれを止める点(横つなぎ・小梁など)の間隔(m)。', body: '図B2.4-2 ではつかんで動かせる。横つなぎを省いた・位置を変えた、といった図面の変更で長くなることがある。', see: ['ltb'] },
+  s_Iy: { title: 'Iy(弱軸の断面二次モーメント)', short: 'ウェブの方向の軸まわりの、曲げにくさ(mm⁴)。', body: 'H 形鋼では、ほぼフランジの幅で決まる。H-400×200×8×13 で約 1.74×10⁷ mm⁴(角の丸みを除いた計算)。', see: ['ltb'] },
+  s_Iw: { title: 'Iw(そりねじり定数)', short: 'フランジが逆向きに曲がることで、ねじれに抵抗する量(mm⁶)。', sym: 'Iw ≒ Iy h0² / 4', body: 'h0 はフランジの中心の間の距離。H-400×200×8×13 で約 6.5×10¹¹ mm⁶。', see: ['ltb'] },
+  s_Gshear: { title: 'G(せん断弾性係数)', short: 'ずれの変形のしにくさ(N/mm²)。鋼で約 7.7×10⁴。', body: 'G = E / (2(1 + ν))。鋼のポアソン比 ν = 0.3 で約 7.7×10⁴ N/mm²。', see: ['ltb'] },
+  s_Jtor: { title: 'J(ねじり定数)', short: '断面が、そらずにねじれることへの抵抗の量(mm⁴)。', sym: 'J ≒ Σ b t³ / 3', body: '薄い板の集まりの断面では、板ごとの b t³/3 の和。H-400×200×8×13 で約 3.6×10⁵ mm⁴。', see: ['ltb'] },
+  s_Mdb24: { title: 'Md(設計の曲げ)', short: '荷重から求めた、梁に働く曲げモーメント(kN·m)。', body: '図B2.4-2 では 200 kN·m とした(例の値)。', see: ['ltb', 'checkMatrix'] },
+  s_Mub24: { title: 'Mu(曲げの耐力、簡略)', short: '横ねじれ座屈と降伏の、小さい方の曲げモーメント(kN·m)。', sym: 'Mu = min(My, Mcr)', body: '図B2.4-2 で傾向を見るための簡略化。実際の基準は、両者の中間の領域で耐力を下げる式や、安全率・係数を使う。照査そのものには、適用する基準の式を使う。', see: ['ltb'] },
+  // --- B2-5 図面・計算書・数量の整合確認 ---
+  s_Asm: { title: 'As(1 m あたりの鉄筋量)', short: '壁の幅 1 m の中にある主鉄筋の断面積の合計(mm²/m)。', sym: 'As = a × 1,000 / s', body: '例題では D22@150 で約 2,581 mm²/m、D22@200 で約 1,936 mm²/m。', see: ['rcSection', 'crossCheck'] },
+  s_abar: { title: 'a(鉄筋 1 本の断面積)', short: '異形棒鋼 1 本の公称の断面積(mm²)。', body: 'D19 で 286.5、D22 で 387.1、D25 で 506.7 mm²。', see: ['rcSection'] },
+  s_sbar: { title: 's(鉄筋の間隔)', short: '主鉄筋を並べる中心の間隔(mm)。図面では D22@150 のように書く。', body: '間隔が広いほど 1 m あたりの鉄筋量は少ない。', see: ['crossCheck'] },
+  s_Areq: { title: 'Areq(必要な鉄筋量)', short: '計算で求めた、壁の幅 1 m あたりに要る鉄筋の断面積(mm²/m)。', body: '図B2.5-1 では 2,200 mm²/m とした(例の値)。', see: ['crossCheck'] },
+  s_nbar: { title: 'n(鉄筋の本数)', short: '長さ L の壁に、間隔 s で並べる鉄筋の本数。', sym: 'n = L / s + 1(端数は切り捨て)', body: '両端に 1 本ずつ置くので、間の数より 1 本多い。', see: ['qtyCalc'] },
+  s_Lwall: { title: 'L(壁の長さ)', short: '鉄筋を並べる方向の壁の長さ(m)。', body: '図B2.5-2 では 12 m(例の値)。', see: ['qtyCalc'] },
+  s_lbar: { title: 'l(鉄筋 1 本の長さ)', short: '定着・継手の長さを含む、鉄筋 1 本の長さ(m)。', body: '図B2.5-2 では 4.9 m(例の値)。', see: ['qtyCalc', 'anchorage'] },
+  s_mbar: { title: 'm(単位質量)', short: '鉄筋 1 m あたりの質量(kg/m)。', body: 'D19 で 2.25、D22 で 3.04、D25 で 3.98 kg/m。', see: ['qtyCalc'] },
+  s_Wqty: { title: 'W(鉄筋の質量)', short: '数量計算書に載る、鉄筋の質量(kg)。', sym: 'W = n l m', body: '図B2.5-2 の数量計算書の値は 909 kg(例の値)。', see: ['qtyCalc'] },
 };
 
 interface Sym {
@@ -777,6 +813,14 @@ const SYMS: Sym[] = [
   { key: 'fbar', re: `\\\\bar\\{f\\}`, id: 's_fbar' },
   { key: 'fk', re: `(?<![a-zA-Z_^\\\\])f_(?:\\{[1-9]\\}|[1-9])`, id: 's_fcore' },
   { key: 'w0', re: s('w', '0'), id: 's_w0g' },
+  // --- B2 ---
+  { key: 'MC', re: s('M', 'C'), id: 's_MCc' },
+  { key: 'Lb', re: s('L', 'b'), id: 's_Lbltb' },
+  { key: 'Iy', re: s('I', 'y'), id: 's_Iy' },
+  { key: 'Iw', re: s('I', 'w'), id: 's_Iw' },
+  { key: 'Areq', re: `(?<![a-zA-Z_^\\\\])A_\\{req\\}`, id: 's_Areq' },
+  { key: 'G', re: L('G'), id: 's_Gshear' },
+  { key: 'J', re: L('J'), id: 's_Jtor' },
   { key: 'Sa', re: s('S', 'a'), id: 's_Sa' },
   { key: 'kh', re: s('k', 'h'), id: 's_kh' },
   { key: 'hg', re: s('h', 'g'), id: 's_hg' },
@@ -983,6 +1027,16 @@ export const OVER_B12: SymOverride = { beta1: 's_betaBf', H: 's_Hret', Ka: 's_Ka
 export const OVER_CORE: SymOverride = { fi: 's_fcore', s: 's_sdev', n: 's_ncore', fc: 's_fck' };
 /** B1-3: t = 舗装の厚さ、b = 受け持つ幅、γ = 舗装の単位体積重量、L = 支間(図B1.3-1) */
 export const OVER_PAVE: SymOverride = { t: 's_tpave', b: 's_bshare', gs: 's_gpave', L: 's_Lgir' };
+/** B2-1: H = 壁の深さ、p = 壁に働く圧力、Wc = 中の水の重さ、q = 底面の地盤の反力 */
+export const OVER_B21: SymOverride = { H: 's_Hwb', p: 's_pwall', Wc: 's_Wcont', q: 's_qbox' };
+/** B2-2: L = 連続桁の支間、MB = 左の中間支点の曲げ、q = 床の荷重、A = 負担面積、n = 層の数 */
+export const OVER_B22: SymOverride = { L: 's_Lb22', MB: 's_MBc', q: 's_qfloor', A: 's_Atrib', n: 's_nfl' };
+/** B2-3: P = 入力した荷重、R = 鉛直反力、v = たわみ、L = 支間 */
+export const OVER_B23: SymOverride = { P: 's_Pin', Rr: 's_Rsum', v: 's_vdef', L: 's_Lb23' };
+/** B2-4: Mcr = 横ねじれ座屈モーメント(ひび割れ曲げモーメントではない)、Md = 設計の曲げ、Mu = 簡略の耐力 */
+export const OVER_B24: SymOverride = { Mcr: 's_Mltb', Md: 's_Mdb24', Mu: 's_Mub24' };
+/** B2-5: As = 1 m あたりの鉄筋量、a = 1 本の断面積、s = 間隔、n = 本数、L = 壁の長さ、l = 1 本の長さ、m = 単位質量、W = 質量 */
+export const OVER_B25: SymOverride = { As: 's_Asm', a: 's_abar', s: 's_sbar', n: 's_nbar', L: 's_Lwall', l: 's_lbar', m: 's_mbar', W: 's_Wqty' };
 
 /** A1-4: 鋼構造の記号の読み替え(a = のど厚、s = 脚長、l = 溶接の長さ、t・b = 板厚・板の幅、τ = 溶接のせん断応力、h = 断面の高さ、k = 座屈係数、R = 幅厚比パラメータ、P = 継手の力、N = 繰り返しの回数、n = ボルトの本数、εy = 鋼の降伏ひずみ、φ = 曲率、L = 有効座屈長) */
 export const OVER_STEEL: SymOverride = {
