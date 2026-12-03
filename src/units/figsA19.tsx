@@ -198,11 +198,11 @@ export function EditionFig() {
             {yr}
           </text>
         ))}
-        <line x1={X(t)} y1={26} x2={X(t)} y2={ya} stroke={C.orange} strokeWidth={1.5} strokeDasharray="4 3" />
+        <line x1={X(t)} y1={26} x2={X(t)} y2={ya} stroke={C.teal} strokeWidth={1.5} strokeDasharray="4 3" />
         <DragX svg={svg} hit={{ x: X(t) - 22, y: ya - 22, w: 44, h: 44 }} onX={(px) => setTo(T_MIN + (px - x0) / kx)} onStep={(dd) => setTo(t + dd / 12)} label="設計を始めた時期" valueText={ym(t)}>
-          <Grip x={X(t)} y={ya} color={C.orange} r={9} />
+          <Grip x={X(t)} y={ya} color={C.teal} r={9} />
         </DragX>
-        <Val how={dT} x={Math.min(Math.max(X(t), 90), x1 - 60)} y={ya + 50} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={C.orange}>
+        <Val how={dT} x={Math.min(Math.max(X(t), 90), x1 - 60)} y={ya + 50} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={C.teal}>
           設計を始めた時期 {ym(t)}
         </Val>
       </svg>
@@ -216,7 +216,7 @@ export function EditionFig() {
       </p>
       <HowToRead
         items={[
-          <>横棒が、それぞれの版を使う期間。濃い色が、いま(橙の線の時期)使える版。</>,
+          <>横棒が、それぞれの版を使う期間。濃い色が、いま(青緑の線の時期)使える版。</>,
           <>新しい版が施行されると、原則はその版を使う。経過措置の間(薄い色)は、前の版で設計してもよい。</>,
           <>計算書に書かれた版が、この判断と合っているか、契約の仕様書の指定と合っているかを確かめる。版が違うと、荷重・係数・式が変わっていることがある。</>,
         ]}
@@ -242,7 +242,7 @@ export function MixFig() {
   const lines: { k: 'asd' | 'lsd' | 'double' | 'short'; color: string; dash?: string; name: string }[] = [
     { k: 'double', color: C.red, dash: '6 3', name: '混ぜた例①' },
     { k: 'lsd', color: NAVY, name: '基準 B だけ' },
-    { k: 'asd', color: C.blue, name: '基準 A だけ' },
+    { k: 'asd', color: C.teal, name: '基準 A だけ' },
     { k: 'short', color: C.red, dash: '2 3', name: '混ぜた例②' },
   ];
   const at = (k: 'asd' | 'lsd' | 'double' | 'short', v: number) => need(v)[k];
@@ -321,7 +321,7 @@ export function MixFig() {
       </div>
       <HowToRead
         items={[
-          <>縦軸は、部材に必要な強さが、係数を掛けない荷重の何倍か。基準 A だけ(青)と基準 B だけ(紺)は、考え方は違うが、ほぼ同じ大きさの余裕を求める。</>,
+          <>縦軸は、部材に必要な強さが、係数を掛けない荷重の何倍か。基準 A だけ(青緑)と基準 B だけ(紺)は、考え方は違うが、ほぼ同じ大きさの余裕を求める。</>,
           <>混ぜた例①(赤の破線)は、荷重係数を掛けた荷重を許容応力度で照査したもの。余裕を二重に見込み、大きすぎる。</>,
           <>混ぜた例②(赤の点線)は、係数を掛けない荷重を、材料係数だけで割り引いた耐力で照査したもの。荷重の側の余裕が抜け、どちらの基準よりも小さい(危険側)。</>,
         ]}

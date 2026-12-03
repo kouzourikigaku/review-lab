@@ -388,11 +388,11 @@ export function ComboFig() {
               <Val how={dAllow(c.name, i)} x={x0 + k * c.allow} y={y - 13} textAnchor="middle" fontSize={11.5} fill={C.dim}>
                 許容 {c.allow}
               </Val>
-              <Val how={dRatio(c, i)} x={476} y={y + 18} textAnchor="end" fontSize={16} fontWeight={700} fill={i === gov ? C.orange : C.ink} style={halo}>
+              <Val how={dRatio(c, i)} x={476} y={y + 18} textAnchor="end" fontSize={16} fontWeight={700} fill={i === gov ? C.violet : C.ink} style={halo}>
                 {tn(c.ratio)}
               </Val>
               {i === gov && (
-                <text x={476} y={y + 38} textAnchor="end" fontSize={12} fontWeight={700} fill={C.orange}>
+                <text x={476} y={y + 38} textAnchor="end" fontSize={12} fontWeight={700} fill={C.violet}>
                   決まる
                 </text>
               )}
@@ -532,8 +532,8 @@ export function MethodFig() {
             <text x={x0} y={y - 8} fontSize={14} fontWeight={700} fill={C.ink}>
               {t} が求める強さ
             </text>
-            <rect x={x0} y={y} width={k2 * v} height={20} fill={big ? C.orange : '#cbd5e3'} />
-            <Val how={dv} x={x0 + k2 * v + 6} y={y + 16} fontSize={15} fontWeight={700} fill={big ? C.orange : C.ink}>
+            <rect x={x0} y={y} width={k2 * v} height={20} fill={big ? C.violet : '#cbd5e3'} />
+            <Val how={dv} x={x0 + k2 * v + 6} y={y + 16} fontSize={15} fontWeight={700} fill={big ? C.violet : C.ink}>
               {tn(v, 1)} kN
             </Val>
           </g>

@@ -82,7 +82,7 @@ export function SpanFig() {
       <svg ref={svg} viewBox="0 20 480 240" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="スパンと梁せいの目安">
         <Markers id="a34s" />
         {row('S', 50, NAVY, 'S 造')}
-        {row('RC', 130, ORANGE, 'RC 造')}
+        {row('RC', 130, '#78716c', 'RC 造')}
         <line x1={x0} y1={234} x2={xR} y2={234} stroke={VIOLET} markerStart="url(#a34sv)" markerEnd="url(#a34sv)" pointerEvents="none" />
         <Val how={dL} x={xR - 26} y={226} textAnchor="end" fontSize={12} fontWeight={700} fill={VIOLET} style={halo}>
           <I id="s_Lspan">L</I> = {tn(L, 1)} m

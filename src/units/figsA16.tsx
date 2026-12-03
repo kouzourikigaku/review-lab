@@ -279,8 +279,8 @@ export function FreeVibFig() {
           変位 <tspan fontStyle="italic"><SymT id="s_udisp">u</SymT></tspan> ÷ <SymT id="s_u0">u0</SymT>
         </text>
         <line x1={x0} y1={Y(1)} x2={X(tEnd)} y2={Y(1)} stroke={GRAY} strokeDasharray="2 4" />
-        <path d={env(1)} fill="none" stroke={C.orange} strokeWidth={1.3} strokeDasharray="5 3" />
-        <path d={env(-1)} fill="none" stroke={C.orange} strokeWidth={1.3} strokeDasharray="5 3" />
+        <path d={env(1)} fill="none" stroke={C.teal} strokeWidth={1.3} strokeDasharray="5 3" />
+        <path d={env(-1)} fill="none" stroke={C.teal} strokeWidth={1.3} strokeDasharray="5 3" />
         <path d={path} fill="none" stroke={NAVY} strokeWidth={2} />
         <circle cx={X(0)} cy={Y(1)} r={4} fill={NAVY} />
         <circle cx={X(5 * Td)} cy={Y(r5)} r={4} fill={C.violet} />
@@ -288,13 +288,13 @@ export function FreeVibFig() {
           5 回後 {tn(r5, 2)}
         </Val>
         <DragX svg={svg} axis="y" hit={{ x: X(Td) - 22, y: Y(top) - 22, w: 44, h: 44 }} onX={(py) => setFromRatio((yc - py) / ky)} onStep={(dd) => setH(Math.min(0.3, Math.max(0, Math.round((h - dd * 0.01) * 100) / 100)))} label="減衰定数(1 周期後の山)" valueText={`h = ${pct}`}>
-          <Grip x={X(Td)} y={Y(top)} color={C.orange} r={9} dir="y" />
+          <Grip x={X(Td)} y={Y(top)} color={C.teal} r={9} dir="y" />
         </DragX>
-        <Val how={dR1} x={X(Td) + 14} y={Y(top) + (top > 0.9 ? 16 : -10)} fontSize={11.5} fontWeight={700} fill={C.orange} style={halo}>
+        <Val how={dR1} x={X(Td) + 14} y={Y(top) + (top > 0.9 ? 16 : -10)} fontSize={11.5} fontWeight={700} fill={C.teal} style={halo}>
           1 回後 {tn(r1, 2)}
         </Val>
         {/* 値 */}
-        <Val how={dH} x={x0} y={272} fontSize={13} fontWeight={700} fill={C.orange}>
+        <Val how={dH} x={x0} y={272} fontSize={13} fontWeight={700} fill={C.teal}>
           減衰定数 <tspan fontStyle="italic"><SymT id="s_hdamp">h</SymT></tspan> = {pct}
         </Val>
         <Val how={dHalf} x={x0 + 180} y={272} fontSize={13} fontWeight={700} fill={C.ink}>
@@ -303,7 +303,7 @@ export function FreeVibFig() {
       </svg>
       <HowToRead
         items={[
-          <>紺の線が、放した後の揺れ。橙の点線は、山の高さを結んだ線(包絡線)で、1 周期ごとに同じ割合で下がる。</>,
+          <>紺の線が、放した後の揺れ。青緑の点線は、山の高さを結んだ線(包絡線)で、1 周期ごとに同じ割合で下がる。</>,
           <>
             減衰定数 <SymB id="s_hdamp">h</SymB> = 5% では、1 回で約 0.73 倍、5 回で約 0.2 倍になる。h = 2%(鋼の構造でよく使う値)なら、ずっと長く揺れる。
           </>,
@@ -498,8 +498,8 @@ export function SpectrumFig() {
         </text>
         <line x1={tx0} y1={p2} x2={TX(20)} y2={p2} stroke={C.axis} strokeWidth={0.8} />
         <path d={wave(res.acc, p2, kAr)} fill="none" stroke={NAVY} strokeWidth={0.9} />
-        <circle cx={TX(res.tSa)} cy={p2 - kAr * res.aSa} r={3.5} fill={C.orange} />
-        <Val how={dSa} x={TX(res.tSa) + 8} y={p2 - kAr * res.aSa + (res.aSa > 0 ? 2 : 10)} fontSize={11.5} fontWeight={700} fill={C.orange} style={halo}>
+        <circle cx={TX(res.tSa)} cy={p2 - kAr * res.aSa} r={3.5} fill={C.teal} />
+        <Val how={dSa} x={TX(res.tSa) + 8} y={p2 - kAr * res.aSa + (res.aSa > 0 ? 2 : 10)} fontSize={11.5} fontWeight={700} fill={C.teal} style={halo}>
           最大 {tn(res.Sa, 2)}
         </Val>
         {[0, 5, 10, 15, 20].map((t) => (
@@ -542,9 +542,9 @@ export function SpectrumFig() {
         <path d={spPath} fill="none" stroke={NAVY} strokeWidth={2.2} />
         <line x1={SX(Tl)} y1={sy0} x2={SX(Tl)} y2={SY(res.Sa)} stroke={NAVY} strokeDasharray="2 3" strokeOpacity={0.6} />
         <DragX svg={svg} hit={{ x: SX(Tl) - 22, y: SY(res.Sa) - 22, w: 44, h: 44 }} onX={(px) => setTo((px - sx0) / skx)} onStep={(dd) => setTo(Tl + dd * 0.02)} label="固有周期" valueText={`${tn(Tl, 2)} s`}>
-          <Grip x={SX(Tl)} y={SY(res.Sa)} color={C.orange} r={9} />
+          <Grip x={SX(Tl)} y={SY(res.Sa)} color={C.teal} r={9} />
         </DragX>
-        <Val how={dSa} x={SX(Tl) + (Tl > 2 ? -16 : 16)} y={SY(res.Sa) - 8} textAnchor={Tl > 2 ? 'end' : 'start'} fontSize={12.5} fontWeight={700} fill={C.orange} style={halo}>
+        <Val how={dSa} x={SX(Tl) + (Tl > 2 ? -16 : 16)} y={SY(res.Sa) - 8} textAnchor={Tl > 2 ? 'end' : 'start'} fontSize={12.5} fontWeight={700} fill={C.teal} style={halo}>
           <SymT id="s_Sa">Sa</SymT> = {tn(res.Sa, 2)}
         </Val>
         <Val how={dTn} x={sx0} y={510} fontSize={12.5} fontWeight={700} fill={C.ink}>
@@ -556,7 +556,7 @@ export function SpectrumFig() {
       </svg>
       <HowToRead
         items={[
-          <>① は地面の揺れ(加速度の記録)。② は、固有周期 T の1自由度系(図6-1 の模型)を、その揺れで揺らしたときの質量の加速度。② の最大値(橙の点)を、③ の T の位置に打つ。</>,
+          <>① は地面の揺れ(加速度の記録)。② は、固有周期 T の1自由度系(図6-1 の模型)を、その揺れで揺らしたときの質量の加速度。② の最大値(青緑の点)を、③ の T の位置に打つ。</>,
           <>周期を 0.02 s ずつ変えて同じことを繰り返し、点を結んだのが ③ の応答スペクトル。周期がとても短い(硬い)と、質量は地面と同じに動くので、地面の最大値(赤の点線)に近づく。</>,
           <>地震動が強く含む周期の近くで共振して大きくなり、周期が長いほど小さくなる(そのかわり変位は大きくなる)。凸凹は、この 1 つの地震動に特有のもの。設計では、多くの地震を包むなめらかな形(設計スペクトル)を使う。</>,
         ]}
@@ -712,11 +712,11 @@ export function TankFig() {
         </text>
         <path d={spPath} fill="none" stroke={NAVY} strokeWidth={1.6} />
         <rect x={SX(natural(TANK.m0, TANK.k).T)} y={SY(11)} width={SX(natural(TANK.m0 + 100, TANK.k).T) - SX(natural(TANK.m0, TANK.k).T)} height={sy0 - SY(11)} fill={WATER} fillOpacity={0.08} />
-        <circle cx={SX(r.T)} cy={SY(r.Sa)} r={5} fill={C.orange} />
+        <circle cx={SX(r.T)} cy={SY(r.Sa)} r={5} fill={C.teal} />
         <Val how={dT} x={sx0} y={252} fontSize={12.5} fontWeight={700} fill={C.ink}>
           <SymT id="s_Tn">T</SymT> = {tn(r.T, 3)} s
         </Val>
-        <Val how={dSa} x={sx0} y={272} fontSize={12.5} fontWeight={700} fill={C.orange}>
+        <Val how={dSa} x={sx0} y={272} fontSize={12.5} fontWeight={700} fill={C.teal}>
           <SymT id="s_Sa">Sa</SymT> = {tn(r.Sa, 2)} m/s²
         </Val>
         <Val how={dKh} x={sx0} y={292} fontSize={12.5} fontWeight={700} fill={C.ink}>
@@ -782,7 +782,7 @@ export function DuctilityFig() {
       ? {
           title: `必要な塑性率 μ = ${tn(d.mu, 2)}(エネルギー一定則)`,
           lines: [String.raw`\frac{1}{2}F_e\,\delta_e = \frac{1}{2}F_y\,\delta_y + F_y(\delta_{\max} - \delta_y)`, String.raw`\mu = \frac{1}{2}\left\{\left(\frac{F_e}{F_y}\right)^2 + 1\right\} = \frac{1}{2}\left\{\left(\frac{${tc(Fe)}}{${tc(Fy)}}\right)^2 + 1\right\} = ${tn(d.mu, 2)}`],
-          note: '弾性の三角形の面積(青)と、降伏した後の台形の面積(橙)が等しくなるまで変形する、と考える。周期の短い構造の目安。',
+          note: '弾性の三角形の面積(灰)と、降伏した後の台形の面積(赤)が等しくなるまで変形する、と考える。周期の短い構造の目安。',
         }
       : {
           title: `必要な塑性率 μ = ${tn(d.mu, 2)}(変位一定則)`,
@@ -800,7 +800,7 @@ export function DuctilityFig() {
         <span className="text-ink-dim">考え方</span>
         <Seg value={rule} options={[['energy', 'エネルギー一定則'], ['disp', '変位一定則']]} onChange={setRule} />
       </div>
-      <p className="mt-1 text-[13px] text-ink-dim">橙の横線(○)をつかんで上下に動かすと、構造の強さ(降伏耐力)が変わる。</p>
+      <p className="mt-1 text-[13px] text-ink-dim">赤の横線(○)をつかんで上下に動かすと、構造の強さ(降伏耐力)が変わる。</p>
       <svg ref={svg} viewBox="0 0 480 384" className="mt-1 w-full select-none" style={DRAG_SVG_Y} role="group" aria-label="力と変形の関係、降伏耐力と塑性率">
         <line x1={x0} y1={y0} x2={466} y2={y0} stroke={C.axis} />
         <line x1={x0} y1={y0} x2={x0} y2={Y(1.12 * Fe)} stroke={C.axis} />
@@ -823,8 +823,8 @@ export function DuctilityFig() {
         {/* 面積 */}
         {rule === 'energy' && (
           <g>
-            <path d={`M${X(0)},${Y(0)}L${X(d.de)},${Y(Fe)}L${X(d.de)},${Y(0)}Z`} fill={WATER} fillOpacity={0.12} />
-            <path d={`M${X(0)},${Y(0)}L${X(d.dy)},${Y(Fy)}L${xEnd},${Y(Fy)}L${xEnd},${Y(0)}Z`} fill={C.orange} fillOpacity={0.14} />
+            <path d={`M${X(0)},${Y(0)}L${X(d.de)},${Y(Fe)}L${X(d.de)},${Y(0)}Z`} fill={GRAY} fillOpacity={0.16} />
+            <path d={`M${X(0)},${Y(0)}L${X(d.dy)},${Y(Fy)}L${xEnd},${Y(Fy)}L${xEnd},${Y(0)}Z`} fill={C.yld} fillOpacity={0.14} />
           </g>
         )}
         <line x1={X(0)} y1={Y(0)} x2={X(d.de)} y2={Y(Fe)} stroke={GRAY} strokeWidth={1.8} strokeDasharray="6 4" />
@@ -836,26 +836,26 @@ export function DuctilityFig() {
         <Val how={dDe} x={X(d.de)} y={y0 + 44} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={GRAY}>
           <SymT id="s_dele">δe</SymT> = {tn(mm(d.de), 1)}
         </Val>
-        <line x1={x0} y1={Y(Fy)} x2={466} y2={Y(Fy)} stroke={C.orange} strokeWidth={1} strokeDasharray="4 4" strokeOpacity={0.5} />
-        <path d={`M${X(0)},${Y(0)}L${X(d.dy)},${Y(Fy)}L${xEnd},${Y(Fy)}`} fill="none" stroke={C.orange} strokeWidth={2.8} />
+        <line x1={x0} y1={Y(Fy)} x2={466} y2={Y(Fy)} stroke={C.yld} strokeWidth={1} strokeDasharray="4 4" strokeOpacity={0.5} />
+        <path d={`M${X(0)},${Y(0)}L${X(d.dy)},${Y(Fy)}L${xEnd},${Y(Fy)}`} fill="none" stroke={C.yld} strokeWidth={2.8} />
         {dmaxPx > 462 && (
-          <text x={462} y={Y(Fy) - 6} textAnchor="end" fontSize={11} fill={C.orange}>
+          <text x={462} y={Y(Fy) - 6} textAnchor="end" fontSize={11} fill={C.yld}>
             → 図の外へ
           </text>
         )}
-        {dmaxPx <= 462 && <circle cx={dmaxPx} cy={Y(Fy)} r={4.5} fill={C.orange} />}
-        <line x1={X(d.dy)} y1={Y(Fy)} x2={X(d.dy)} y2={y0} stroke={C.orange} strokeDasharray="2 3" />
-        <Val how={dDy} x={X(d.dy)} y={y0 + 28} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.orange}>
+        {dmaxPx <= 462 && <circle cx={dmaxPx} cy={Y(Fy)} r={4.5} fill={C.yld} />}
+        <line x1={X(d.dy)} y1={Y(Fy)} x2={X(d.dy)} y2={y0} stroke={C.yld} strokeDasharray="2 3" />
+        <Val how={dDy} x={X(d.dy)} y={y0 + 28} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.yld}>
           <SymT id="s_dy">δy</SymT> = {tn(mm(d.dy), 1)}
         </Val>
         <DragX svg={svg} axis="y" hit={{ x: X(d.dy) + 30, y: Y(Fy) - 22, w: 120, h: 44 }} onX={(py) => setTo((y0 - py) / ky / Fe)} onStep={(dd) => setTo(rf + dd * 0.05)} label="降伏耐力" valueText={`Fe の ${tn(rf * 100)}%`}>
-          <Grip x={X(d.dy) + 90} y={Y(Fy)} color={C.orange} r={9} dir="y" />
+          <Grip x={X(d.dy) + 90} y={Y(Fy)} color={C.yld} r={9} dir="y" />
         </DragX>
-        <Val how={dFy} x={X(d.dy) + 104} y={Y(Fy) - 8} fontSize={12} fontWeight={700} fill={C.orange} style={halo}>
+        <Val how={dFy} x={X(d.dy) + 104} y={Y(Fy) - 8} fontSize={12} fontWeight={700} fill={C.yld} style={halo}>
           <SymT id="s_Fy">Fy</SymT> = {cm(Fy)}
         </Val>
         {/* 値 */}
-        <Val how={dMu} x={x0} y={376} fontSize={13} fontWeight={700} fill={C.orange}>
+        <Val how={dMu} x={x0} y={376} fontSize={13} fontWeight={700} fill={C.yld}>
           必要な塑性率 <SymT id="s_mud">μ</SymT> = {tn(d.mu, 2)}
         </Val>
         <Val how={dDmax} x={x0 + 200} y={376} fontSize={13} fontWeight={700} fill={C.ink}>
@@ -865,7 +865,7 @@ export function DuctilityFig() {
       <HowToRead
         items={[
           <>灰色の点線は、降伏しないと仮定したときの力と変位の関係。この例では、重さの約 9 割の横の力に耐える強さが要る。</>,
-          <>橙の線は、降伏耐力を下げた構造。降伏した後は力が増えないまま、変位が進む。どこまで変位するかを、エネルギー一定則(青と橙の面積が等しい)か、変位一定則(最大変位が同じ)で見積もる。</>,
+          <>赤の線は、降伏耐力を下げた構造。降伏した後は力が増えないまま、変位が進む。どこまで変位するかを、エネルギー一定則(灰と赤の面積が等しい)か、変位一定則(最大変位が同じ)で見積もる。</>,
           <>強さを下げるほど、必要な塑性率が増える。多くの耐震設計は、大地震に対して強さをある程度下げ、そのかわり部材の粘りを確保する。粘りが足りない部材(せん断で壊れる柱など)があると、この前提が成り立たない。</>,
         ]}
       />

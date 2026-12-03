@@ -37,7 +37,7 @@ function Markers({ id }: { id: string }) {
       <path d="M0,0L10,5L0,10z" fill={c} />
     </marker>
   );
-  return <defs>{[m('n', NAVY), m('g', GRAY), m('v', VIOLET)]}</defs>;
+  return <defs>{[m('n', NAVY), m('g', GRAY), m('v', VIOLET), m('t', C.tens)]}</defs>;
 }
 
 // ======================================================================
@@ -111,8 +111,8 @@ export function AnchorFig() {
         {/* 反力 */}
         {r.uplift && (
           <>
-            <line x1={xL + 6} y1={yf + 12} x2={xL + 6} y2={yf + 12 + kf * r.T} stroke={GRAY} strokeWidth={3} markerEnd="url(#a36ag)" pointerEvents="none" />
-            <Val how={dT} x={xL} y={yf + 30} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.red} style={halo}>
+            <line x1={xL + 6} y1={yf + 12} x2={xL + 6} y2={yf + 12 + kf * r.T} stroke={C.tens} strokeWidth={3} markerEnd="url(#a36at)" pointerEvents="none" />
+            <Val how={dT} x={xL} y={yf + 30} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.tens} style={halo}>
               <I id="s_Tanc">T</I> = {t1(r.T)}
             </Val>
           </>
@@ -132,7 +132,7 @@ export function AnchorFig() {
         <Val how={dMr} x={340} y={110} fontSize={11.5} fontWeight={700} fill={C.ink}>
           <Is id="s_Mreq" m="M" s="r" />= {t1(r.Mr)} kN·m
         </Val>
-        <Val how={dT} x={340} y={134} fontSize={11.5} fontWeight={700} fill={r.uplift ? C.red : C.ink}>
+        <Val how={dT} x={340} y={134} fontSize={11.5} fontWeight={700} fill={r.uplift ? C.tens : C.ink}>
           1 本の引抜き <Is id="s_Tbolt" m="T" s="b" />= {t1(r.Tb)}
         </Val>
         <Val how={dQb} x={340} y={156} fontSize={11.5} fontWeight={700} fill={C.ink}>

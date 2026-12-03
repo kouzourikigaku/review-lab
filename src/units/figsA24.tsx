@@ -117,9 +117,9 @@ export function HoopFig() {
           {[-0.6, -0.3, 0, 0.3, 0.6].map((f) => (
             <line key={f} x1={f * (rm - tw / 2)} y1={-4} x2={f * (rm - tw / 2)} y2={-4 - kp * p} stroke={WATER} strokeWidth={2} markerEnd="url(#a24hw)" />
           ))}
-          <line x1={-rm} y1={6} x2={-rm} y2={10 + 30} stroke={NAVY} strokeWidth={3} markerEnd="url(#a24hn)" />
-          <line x1={rm} y1={6} x2={rm} y2={10 + 30} stroke={NAVY} strokeWidth={3} markerEnd="url(#a24hn)" />
-          <Val how={dN} x={-rm - 6} y={60} fontSize={11.5} fontWeight={700} fill={NAVY} style={halo}>
+          <line x1={-rm} y1={6} x2={-rm} y2={10 + 30} stroke={C.tens} strokeWidth={3} markerEnd="url(#a24ho)" />
+          <line x1={rm} y1={6} x2={rm} y2={10 + 30} stroke={C.tens} strokeWidth={3} markerEnd="url(#a24ho)" />
+          <Val how={dN} x={-rm - 6} y={60} fontSize={11.5} fontWeight={700} fill={C.tens} style={halo}>
             <I id="s_Nhoop">N</I> = {t1(h.N)} N/mm
           </Val>
           <text x={0} y={-rm - tw / 2 - 8} textAnchor="middle" fontSize={10.5} fill={C.dim}>
@@ -219,11 +219,11 @@ export function LooseFig() {
         </text>
         {tcy + ks * R0 < sy + 280 && (
           <>
-            <rect x={sx - ks * B1} y={sy} width={2 * ks * B1} height={ks * H} fill={ORANGE} fillOpacity={0.18} />
-            <line x1={sx - ks * B1} y1={sy} x2={sx - ks * B1} y2={tcy - ks * R0} stroke={ORANGE} strokeDasharray="4 3" />
-            <line x1={sx + ks * B1} y1={sy} x2={sx + ks * B1} y2={tcy - ks * R0} stroke={ORANGE} strokeDasharray="4 3" />
+            <rect x={sx - ks * B1} y={sy} width={2 * ks * B1} height={ks * H} fill={SOIL} fillOpacity={0.18} />
+            <line x1={sx - ks * B1} y1={sy} x2={sx - ks * B1} y2={tcy - ks * R0} stroke={SOIL} strokeDasharray="4 3" />
+            <line x1={sx + ks * B1} y1={sy} x2={sx + ks * B1} y2={tcy - ks * R0} stroke={SOIL} strokeDasharray="4 3" />
             <circle cx={sx} cy={tcy} r={ks * R0} fill="#fff" stroke={NAVY} strokeWidth={2.5} />
-            <Val how={dB} x={sx} y={tcy + ks * R0 + 16} textAnchor="middle" fontSize={11} fontWeight={700} fill={ORANGE} style={halo}>
+            <Val how={dB} x={sx} y={tcy + ks * R0 + 16} textAnchor="middle" fontSize={11} fontWeight={700} fill={SOIL} style={halo}>
               幅 2<Is id="s_B1" m="B" s="1" />= {t1(2 * B1)} m
             </Val>
           </>
@@ -255,8 +255,8 @@ export function LooseFig() {
         <text x={GX(420 / gamma) + 4} y={GY(420) + 12} fontSize={10.5} fill={GRAY}>
           土の重さ γH
         </text>
-        <line x1={gx0} y1={GY(r.limit)} x2={gx1} y2={GY(r.limit)} stroke={ORANGE} strokeDasharray="3 3" />
-        <Val how={dL} x={gx0 + 6} y={GY(r.limit) - 6} fontSize={10.5} fontWeight={700} fill={ORANGE} style={halo}>
+        <line x1={gx0} y1={GY(r.limit)} x2={gx1} y2={GY(r.limit)} stroke={C.teal} strokeDasharray="3 3" />
+        <Val how={dL} x={gx0 + 6} y={GY(r.limit) - 6} fontSize={10.5} fontWeight={700} fill={C.teal} style={halo}>
           上限 {t1(r.limit)}
         </Val>
         <path d={curve} fill="none" stroke={NAVY} strokeWidth={2.6} />
@@ -282,8 +282,8 @@ export function LooseFig() {
       </div>
       <HowToRead
         items={[
-          <>左の橙の帯が、トンネルの上で緩んで下がろうとする土の範囲。帯の両側の土との摩擦(せん断)で、重さの一部が両側へ逃げる(アーチ作用)。</>,
-          <>右の紺の線が緩み土圧、灰の破線が上の土の全部の重さ。土かぶりが深くなると、緩み土圧は上限(橙の点線)に近づき、土の重さとの差が広がる。</>,
+          <>左の茶の帯が、トンネルの上で緩んで下がろうとする土の範囲。帯の両側の土との摩擦(せん断)で、重さの一部が両側へ逃げる(アーチ作用)。</>,
+          <>右の紺の線が緩み土圧、灰の破線が上の土の全部の重さ。土かぶりが深くなると、緩み土圧は上限(青緑の点線)に近づき、土の重さとの差が広がる。</>,
           <>アーチ作用は、地山が硬く、トンネルの周りが緩みすぎないことが前提。浅いトンネル・背面に空洞がある・地下水が多い場合は、前提を確かめる。</>,
         ]}
       />
@@ -360,7 +360,7 @@ export function WallFig() {
           </>
         )}
         {/* 引張の面 */}
-        {Math.abs(r.M) > 0.05 && <line x1={r.M > 0 ? wx - 2 : wx + tw + 2} y1={Y(H) + 6} x2={r.M > 0 ? wx - 2 : wx + tw + 2} y2={yb - 2} stroke={C.red} strokeWidth={3} />}
+        {Math.abs(r.M) > 0.05 && <line x1={r.M > 0 ? wx - 2 : wx + tw + 2} y1={Y(H) + 6} x2={r.M > 0 ? wx - 2 : wx + tw + 2} y2={yb - 2} stroke={C.tens} strokeWidth={3} />}
         <Val how={dM(r, '今の状態', hw, soil)} x={300} y={yb + 40} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={ORANGE} style={halo}>
           付け根の曲げ <I id="s_M">M</I> = {t1(r.M)} kN·m/m({r.M >= 0 ? '外の面が引張' : '内の面が引張'})
         </Val>
@@ -390,7 +390,7 @@ export function WallFig() {
       </div>
       <HowToRead
         items={[
-          <>左から土圧(茶)が壁を内へ、右から内水圧(青)が壁を外へ押す。付け根の曲げは、二つの差。赤い線が、引張になる面。</>,
+          <>左から土圧(茶)が壁を内へ、右から内水圧(青)が壁を外へ押す。付け根の曲げは、二つの差。橙の線が、引張になる面。</>,
           <>空水時は土圧だけで、外の面が引張。満水時は水圧が勝つと、内の面が引張になる。背面の土がない(施工中・背面の空洞・洗掘)と、満水時の内の面の引張が最も大きい。</>,
           <>計算書で、空水時と満水時の両方、背面の土がない状態の要否を確かめる。鉄筋は、両方の面に、それぞれの最大の曲げに対して要る。</>,
         ]}

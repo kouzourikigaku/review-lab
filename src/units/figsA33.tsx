@@ -103,7 +103,7 @@ export function DriftFig() {
           const dr = given(`${k + 1} 階の層間変形角 1/${x}`, String.raw`\frac{\delta}{h} = \frac{1}{${x}}\ \ (r_s = ${x},\ \text{つかんで動かした値})`, f.okDrift ? '1/200 以内。' : '1/200 を超える(原則の制限を満たさない)。');
           return (
             <g key={k}>
-              <rect x={bx} y={ym - 9} width={kr * x} height={18} fill={f.okRs ? ORANGE : C.red} fillOpacity={0.55} />
+              <rect x={bx} y={ym - 9} width={kr * x} height={18} fill={f.okRs ? C.teal : C.red} fillOpacity={0.55} />
               <Val how={dr} x={bx - 8} y={ym - 2} textAnchor="end" fontSize={11.5} fontWeight={700} fill={f.okDrift ? C.ink : C.red} style={halo}>
                 {k + 1} 階 1/{x}
               </Val>
@@ -188,8 +188,8 @@ export function EccFig() {
         <text x={PX(r.xg)} y={PY(Ly / 2) - 10} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={NAVY} style={halo}>
           重心
         </text>
-        <path d={`M${PX(r.xr)},${PY(Ly / 2) - 7}L${PX(r.xr) + 7},${PY(Ly / 2)}L${PX(r.xr)},${PY(Ly / 2) + 7}L${PX(r.xr) - 7},${PY(Ly / 2)}Z`} fill={ORANGE} />
-        <text x={PX(r.xr)} y={PY(Ly / 2) + 20} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={ORANGE} style={halo}>
+        <path d={`M${PX(r.xr)},${PY(Ly / 2) - 7}L${PX(r.xr) + 7},${PY(Ly / 2)}L${PX(r.xr)},${PY(Ly / 2) + 7}L${PX(r.xr) - 7},${PY(Ly / 2)}Z`} fill={C.teal} />
+        <text x={PX(r.xr)} y={PY(Ly / 2) + 20} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={C.teal} style={halo}>
           剛心
         </text>
         {/* 偏心距離 */}
@@ -202,7 +202,7 @@ export function EccFig() {
         <Val how={dxw} x={xw > 20 ? PX(xw) + 10 : xw < 4 ? PX(xw) - 10 : PX(xw)} y={PY(0) - 30} textAnchor={xw > 20 ? "end" : xw < 4 ? "start" : "middle"} fontSize={11.5} fontWeight={700} fill={NAVY} style={halo}>
           耐震壁 <Is id="s_xwall" m="x" s="w" />= {tn(xw, 1)} m
         </Val>
-        <Val how={dxr} x={30} y={ye + 44} fontSize={11.5} fontWeight={700} fill={ORANGE}>
+        <Val how={dxr} x={30} y={ye + 44} fontSize={11.5} fontWeight={700} fill={C.teal}>
           剛心 <Is id="s_xrig" m="x" s="r" />= {tn(r.xr, 2)} m
         </Val>
         <Val how={dre} x={180} y={ye + 44} fontSize={11.5} fontWeight={700} fill={C.ink}>
@@ -214,7 +214,7 @@ export function EccFig() {
       </svg>
       <HowToRead
         items={[
-          <>平面の模式図。灰の線が架構、紺の太い線が耐震壁(とても硬い)。白い丸が重心、橙のひし形が剛心(硬さの中心)。</>,
+          <>平面の模式図。灰の線が架構、紺の太い線が耐震壁(とても硬い)。白い丸が重心、青緑のひし形が剛心(硬さの中心)。</>,
           <>地震の力は重心に働き、建物は剛心のまわりにねじれる。壁が片側に寄ると剛心がずれ、反対側の架構が大きく揺れる。偏心率 Re = e/re が 0.15 を超えると赤。</>,
           <>計算書の偏心率の表で、各階・両方向の値と、重心・剛心の位置の根拠(重量の分布・壁の剛性)を確かめる。図面の壁の位置・開口と、計算のモデルの壁が一致しているかも見る。</>,
         ]}
@@ -257,11 +257,11 @@ export function CapacityBFig() {
         <text x={x0 - 8} y={74} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.ink}>
           必要
         </text>
-        <rect x={x0} y={60} width={kq * r.Qun} height={20} fill={ORANGE} fillOpacity={0.7} />
-        <Val how={dQun} x={kq * r.Qun > 220 ? x0 + kq * r.Qun : x0 + kq * r.Qun + 6} y={kq * r.Qun > 220 ? 54 : 75} textAnchor={kq * r.Qun > 220 ? "end" : "start"} fontSize={11.5} fontWeight={700} fill={ORANGE} style={halo}>
+        <rect x={x0} y={60} width={kq * r.Qun} height={20} fill={GRAY} fillOpacity={0.7} />
+        <Val how={dQun} x={kq * r.Qun > 220 ? x0 + kq * r.Qun : x0 + kq * r.Qun + 6} y={kq * r.Qun > 220 ? 54 : 75} textAnchor={kq * r.Qun > 220 ? "end" : "start"} fontSize={11.5} fontWeight={700} fill={GRAY} style={halo}>
           <Is id="s_Qun" m="Q" s="un" />= {t0(r.Qun)} kN
         </Val>
-        <line x1={x0 + kq * r.Qun} y1={52} x2={x0 + kq * r.Qun} y2={150} stroke={ORANGE} strokeDasharray="3 3" pointerEvents="none" />
+        <line x1={x0 + kq * r.Qun} y1={52} x2={x0 + kq * r.Qun} y2={150} stroke={GRAY} strokeDasharray="3 3" pointerEvents="none" />
         <text x={x0 - 8} y={130} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.ink}>
           保有
         </text>
@@ -281,7 +281,7 @@ export function CapacityBFig() {
       </svg>
       <HowToRead
         items={[
-          <>橙の棒が必要保有水平耐力 Qun = Ds Fes Qud、紺の棒(足りなければ赤)が建物の保有水平耐力 Qu。</>,
+          <>灰の棒が必要保有水平耐力 Qun = Ds Fes Qud、紺の棒(足りなければ赤)が建物の保有水平耐力 Qu。</>,
           <>Ds は粘りが大きいほど小さい。同じ建物でも、壊れ方が粘り強い形(梁が先に曲がって降伏する形)なら、小さな耐力で済む。粘りのない壊れ方(柱のせん断破壊など)なら、大きな耐力が要る。</>,
           <>計算書の Qu/Qun の表が各階・両方向にあり、Ds の根拠(部材の種別の判定)と、想定した崩壊形が、柱梁の耐力の関係と合っているかを確かめる。</>,
         ]}

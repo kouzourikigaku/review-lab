@@ -265,7 +265,7 @@ export function CraneFig() {
         <rect x={X(-B / 2) + 4} y={150} width={k * B - 8} height={46} rx={4} fill="#cbd5e1" stroke={GRAY} />
         <rect x={X(-B / 2) + 4} y={156} width={18} height={34} fill="#94a3b8" />
         {/* ブームと吊り荷 */}
-        <line x1={px + 6} y1={152} x2={xh} y2={56} stroke={ORANGE} strokeWidth={5} strokeLinecap="round" />
+        <line x1={px + 6} y1={152} x2={xh} y2={56} stroke={C.amber} strokeWidth={5} strokeLinecap="round" />
         <line x1={xh} y1={56} x2={xh} y2={110} stroke={GRAY} />
         <rect x={xh - 8} y={110} width={16} height={16} fill={NAVY} />
         <line x1={xh} y1={126} x2={xh} y2={128 + kf * W} stroke={NAVY} strokeWidth={3} markerEnd="url(#a26cn)" />
@@ -289,7 +289,7 @@ export function CraneFig() {
         <Val how={dRf} x={X(B / 2) + 8} y={yg + 26} fontSize={11.5} fontWeight={700} fill={r.ok ? GRAY : C.red} style={halo}>
           <Is id="s_Rfr" m="R" s="f" />= {t0(r.Rf)} kN
         </Val>
-        <Val how={dq} x={X(B / 2) + 8} y={yg + 44} fontSize={11.5} fontWeight={700} fill={r.ok ? ORANGE : C.red} style={halo}>
+        <Val how={dq} x={X(B / 2) + 8} y={yg + 44} fontSize={11.5} fontWeight={700} fill={r.ok ? GRAY : C.red} style={halo}>
           敷板の下 <I id="s_qpad">q</I> = {t1(r.q)} kN/m²
         </Val>
         <Val how={dqa} x={X(B / 2) + 8} y={yg + 60} fontSize={11} fontWeight={700} fill={r.ok ? C.dim : C.red} style={halo}>
@@ -350,8 +350,8 @@ export function NearFig() {
         <rect x={xw} y={y0} width={470 - xw} height={220} fill="#e7e0d4" pointerEvents="none" />
         <rect x={10} y={Y(H)} width={xw - 10} height={y0 + 220 - Y(H)} fill="#e7e0d4" pointerEvents="none" />
         {/* 影響の範囲 */}
-        <path d={`M${xw},${Y(H)}L${X(r.zone)},${y0}L${xw},${y0}Z`} fill={r.inZone ? C.red : ORANGE} fillOpacity={0.14} stroke={r.inZone ? C.red : ORANGE} strokeDasharray="5 3" pointerEvents="none" />
-        <Val how={dz} x={xw + 10} y={Y(H) + 26} fontSize={10.5} fontWeight={700} fill={r.inZone ? C.red : ORANGE} style={halo}>
+        <path d={`M${xw},${Y(H)}L${X(r.zone)},${y0}L${xw},${y0}Z`} fill={r.inZone ? C.red : C.teal} fillOpacity={0.14} stroke={r.inZone ? C.red : C.teal} strokeDasharray="5 3" pointerEvents="none" />
+        <Val how={dz} x={xw + 10} y={Y(H) + 26} fontSize={10.5} fontWeight={700} fill={r.inZone ? C.red : C.teal} style={halo}>
           影響範囲 {tn(r.zone)} m(地表)
         </Val>
         <text x={xw + 8} y={Y(H) - 10} fontSize={10.5} fill={C.dim} style={halo}>

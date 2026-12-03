@@ -10,6 +10,7 @@ import type { FatClass, PlateKind } from './steel.ts';
 const NAVY = '#1f2a44';
 const STEEL = '#334155';
 const PLATE = '#cbd5e1';
+const WELD = '#475569'; // 溶接のビード(応力の色と混ざらないよう灰色)
 const halo = { paintOrder: 'stroke', stroke: '#fff', strokeWidth: 4, strokeLinejoin: 'round' } as const;
 /** 図の中の数(小数 d 桁まで、末尾の 0 は省く) */
 const tn = (v: number, d = 1) => String(Number(v.toFixed(d)));
@@ -78,7 +79,7 @@ export function StressStrainFig() {
         <text x={ax + akx * 6} y={y(sig(6)) + 24} fontSize={11.5} fill={C.dim}>
           ひずみ硬化
         </text>
-        <Val how={dSy} x={ax + 6} y={y(SY) + 16} fontSize={12.5} fontWeight={700} fill={C.blue} style={halo}>
+        <Val how={dSy} x={ax + 6} y={y(SY) + 16} fontSize={12.5} fontWeight={700} fill={C.yld} style={halo}>
           降伏点 <SymT id="s_sy">σy</SymT> = {SY}
         </Val>
         {[0, 10, 20].map((e) => (
@@ -97,14 +98,14 @@ export function StressStrainFig() {
         <line x1={bx} y1={yb} x2={bx} y2={30} stroke={C.axis} />
         <line x1={bx} y1={y(SY)} x2={bx + bkx * 2.1} y2={y(SY)} stroke={C.dim} strokeDasharray="3 3" />
         <path d={pts(0, 2.05, bx, bkx)} fill="none" stroke={STEEL} strokeWidth={2.5} />
-        <line x1={bx + bkx * EPS_Y * 100} y1={y(SY)} x2={bx + bkx * EPS_Y * 100} y2={yb} stroke={C.blue} strokeDasharray="2 2" />
+        <line x1={bx + bkx * EPS_Y * 100} y1={y(SY)} x2={bx + bkx * EPS_Y * 100} y2={yb} stroke={C.yld} strokeDasharray="2 2" />
         <text x={bx + bkx * 0.8} y={y(SY) - 8} textAnchor="middle" fontSize={11.5} fill={C.dim}>
           降伏棚(力を保ったまま伸びる)
         </text>
         <text x={bx + 14} y={y(120)} fontSize={11.5} fill={C.dim}>
           ← 弾性(傾き <SymT id="s_E">E</SymT>)
         </text>
-        <Val how={dEy} x={bx + bkx * EPS_Y * 100 + 4} y={yb - 8} fontSize={12} fontWeight={700} fill={C.blue}>
+        <Val how={dEy} x={bx + bkx * EPS_Y * 100 + 4} y={yb - 8} fontSize={12} fontWeight={700} fill={C.yld}>
           <SymT id="s_eyst">εy</SymT> ≈ {tn(EPS_Y, 4)}
         </Val>
         {[1, 2].map((e) => (
@@ -134,11 +135,15 @@ export function PlasticFig() {
   const yc = top + hh / 2;
   const ax = 150; // 応力の図の軸
   const kS = 46; // σy あたりの px
-  const prof = Array.from({ length: 81 }, (_, i) => {
-    const u = 1 - (2 * i) / 80;
-    const s = Math.max(-1, Math.min(1, mu * u));
-    return `L${(ax - kS * s).toFixed(1)},${(yc - (u * hh) / 2).toFixed(1)}`;
-  }).join('');
+  // 上半分(圧縮、左へ)と下半分(引張、右へ)を分けて塗る
+  const half = (from: number) =>
+    Array.from({ length: 41 }, (_, i) => {
+      const u = from * (1 - i / 40);
+      const s = Math.max(-1, Math.min(1, mu * u));
+      return `L${(ax - kS * s).toFixed(1)},${(yc - (u * hh) / 2).toFixed(1)}`;
+    }).join('');
+  const profTop = half(1);
+  const profBot = half(-1);
   const yl = r.core < 1; // 降伏した部分があるか
   const band = ((1 - r.core) * hh) / 2;
   // グラフ
@@ -186,7 +191,7 @@ export function PlasticFig() {
     <Fig
       n="4-2"
       title="塑性化: 縁が降伏しても、曲げはまだ増える"
-      caption="左: 長方形の断面と、高さ方向の応力の分布(左向きが圧縮、右向きが引張)。橙は降伏した部分。右: 曲率と曲げモーメントの関係(どちらも降伏し始めるときの値で割った比)。鋼は完全弾塑性(降伏した後は応力が σy のまま)とした。"
+      caption="左: 長方形の断面と、高さ方向の応力の分布(左向きが圧縮、右向きが引張)。赤は降伏した部分。応力は圧縮を青、引張を橙で塗った。右: 曲率と曲げモーメントの関係(どちらも降伏し始めるときの値で割った比)。鋼は完全弾塑性(降伏した後は応力が σy のまま)とした。"
     >
       <p className="text-[13px] text-ink-dim">グラフの点(○)をつかんで左右に動かすと、曲げる量(曲率)が変わる。点線の下線の数値は、押すと求め方が出る。</p>
       <svg ref={svg} viewBox="0 0 480 228" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="曲げによる断面の塑性化">
@@ -196,8 +201,8 @@ export function PlasticFig() {
         <rect x={sx} y={top} width={sw} height={hh} fill={PLATE} stroke={STEEL} strokeWidth={1.5} />
         {yl && (
           <>
-            <rect x={sx} y={top} width={sw} height={band} fill={C.orange} fillOpacity={0.45} />
-            <rect x={sx} y={top + hh - band} width={sw} height={band} fill={C.orange} fillOpacity={0.45} />
+            <rect x={sx} y={top} width={sw} height={band} fill={C.yld} fillOpacity={0.45} />
+            <rect x={sx} y={top + hh - band} width={sw} height={band} fill={C.yld} fillOpacity={0.45} />
           </>
         )}
         <line x1={sx - 6} y1={yc} x2={ax + 56} y2={yc} stroke={C.dim} strokeDasharray="3 3" />
@@ -205,13 +210,14 @@ export function PlasticFig() {
           応力
         </text>
         <line x1={ax} y1={top - 6} x2={ax} y2={top + hh + 6} stroke={C.axis} />
-        <line x1={ax - kS} y1={top - 6} x2={ax - kS} y2={top + hh + 6} stroke={C.blue} strokeDasharray="2 3" />
-        <line x1={ax + kS} y1={top - 6} x2={ax + kS} y2={top + hh + 6} stroke={C.blue} strokeDasharray="2 3" />
-        <path d={`M${ax},${top}${prof}L${ax},${top + hh}Z`} fill={C.violet} fillOpacity={0.14} stroke={C.violet} strokeWidth={1.8} />
-        <Val how={dSy} x={ax - kS} y={top + hh + 20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.blue}>
+        <line x1={ax - kS} y1={top - 6} x2={ax - kS} y2={top + hh + 6} stroke={C.yld} strokeDasharray="2 3" />
+        <line x1={ax + kS} y1={top - 6} x2={ax + kS} y2={top + hh + 6} stroke={C.yld} strokeDasharray="2 3" />
+        <path d={`M${ax},${top}${profTop}L${ax},${yc}Z`} fill={C.comp} fillOpacity={0.18} stroke={C.comp} strokeWidth={1.8} />
+        <path d={`M${ax},${top + hh}${profBot}L${ax},${yc}Z`} fill={C.tens} fillOpacity={0.18} stroke={C.tens} strokeWidth={1.8} />
+        <Val how={dSy} x={ax - kS} y={top + hh + 20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.yld}>
           −<SymT id="s_sy">σy</SymT>
         </Val>
-        <Val how={dSy} x={ax + kS} y={top + hh + 20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.blue}>
+        <Val how={dSy} x={ax + kS} y={top + hh + 20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.yld}>
           <SymT id="s_sy">σy</SymT>
         </Val>
         <Val how={dCore} x={8} y={top + hh + 38} fontSize={12} fontWeight={700} fill={C.violet}>
@@ -243,8 +249,8 @@ export function PlasticFig() {
         <Val how={dH} x={gx1} y={GY(hs.f) + 14} textAnchor="end" fontSize={11} fontWeight={700} fill={C.dim}>
           H 形なら <SymT id="s_Mp">Mp</SymT> ≈ {tn(hs.f, 2)} <SymT id="s_My">My</SymT>
         </Val>
-        <line x1={gx0} y1={GY(1.5)} x2={gx1} y2={GY(1.5)} stroke={C.orange} strokeDasharray="4 3" />
-        <Val how={dMp} x={gx1} y={gy0 - 14} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.orange}>
+        <line x1={gx0} y1={GY(1.5)} x2={gx1} y2={GY(1.5)} stroke={C.yld} strokeDasharray="4 3" />
+        <Val how={dMp} x={gx1} y={gy0 - 14} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.yld}>
           長方形の <SymT id="s_Mp">Mp</SymT> = 1.5 <SymT id="s_My">My</SymT>(上限)
         </Val>
         <path d={curve} fill="none" stroke={NAVY} strokeWidth={2.2} />
@@ -318,7 +324,7 @@ export function ColumnFig() {
     <Fig
       n="4-3"
       title="柱の座屈: 実際の柱は、理想の柱(オイラー)より弱い"
-      caption={`両端ピンの柱。弱軸の断面二次半径 r = ${rr} mm、SM400(σy = ${SY} N/mm²)。赤の点線はオイラー座屈応力(理想の柱)、紺の線は道路橋示方書(平成24年版まで)の基準耐荷力曲線の形(安全率なし)。縦軸は 350 N/mm² で切っている。`}
+      caption={`両端ピンの柱。弱軸の断面二次半径 r = ${rr} mm、SM400(σy = ${SY} N/mm²)。緑の点線はオイラー座屈応力(理想の柱)、紺の線は道路橋示方書(平成24年版まで)の基準耐荷力曲線の形(安全率なし)。縦軸は 350 N/mm² で切っている。`}
     >
       <p className="text-[13px] text-ink-dim">紺の線の点(○)をつかんで左右に動かすと、柱の長さ L が変わる。点線の下線の数値は、押すと求め方が出る。</p>
       <svg ref={svg} viewBox="0 0 480 230" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="柱の細長比と座屈応力">
@@ -348,14 +354,14 @@ export function ColumnFig() {
             </text>
           </g>
         ))}
-        <line x1={gx0} y1={GY(SY)} x2={gx1} y2={GY(SY)} stroke={C.blue} strokeDasharray="2 3" />
-        <Val how={dSy} x={gx1} y={GY(SY) - 5} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.blue}>
+        <line x1={gx0} y1={GY(SY)} x2={gx1} y2={GY(SY)} stroke={C.yld} strokeDasharray="2 3" />
+        <Val how={dSy} x={gx1} y={GY(SY) - 5} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.yld}>
           <SymT id="s_sy">σy</SymT> = {SY}
         </Val>
         <g clipPath="url(#col-clip)">
-          <path d={euler} fill="none" stroke={C.red} strokeWidth={2} strokeDasharray="5 4" />
+          <path d={euler} fill="none" stroke={C.green} strokeWidth={2} strokeDasharray="5 4" />
         </g>
-        <text x={GX(118)} y={GY((Math.PI ** 2 * E) / 118 ** 2) - 8} fontSize={11.5} fontWeight={700} fill={C.red} style={halo}>
+        <text x={GX(118)} y={GY((Math.PI ** 2 * E) / 118 ** 2) - 8} fontSize={11.5} fontWeight={700} fill={C.green} style={halo}>
           オイラー(理想の柱)
         </text>
         <path d={design} fill="none" stroke={NAVY} strokeWidth={2.6} />
@@ -365,7 +371,7 @@ export function ColumnFig() {
         {showE && (
           <>
             <line x1={GX(c.lam)} y1={GY(c.se)} x2={GX(c.lam)} y2={GY(c.scr)} stroke={C.violet} strokeDasharray="3 3" />
-            <circle cx={GX(c.lam)} cy={GY(c.se)} r={4} fill={C.red} />
+            <circle cx={GX(c.lam)} cy={GY(c.se)} r={4} fill={C.green} />
           </>
         )}
         <DragX svg={svg} hit={{ x: GX(c.lam) - 22, y: GY(c.scr) - 22, w: 44, h: 44 }} onX={(px) => setTo((((px - gx0) / (gx1 - gx0)) * LAM) * rr)} onStep={(dd) => setTo(L + dd * 100)} label="柱の長さ L" valueText={`${tn(L / 1000)} m`}>
@@ -464,13 +470,13 @@ export function PlateFig() {
               箱の断面
             </text>
             <rect x={36} y={60} width={110} height={90} fill="none" stroke={STEEL} strokeWidth={2} />
-            <line x1={36} y1={60} x2={146} y2={60} stroke={C.orange} strokeWidth={6} />
+            <line x1={36} y1={60} x2={146} y2={60} stroke={C.comp} strokeWidth={6} />
             <line x1={36} y1={42} x2={146} y2={42} stroke={C.violet} />
             <text x={91} y={38} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.violet}>
               <SymT id="s_bpl">b</SymT>(両側を支える)
             </text>
             <text x={91} y={176} textAnchor="middle" fontSize={11.5} fill={C.dim}>
-              橙の板が圧縮を受ける
+              青の板が圧縮を受ける
             </text>
           </g>
         ) : (
@@ -479,7 +485,7 @@ export function PlateFig() {
               H 形の断面
             </text>
             <line x1={36} y1={60} x2={146} y2={60} stroke={STEEL} strokeWidth={6} />
-            <line x1={91} y1={60} x2={146} y2={60} stroke={C.orange} strokeWidth={6} />
+            <line x1={91} y1={60} x2={146} y2={60} stroke={C.comp} strokeWidth={6} />
             <line x1={91} y1={60} x2={91} y2={150} stroke={STEEL} strokeWidth={3} />
             <line x1={36} y1={150} x2={146} y2={150} stroke={STEEL} strokeWidth={6} />
             <line x1={91} y1={42} x2={146} y2={42} stroke={C.violet} />
@@ -514,12 +520,12 @@ export function PlateFig() {
           </g>
         ))}
         {(['free', 'both'] as PlateKind[]).map((k) => (
-          <path key={k} d={curveOf(k)} fill="none" stroke={k === kind ? (k === 'both' ? NAVY : C.orange) : C.gray} strokeWidth={k === kind ? 2.6 : 1.4} />
+          <path key={k} d={curveOf(k)} fill="none" stroke={k === kind ? NAVY : C.gray} strokeWidth={k === kind ? 2.6 : 1.4} />
         ))}
         <text x={GX(48)} y={GY(plate(48, 'both').ratio) - 8} textAnchor="middle" fontSize={11} fontWeight={700} fill={kind === 'both' ? NAVY : C.gray} style={halo}>
           両縁支持
         </text>
-        <text x={GX(24)} y={GY(plate(24, 'free').ratio) + 16} textAnchor="middle" fontSize={11} fontWeight={700} fill={kind === 'free' ? C.orange : C.gray} style={halo}>
+        <text x={GX(24)} y={GY(plate(24, 'free').ratio) + 16} textAnchor="middle" fontSize={11} fontWeight={700} fill={kind === 'free' ? NAVY : C.gray} style={halo}>
           自由突出
         </text>
         <line x1={GX(lim)} y1={gy0} x2={GX(lim)} y2={gy1} stroke={C.red} strokeDasharray="4 3" />
@@ -602,14 +608,14 @@ export function BoltFig() {
         {/* 締めつける力 */}
         {boltsL.map((x) => (
           <g key={x}>
-            <Arrow x1={x - 14} y1={yc - 42} x2={x - 14} y2={yc - 24} color={C.blue} w={1.6} />
-            <Arrow x1={x - 14} y1={yc + 42} x2={x - 14} y2={yc + 24} color={C.blue} w={1.6} />
+            <Arrow x1={x - 14} y1={yc - 42} x2={x - 14} y2={yc - 24} color={C.comp} w={1.6} />
+            <Arrow x1={x - 14} y1={yc + 42} x2={x - 14} y2={yc + 24} color={C.comp} w={1.6} />
           </g>
         ))}
-        <Val how={dN} x={150} y={yc - 48} fontSize={12} fontWeight={700} fill={C.blue} style={halo}>
+        <Val how={dN} x={150} y={yc - 48} fontSize={12} fontWeight={700} fill={C.comp} style={halo}>
           締めつける力 <SymT id="s_Nb">N</SymT> = {BOLT.N} kN/本
         </Val>
-        <Val how={dMu} x={236} y={yc + 50} fontSize={12} fontWeight={700} fill={C.blue} style={halo}>
+        <Val how={dMu} x={236} y={yc + 50} fontSize={12} fontWeight={700} fill={C.ink} style={halo}>
           すべり係数 <SymT id="s_mu">μ</SymT> = {BOLT.mu}
         </Val>
         {/* 引く力 */}
@@ -687,9 +693,9 @@ export function WeldFig() {
           上の板
         </text>
         {/* 溶接 */}
-        <line x1={x0} y1={yT} x2={xe} y2={yT} stroke={C.orange} strokeWidth={5} />
-        <line x1={x0} y1={yB} x2={xe} y2={yB} stroke={C.orange} strokeWidth={5} />
-        <text x={(x0 + xe) / 2} y={yT - 8} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.orange} style={halo}>
+        <line x1={x0} y1={yT} x2={xe} y2={yT} stroke={WELD} strokeWidth={5} />
+        <line x1={x0} y1={yB} x2={xe} y2={yB} stroke={WELD} strokeWidth={5} />
+        <text x={(x0 + xe) / 2} y={yT - 8} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={WELD} style={halo}>
           すみ肉溶接(2本)
         </text>
         {/* 寸法 */}
@@ -714,9 +720,9 @@ export function WeldFig() {
           </text>
           <rect x={0} y={56} width={100} height={14} fill={PLATE} stroke={STEEL} />
           <rect x={0} y={42} width={44} height={14} fill="#e2e8f0" stroke={STEEL} />
-          <path d="M44,56L44,32L68,56Z" fill={C.orange} fillOpacity={0.7} stroke={C.orange} />
+          <path d="M44,56L44,32L68,56Z" fill={WELD} fillOpacity={0.7} stroke={WELD} />
           <line x1={44} y1={56} x2={56} y2={44} stroke={C.violet} strokeWidth={2} />
-          <Val how={dS} x={74} y={42} fontSize={11.5} fontWeight={700} fill={C.orange}>
+          <Val how={dS} x={74} y={42} fontSize={11.5} fontWeight={700} fill={WELD}>
             <SymT id="s_leg">s</SymT> = {s}
           </Val>
           <Val how={dA} x={104} y={66} fontSize={11.5} fontWeight={700} fill={C.violet}>
@@ -758,7 +764,7 @@ export function FatigueFig() {
   const sOfY = (py: number) => 10 ** (Math.log10(20) + ((gy1 - py) / (gy1 - gy0)) * (Math.log10(400) - Math.log10(20)));
   const setTo = (v: number) => setDs(Math.min(300, Math.max(20, Math.round(v / 5) * 5)));
   const classes = Object.keys(FAT) as FatClass[];
-  const color: Record<FatClass, string> = { B: C.blue, D: C.green, E: C.orange, G: C.red };
+  const color: Record<FatClass, string> = { B: NAVY, D: C.violet, E: C.green, G: C.axis };
   const lineOf = (c: FatClass) => {
     // N = 1e4 〜 1e8 の直線(縦の範囲の外は切る)
     const s1 = FAT[c] * (2e6 / 1e4) ** (1 / 3);

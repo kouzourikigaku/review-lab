@@ -11,7 +11,6 @@ import type { Joint, Method } from './bldglaw.ts';
 const NAVY = '#1f2a44';
 const GRAY = '#64748b';
 const VIOLET = '#6d28d9';
-const ORANGE = '#ea580c';
 const halo = { paintOrder: 'stroke', stroke: '#fff', strokeWidth: 4, strokeLinejoin: 'round' } as const;
 const tn = (v: number, d = 2) => String(Number(v.toFixed(d)));
 const t0 = (v: number) => Math.round(v).toLocaleString();
@@ -71,7 +70,7 @@ export function ProcedureFig() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setSel(i)}
-                className={`w-full rounded-lg border px-2 py-1 text-left leading-snug ${on ? 'border-[#1f2a44] bg-[#1f2a44] text-white' : v === 'on' ? 'border-studio-600 bg-[#eef1f6]' : v === 'cond' ? 'border-dashed border-[#ea580c] bg-studio-900' : 'border-dashed border-studio-600 bg-studio-900 opacity-50'}`}
+                className={`w-full rounded-lg border px-2 py-1 text-left leading-snug ${on ? 'border-[#1f2a44] bg-[#1f2a44] text-white' : v === 'on' ? 'border-studio-600 bg-[#eef1f6]' : v === 'cond' ? 'border-dashed border-[#ca8a04] bg-studio-900' : 'border-dashed border-studio-600 bg-studio-900 opacity-50'}`}
               >
                 <span className="text-[13.5px] font-bold">{s.name}</span>
                 <span className={`ml-2 text-[11.5px] ${on ? 'text-[#dbe3f0]' : 'text-ink-dim'}`}>
@@ -90,7 +89,7 @@ export function ProcedureFig() {
       </div>
       <HowToRead
         items={[
-          <>濃い箱が通る段、橙の点線が条件で通る段、薄い箱が通らない段。</>,
+          <>濃い箱が通る段、黄の点線が条件で通る段、薄い箱が通らない段。</>,
           <>計算の方法が高度になるほど、確認とは別の審査(適判・大臣認定)が加わる。計算書の表紙の計算の方法と、受けた手続き(適判の有無、認定の番号)が合っているかを確かめる。</>,
           <>完了検査の検査済証は、後の増築・改修のときに、既存の部分の扱いを決める手がかりになる(図3.1-2)。</>,
         ]}
@@ -139,7 +138,7 @@ export function ExpansionFig() {
   const wAd = Math.max(4, kb * Math.sqrt(Aadd));
   const gap = joint === 'exp' ? 10 : 0;
   const xb = 240 - (wEx + gap + wAd) / 2;
-  const col = r.cls === 'small' ? '#16a34a' : r.cls === 'mid' ? ORANGE : C.red;
+  const col = r.cls === 'small' ? '#16a34a' : r.cls === 'mid' ? C.amber : C.red;
   const dA = given(`増築の面積 A = ${t0(Aadd)} m²`, String.raw`A = ${Aadd}\ \mathrm{m^2}\ \ (\text{つかんで動かした値})`, '増築する部分の床面積の合計。');
   const dA0 = given(`既存の延べ面積 A0 = ${t0(A0)} m²`, String.raw`A_0 = ${A0}\ \mathrm{m^2}\ \ (\text{与えた値})`, '既存不適格の建物の、基準時の延べ面積(例の値)。');
   const dSmall: Derivation = { title: `小さい増築の上限 = ${t0(r.small)} m²`, lines: [String.raw`\min\!\left(50,\ \frac{A_0}{20}\right) = \min\!\left(50,\ \frac{${A0}}{20}\right) = ${t0(r.small)}\ \mathrm{m^2}`], note: '増築の面積が 50 m² 以下で、かつ既存の延べ面積の 1/20 以下(建築基準法施行令 137 条の 2 の区分の要点)。' };
@@ -172,7 +171,7 @@ export function ExpansionFig() {
         </text>
         {/* 区分の帯 */}
         <rect x={ax0} y={ya - 34} width={AX(r.small) - ax0} height={10} fill="#16a34a" fillOpacity={0.5} />
-        <rect x={AX(r.small)} y={ya - 34} width={AX(r.half) - AX(r.small)} height={10} fill={ORANGE} fillOpacity={0.5} />
+        <rect x={AX(r.small)} y={ya - 34} width={AX(r.half) - AX(r.small)} height={10} fill={C.amber} fillOpacity={0.5} />
         <rect x={AX(r.half)} y={ya - 34} width={ax1 - AX(r.half)} height={10} fill={C.red} fillOpacity={0.5} />
         <Val how={dSmall} x={AX(r.small)} y={ya - 40} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="#16a34a" style={halo}>
           {t0(r.small)}
@@ -205,7 +204,7 @@ export function ExpansionFig() {
       </div>
       <HowToRead
         items={[
-          <>上は建物の平面の模式図(面積に比例)。下の軸は増築の面積で、小さい面積が見えるように平方根の目盛りにしている。帯の色が区分(緑: 50 m² 以下かつ 1/20 以下、橙: 1/2 以下、赤: 1/2 超)。</>,
+          <>上は建物の平面の模式図(面積に比例)。下の軸は増築の面積で、小さい面積が見えるように平方根の目盛りにしている。帯の色が区分(緑: 50 m² 以下かつ 1/20 以下、黄: 1/2 以下、赤: 1/2 超)。</>,
           <>同じ面積でも、構造上一体にするか、エキスパンションジョイントで分けるかで、既存の部分に求められることが変わる。</>,
           <>計算書・申請書の「既存の部分の扱い」が、増築の面積・つなぎ方・既存不適格の根拠(検査済証・調書)と合っているかを確かめる。</>,
         ]}

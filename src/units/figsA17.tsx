@@ -395,8 +395,8 @@ export function ChannelFig() {
         </text>
         <path d={curve} fill="none" stroke={NAVY} strokeWidth={2.2} />
         <line x1={gx0} y1={Y(h)} x2={gk(r.Q)} y2={Y(h)} stroke={WATER} strokeDasharray="3 3" />
-        <circle cx={gk(r.Q)} cy={Y(h)} r={5} fill={C.orange} />
-        <Val how={dQq} x={gk(r.Q) + (r.Q > qmax * 0.6 ? -8 : 8)} y={Y(h) + (h > 2.2 ? 16 : -8)} textAnchor={r.Q > qmax * 0.6 ? 'end' : 'start'} fontSize={12.5} fontWeight={700} fill={C.orange} style={halo}>
+        <circle cx={gk(r.Q)} cy={Y(h)} r={5} fill={C.blue} />
+        <Val how={dQq} x={gk(r.Q) + (r.Q > qmax * 0.6 ? -8 : 8)} y={Y(h) + (h > 2.2 ? 16 : -8)} textAnchor={r.Q > qmax * 0.6 ? 'end' : 'start'} fontSize={12.5} fontWeight={700} fill={C.blue} style={halo}>
           <SymT id="s_Qflow">Q</SymT> = {tn(r.Q, 2)}
         </Val>
         {/* 値 */}
@@ -623,8 +623,8 @@ export function SeepageFig() {
           kPa
         </text>
         <line x1={gx0} y1={yTop} x2={gx0 + gkx * s.gsub} y2={yBot} stroke={GRAY} strokeDasharray="4 3" />
-        <path d={`M${gx0},${yTop}L${gx0 + gkx * sAt(SEEP.l)},${yBot}`} stroke={C.orange} strokeWidth={2.5} fill="none" />
-        <Val how={dSb} x={gx0 + gkx * sAt(SEEP.l) + 6} y={yBot - 4} fontSize={12} fontWeight={700} fill={boil ? C.red : C.orange} style={halo}>
+        <path d={`M${gx0},${yTop}L${gx0 + gkx * sAt(SEEP.l)},${yBot}`} stroke={C.brown} strokeWidth={2.5} fill="none" />
+        <Val how={dSb} x={gx0 + gkx * sAt(SEEP.l) + 6} y={yBot - 4} fontSize={12} fontWeight={700} fill={boil ? C.red : C.brown} style={halo}>
           {tn(Math.max(0, s.sBottom), 2)}
         </Val>
         <text x={gx0 + gkx * s.gsub} y={yBot + 14} textAnchor="middle" fontSize={10} fill={GRAY}>
@@ -650,7 +650,7 @@ export function SeepageFig() {
       <HowToRead
         items={[
           <>中央は砂を入れた容器。左の管の水面を上げると、その水頭差で、水が砂の中を下から上へ流れ、上のあふれ口から出ていく。</>,
-          <>右のグラフは、砂の中の深さごとの有効応力。灰色の点線は水が流れていないとき、橙の線は流れているとき。上向きの流れは砂を押し上げるので、有効応力が減る。</>,
+          <>右のグラフは、砂の中の深さごとの有効応力。灰色の点線は水が流れていないとき、茶の線は流れているとき。上向きの流れは砂を押し上げるので、有効応力が減る。</>,
           <>動水勾配が限界動水勾配(約 0.94)に達すると、有効応力が 0 になり、砂が吹き上がる(ボイリング)。掘削の底や、堰・堤防の下流側の地盤で起きる。</>,
         ]}
       />

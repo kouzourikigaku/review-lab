@@ -489,7 +489,7 @@ export function ResidualFig() {
           梁の断面
         </text>
         <rect x={sx0} y={sy0} width={ks * RCB.b} height={ks * hsec} fill="#e5e7eb" stroke={GRAY} strokeWidth={1.5} />
-        <rect x={sx0} y={sy0} width={ks * RCB.b} height={ks * r.a} fill={NAVY} fillOpacity={0.25} />
+        <rect x={sx0} y={sy0} width={ks * RCB.b} height={ks * r.a} fill={C.comp} fillOpacity={0.25} />
         {[0, 1, 2].map((i) => (
           <g key={i}>
             <circle cx={sx0 + ks * (80 + 120 * i)} cy={sy0 + ks * RCB.d} r={ks * 12.7 * 1.8} fill={RUST} fillOpacity={eta > 0 ? 0.35 : 0} />

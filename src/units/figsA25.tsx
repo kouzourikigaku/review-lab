@@ -101,8 +101,8 @@ export function LoadPathFig() {
         <Val how={dBase} x={px + 86} y={yfo + 16} fontSize={11.5} fontWeight={700} fill={NAVY} style={halo}>
           基礎の底 {t0(r.base)} kN
         </Val>
-        <path d={`M${px - 80},${yfb}L${px - 80},${yfb + kq * r.q}L${px + 80},${yfb + kq * r.q}L${px + 80},${yfb}Z`} fill={ORANGE} fillOpacity={0.25} stroke={ORANGE} />
-        <Val how={dq} x={px} y={yfb + kq * r.q + 14} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={ORANGE} style={halo}>
+        <path d={`M${px - 80},${yfb}L${px - 80},${yfb + kq * r.q}L${px + 80},${yfb + kq * r.q}L${px + 80},${yfb}Z`} fill={GRAY} fillOpacity={0.25} stroke={GRAY} />
+        <Val how={dq} x={px} y={yfb + kq * r.q + 14} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={GRAY} style={halo}>
           地盤 <I id="s_qbase">q</I> = {tn(r.q, 1)} kN/m²
         </Val>
         <text x={24} y={ytop + 30} fontSize={10.5} fill={C.dim}>
@@ -128,7 +128,7 @@ export function LoadPathFig() {
       <HowToRead
         items={[
           <>上から下へ、それぞれの段で受ける鉛直の力。支承は桁 1 本の反力、橋脚の頭は両側の径間の全部の桁の反力、基礎の底は橋脚とフーチングの重さを足した力。</>,
-          <>橙が、フーチングの底の地盤の反力(偏りなし)。</>,
+          <>灰が、フーチングの底の地盤の反力(偏りなし)。</>,
           <>計算書は上部工・下部工・基礎で分かれていることが多い。段の境目で数値が一致するか(荷重の抜け・二重の計上がないか)を、この順にたどって確かめる。</>,
         ]}
       />
@@ -203,7 +203,7 @@ export function BearingFig() {
                     <circle cx={x + 4} cy={yg + 6.5} r={1.8} fill={NAVY} />
                   </>
                 )}
-                {b[i] === 'rub' && <rect x={x - 10} y={yg} width={20} height={8} fill={ORANGE} fillOpacity={0.6} stroke={ORANGE} />}
+                {b[i] === 'rub' && <rect x={x - 10} y={yg} width={20} height={8} fill={'#475569'} fillOpacity={0.6} stroke={'#475569'} />}
                 <text x={x} y={yg + 24} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={NAVY} style={halo}>
                   {BEAR_NAME[b[i]]}
                 </text>

@@ -7,7 +7,12 @@ export function jump(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/** 色(画面全体と同じ意味で使う) */
+/**
+ * 色(画面全体と同じ意味で使う)。
+ * 応力の色は座屈ラボ・FEM ラボと同じ: 圧縮 = comp(青)、引張 = tens(橙)、降伏・限界 = yld(赤)。
+ * 断面力の図(M・V)は引張側に描くので橙。blue は水(圧縮には使わない)。
+ * 橙・赤・圧縮の青は、応力と関係のない区別(種類の色分けなど)には使わない。
+ */
 export const C = {
   ink: '#1b2740',
   dim: '#55637b',
@@ -20,6 +25,18 @@ export const C = {
   green: '#16a34a',
   gray: '#94a3b8',
   navy: '#1e3a8a',
+  /** 圧縮 */
+  comp: '#0284c7',
+  /** 引張 */
+  tens: '#ea580c',
+  /** 降伏・限界 */
+  yld: '#e11d48',
+  /** 応力と関係のない量・区別(橙・赤・青の代わり) */
+  teal: '#0f766e',
+  /** 注意(合格と不合格の間) */
+  amber: '#ca8a04',
+  /** 土の粒が押し合う力(有効応力)。水の青と見分ける */
+  brown: '#8a6d3b',
 };
 
 /** 幅の狭い画面(スマホ)か */

@@ -39,7 +39,7 @@ function Markers({ id }: { id: string }) {
       <path d="M0,0L10,5L0,10z" fill={c} />
     </marker>
   );
-  return <defs>{[m('n', NAVY), m('w', WATER), m('g', GRAY), m('v', VIOLET), m('o', ORANGE)]}</defs>;
+  return <defs>{[m('n', NAVY), m('w', WATER), m('g', GRAY), m('v', VIOLET), m('o', C.teal)]}</defs>;
 }
 
 // ======================================================================
@@ -137,13 +137,13 @@ export function StabilityFig() {
         </Val>
         {quake && (
           <>
-            <line x1={xg} y1={Y(YG)} x2={xg + kf * r.Hi} y2={Y(YG)} stroke={ORANGE} strokeWidth={3} markerEnd="url(#a23o)" />
-            <Val how={dHi} x={xg + kf * r.Hi + 4} y={Y(YG) + 4} fontSize={11.5} fontWeight={700} fill={ORANGE} style={halo}>
+            <line x1={xg} y1={Y(YG)} x2={xg + kf * r.Hi} y2={Y(YG)} stroke={C.teal} strokeWidth={3} markerEnd="url(#a23o)" />
+            <Val how={dHi} x={xg + kf * r.Hi + 4} y={Y(YG) + 4} fontSize={11.5} fontWeight={700} fill={C.teal} style={halo}>
               <Is id="s_kh" m="k" s="h" />
               <I id="s_W">W</I> = {t1(r.Hi)}
             </Val>
-            <line x1={xh - kf * r.Pd - 2} y1={Y(r.yPd)} x2={xh} y2={Y(r.yPd)} stroke={ORANGE} strokeWidth={3} markerEnd="url(#a23o)" />
-            <Val how={dPd} x={xh - 6} y={Y(r.yPd) + 16} textAnchor="end" fontSize={11.5} fontWeight={700} fill={ORANGE} style={halo}>
+            <line x1={xh - kf * r.Pd - 2} y1={Y(r.yPd)} x2={xh} y2={Y(r.yPd)} stroke={C.teal} strokeWidth={3} markerEnd="url(#a23o)" />
+            <Val how={dPd} x={xh - 6} y={Y(r.yPd) + 16} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.teal} style={halo}>
               <Is id="s_Pd" m="P" s="d" />= {t1(r.Pd)}
             </Val>
           </>
@@ -156,14 +156,14 @@ export function StabilityFig() {
           合力 <I id="s_ecc">e</I> = {tn(r.e)} m {r.inThird ? '(中央の 1/3)' : '(外)'}
         </Val>
         {/* 地盤の反力 */}
-        <path d={`M${xh},${qb}L${xh},${qb + kq * r.qHeel}L${xt},${qb + kq * r.qToe}L${xt},${qb}Z`} fill={ORANGE} fillOpacity={0.2} stroke={ORANGE} />
-        <text x={xh + (k * B) / 2} y={qb - 4} textAnchor="middle" fontSize={10} fill={ORANGE}>
+        <path d={`M${xh},${qb}L${xh},${qb + kq * r.qHeel}L${xt},${qb + kq * r.qToe}L${xt},${qb}Z`} fill={GRAY} fillOpacity={0.2} stroke={GRAY} />
+        <text x={xh + (k * B) / 2} y={qb - 4} textAnchor="middle" fontSize={10} fill={GRAY}>
           地盤の反力
         </text>
-        <Val how={dq(false)} x={xh - 4} y={qb + Math.max(kq * r.qHeel, 8)} textAnchor="end" fontSize={11.5} fontWeight={700} fill={ORANGE} style={halo}>
+        <Val how={dq(false)} x={xh - 4} y={qb + Math.max(kq * r.qHeel, 8)} textAnchor="end" fontSize={11.5} fontWeight={700} fill={GRAY} style={halo}>
           {t1(r.qHeel)} kN/m²
         </Val>
-        <Val how={dq(true)} x={xt + 4} y={qb + Math.max(kq * r.qToe, 8)} fontSize={11.5} fontWeight={700} fill={ORANGE} style={halo}>
+        <Val how={dq(true)} x={xt + 4} y={qb + Math.max(kq * r.qToe, 8)} fontSize={11.5} fontWeight={700} fill={GRAY} style={halo}>
           {t1(r.qToe)} kN/m²
         </Val>
         <text x={xh - 2} y={yb + 20} textAnchor="end" fontSize={10} fill={C.dim}>
@@ -194,9 +194,9 @@ export function StabilityFig() {
       </div>
       <HowToRead
         items={[
-          <>青は水の力(上流の静水圧 P と、底面を押し上げる揚圧力 U)、紺は自重 W、橙は地震時の慣性力と動水圧。紫の破線が、それらの合力。</>,
+          <>青は水の力(上流の静水圧 P と、底面を押し上げる揚圧力 U)、紺は自重 W、青緑は地震時の慣性力と動水圧。紫の破線が、それらの合力。</>,
           <>滑動: 底面の摩擦の抵抗 μ(W − U)が、横の力の何倍あるか。揚圧力は、自重を打ち消して摩擦を減らす。</>,
-          <>転倒: 合力が底面を通る点(紫の ●)が、中央の 3 分の 1(太い紫の線)の中にあれば、底面の全体が地盤を押す。下の橙が地盤の反力の分布。</>,
+          <>転倒: 合力が底面を通る点(紫の ●)が、中央の 3 分の 1(太い紫の線)の中にあれば、底面の全体が地盤を押す。下の灰が地盤の反力の分布。</>,
         ]}
       />
     </Fig>

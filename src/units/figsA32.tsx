@@ -10,7 +10,6 @@ import type { Kind, Soil } from './route.ts';
 const NAVY = '#1f2a44';
 const GRAY = '#64748b';
 const VIOLET = '#6d28d9';
-const ORANGE = '#ea580c';
 const GREEN = '#16a34a';
 const halo = { paintOrder: 'stroke', stroke: '#fff', strokeWidth: 4, strokeLinejoin: 'round' } as const;
 const tn = (v: number, d = 2) => String(Number(v.toFixed(d)));
@@ -221,12 +220,12 @@ export function AiFig() {
           <Is id="s_Rt" m="R" s="t" /><Is id="s_C0q" m="C" s="0" />
         </Val>
         {q.fl.map((f) => (
-          <rect key={f.i} x={cx0} y={yg - fh * f.i + fh * 0.15} width={kc * f.Ci} height={fh * 0.7} fill={ORANGE} fillOpacity={0.7} />
+          <rect key={f.i} x={cx0} y={yg - fh * f.i + fh * 0.15} width={kc * f.Ci} height={fh * 0.7} fill={C.teal} fillOpacity={0.7} />
         ))}
-        <Val how={dCi(top)} x={cx0 + kc * top.Ci + (kc * top.Ci > 150 ? -6 : 6)} y={yg - fh * (q.n - 0.5) + 4} textAnchor={kc * top.Ci > 150 ? 'end' : 'start'} fontSize={11.5} fontWeight={700} fill={ORANGE} style={halo}>
+        <Val how={dCi(top)} x={cx0 + kc * top.Ci + (kc * top.Ci > 150 ? -6 : 6)} y={yg - fh * (q.n - 0.5) + 4} textAnchor={kc * top.Ci > 150 ? 'end' : 'start'} fontSize={11.5} fontWeight={700} fill={C.teal} style={halo}>
           {q.n} 階 <Is id="s_Ci" m="C" s="i" />= {tn(top.Ci, 3)}
         </Val>
-        <Val how={dCi(base)} x={cx0 + kc * base.Ci + 6} y={yg - fh * 0.5 + 4} fontSize={11.5} fontWeight={700} fill={ORANGE} style={halo}>
+        <Val how={dCi(base)} x={cx0 + kc * base.Ci + 6} y={yg - fh * 0.5 + 4} fontSize={11.5} fontWeight={700} fill={C.teal} style={halo}>
           1 階 {tn(base.Ci, 3)}、<Is id="s_Qi" m="Q" s="1" />= {t0(base.Q)} kN
         </Val>
         {/* 周期など */}
@@ -242,7 +241,7 @@ export function AiFig() {
       </svg>
       <HowToRead
         items={[
-          <>左が建物の立面(階高 4 m)、右の橙の棒が各階の地震層せん断力係数 Ci(長さは Ci に比例)。紺の点線は Ai = 1 のときの値 Rt C0。</>,
+          <>左が建物の立面(階高 4 m)、右の青緑の棒が各階の地震層せん断力係数 Ci(長さは Ci に比例)。紺の点線は Ai = 1 のときの値 Rt C0。</>,
           <>Ci は上の階ほど大きい(Ai 分布)。建物を高くすると周期 T が延びて、上の階の割り増しは増えるが、Rt で全体は小さくなる。軟らかい地盤ほど Tc が長く、Rt が下がりにくい。</>,
           <>計算書の地震力の表で、Z・Rt・Ai・C0・各階の重量 Wi が、建物の条件(地域・地盤の種別・高さ・構造)と合っているかを確かめる。</>,
         ]}

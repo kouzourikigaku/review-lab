@@ -88,8 +88,8 @@ export function PerfFig() {
       <svg viewBox="0 0 480 170" className="mt-2 w-full select-none" role="img" aria-label="横の力と変位の関係と、性能の範囲">
         {PERF.map((q, i) => (
           <g key={q.n}>
-            <rect x={zoneX[i]} y={22} width={zoneX[i + 1] - zoneX[i]} height={110} fill={q.n === p.n ? ORANGE : '#e2e8f0'} fillOpacity={q.n === p.n ? 0.22 : 0.6} />
-            <text x={(zoneX[i] + zoneX[i + 1]) / 2} y={16} textAnchor="middle" fontSize={11} fontWeight={700} fill={q.n === p.n ? ORANGE : C.dim}>
+            <rect x={zoneX[i]} y={22} width={zoneX[i + 1] - zoneX[i]} height={110} fill={q.n === p.n ? C.teal : '#e2e8f0'} fillOpacity={q.n === p.n ? 0.22 : 0.6} />
+            <text x={(zoneX[i] + zoneX[i + 1]) / 2} y={16} textAnchor="middle" fontSize={11} fontWeight={700} fill={q.n === p.n ? C.teal : C.dim}>
               性能 {q.n} の範囲
             </text>
           </g>
@@ -101,7 +101,7 @@ export function PerfFig() {
         <text x={426} y={42} textAnchor="end" fontSize={10.5} fill={C.red}>
           終局(これ以上は壊れる)
         </text>
-        <text x={150} y={78} textAnchor="middle" fontSize={10.5} fill={C.dim}>
+        <text x={150} y={78} textAnchor="middle" fontSize={10.5} fill={C.yld}>
           降伏
         </text>
         <text x={450} y={150} textAnchor="end" fontSize={10.5} fill={C.dim}>
@@ -291,7 +291,7 @@ export function CapacityFig() {
     : {
         title: `応答の塑性率 μR = ${tn(r.muR, 3)}(変位 ${t0(r.dmax)} mm)`,
         lines: [String.raw`\mu_R = \frac{1}{2}\left\{\left(\frac{k_{hc} W}{P_a}\right)^2 + 1\right\} = \frac{1}{2}\left\{\left(\frac{${t0(r.Fe)}}{${Pa}}\right)^2 + 1\right\}`, String.raw`= ${tn(r.muR, 3)},\qquad \mu_R \delta_y = ${t0(r.dmax)}\ \mathrm{mm}`],
-        note: 'エネルギー一定則: 弾性のままなら蓄えるエネルギー(橙の三角形)と、降伏した後に吸収するエネルギー(橙の長方形)が等しいとして、最大の変位を求める(A1-6 の図6-6)。',
+        note: 'エネルギー一定則: 弾性のままなら蓄えるエネルギー(灰の三角形)と、降伏した後に吸収するエネルギー(赤の長方形)が等しいとして、最大の変位を求める(A1-6 の図6-6)。',
       };
   const dKhe: Derivation = {
     title: `等価水平震度 khe = ${tn(r.khe, 3)}`,
@@ -307,7 +307,7 @@ export function CapacityFig() {
   const rect = `M${X(r.de)},${Y(Pa)}L${X(dmaxC)},${Y(Pa)}L${X(dmaxC)},${yb}L${X(r.de)},${yb}Z`;
   return (
     <Fig n="2.2-3" title="塑性化を許す照査: 強さが足りない分を、粘り(変形)で補う" caption={`図2.2-2 の橋脚の、横の力と変位の関係(完全弾塑性の模式)。Pa = ${Pa} kN、δy = ${dy} mm、δu = ${du} mm、α = ${alpha}、cR = ${cR} は例の値。道路橋示方書 V(平成 24 年版)の地震時保有水平耐力法の形(平成 29 年版からは部分係数の形)。`}>
-      <p className="text-[13px] text-ink-dim">青い ○(弾性のままなら受ける力)をつかんで上下に動かすと、設計水平震度が変わる。</p>
+      <p className="text-[13px] text-ink-dim">灰の ○(弾性のままなら受ける力)をつかんで上下に動かすと、設計水平震度が変わる。</p>
       <svg ref={svg} viewBox="0 20 480 330" className="mt-1 w-full select-none" style={DRAG_SVG_Y} role="group" aria-label="保有水平耐力と塑性率">
         <line x1={x0} y1={yb} x2={460} y2={yb} stroke={C.axis} />
         <line x1={x0} y1={yb} x2={x0} y2={30} stroke={C.axis} />
@@ -330,8 +330,8 @@ export function CapacityFig() {
         {/* エネルギー */}
         {!r.elastic && (
           <>
-            <path d={tri} fill={ORANGE} fillOpacity={0.25} />
-            <path d={rect} fill={ORANGE} fillOpacity={0.25} />
+            <path d={tri} fill={GRAY} fillOpacity={0.22} />
+            <path d={rect} fill={C.yld} fillOpacity={0.25} />
           </>
         )}
         {/* 許容の変位 */}
@@ -340,7 +340,7 @@ export function CapacityFig() {
           許容 <Is id="s_mua" m="μ" s="a" />
         </Val>
         {/* 弾性 */}
-        <line x1={x0} y1={yb} x2={X(r.de)} y2={Y(r.Fe)} stroke={C.blue} strokeWidth={1.6} strokeDasharray="6 3" />
+        <line x1={x0} y1={yb} x2={X(r.de)} y2={Y(r.Fe)} stroke={GRAY} strokeWidth={1.6} strokeDasharray="6 3" />
         {/* 骨格 */}
         <path d={`M${x0},${yb}L${X(dy)},${Y(Pa)}L${X(du)},${Y(Pa)}`} fill="none" stroke={NAVY} strokeWidth={2.6} />
         <circle cx={X(du)} cy={Y(Pa)} r={3.5} fill={C.red} />
@@ -353,21 +353,21 @@ export function CapacityFig() {
         {/* 応答 */}
         {!r.elastic && (
           <>
-            <line x1={X(dmaxC)} y1={Y(Pa)} x2={X(dmaxC)} y2={yb} stroke={r.okMu ? ORANGE : C.red} strokeWidth={2} />
-            <circle cx={X(dmaxC)} cy={Y(Pa)} r={5} fill={r.okMu ? ORANGE : C.red} />
+            <line x1={X(dmaxC)} y1={Y(Pa)} x2={X(dmaxC)} y2={yb} stroke={r.okMu ? C.teal : C.red} strokeWidth={2} />
+            <circle cx={X(dmaxC)} cy={Y(Pa)} r={5} fill={r.okMu ? C.teal : C.red} />
           </>
         )}
-        <Val how={dMu} x={Math.min(Math.max(X(dmaxC), 200), 420)} y={Y(Pa) + 20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={r.okMu ? ORANGE : C.red} style={halo}>
+        <Val how={dMu} x={Math.min(Math.max(X(dmaxC), 200), 420)} y={Y(Pa) + 20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={r.okMu ? C.teal : C.red} style={halo}>
           {r.elastic ? '弾性' : '応答'} <Is id="s_muR" m="μ" s="R" />= {tn(r.muR)}
         </Val>
         <DragX svg={svg} axis="y" hit={{ x: X(r.de) - 22, y: Y(r.Fe) - 22, w: 44, h: 44 }} onX={(py) => setTo((yb - py) / kf / Weq)} onStep={(dd) => setTo(khc + dd * 0.05)} label="設計水平震度" valueText={tn(khc)}>
-          <Grip x={X(r.de)} y={Y(r.Fe)} color={C.blue} r={9} dir="y" />
+          <Grip x={X(r.de)} y={Y(r.Fe)} color={GRAY} r={9} dir="y" />
         </DragX>
-        <Val how={dFe} x={X(r.de) + 14} y={Y(r.Fe) + 4} fontSize={11.5} fontWeight={700} fill={C.blue} style={halo}>
+        <Val how={dFe} x={X(r.de) + 14} y={Y(r.Fe) + 4} fontSize={11.5} fontWeight={700} fill={GRAY} style={halo}>
           <Is id="s_khc" m="k" s="hc" />
           <I id="s_Weq">W</I> = {t0(r.Fe)}
         </Val>
-        <Val how={dKhc} x={72} y={44} fontSize={12.5} fontWeight={700} fill={C.blue} style={halo}>
+        <Val how={dKhc} x={72} y={44} fontSize={12.5} fontWeight={700} fill={GRAY} style={halo}>
           <Is id="s_khc" m="k" s="hc" />= {tn(khc)}
         </Val>
         <Val how={dW} x={72} y={62} fontSize={11.5} fontWeight={700} fill={NAVY} style={halo}>
@@ -395,8 +395,8 @@ export function CapacityFig() {
       </div>
       <HowToRead
         items={[
-          <>紺の線が橋脚の強さと粘り(降伏の後は力が増えないとした)。青の破線は、弾性のままならたどる線で、○ が受ける力。</>,
-          <>弾性の力が強さを超えた分は、粘って変形することで吸収する(橙の三角形と長方形の面積が等しい)。変形が許容の値(緑の線)を超えると足りない。</>,
+          <>紺の線が橋脚の強さと粘り(降伏の後は力が増えないとした)。灰の破線は、弾性のままならたどる線で、○ が受ける力。</>,
+          <>弾性の力が強さを超えた分は、粘って変形することで吸収する(灰の三角形と赤の長方形の面積が等しい)。変形が許容の値(緑の線)を超えると足りない。</>,
           <>耐力が足りても、地震の後に残る傾き(残留変位)が大きいと、橋として使い続けられない。両方を確かめる。</>,
         ]}
       />

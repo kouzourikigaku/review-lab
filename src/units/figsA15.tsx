@@ -36,6 +36,8 @@ import type { SoilKind } from './geo.ts';
 const NAVY = '#1f2a44';
 const GRAY = '#64748b';
 const WATER = '#0b6fc2';
+const EFF = C.brown;
+const TEAL = C.teal;
 const halo = { paintOrder: 'stroke', stroke: '#fff', strokeWidth: 4, strokeLinejoin: 'round' } as const;
 /** 図の中の数(小数 d 桁まで、末尾の 0 は省く) */
 const tn = (v: number, d = 1) => String(Number(v.toFixed(d)));
@@ -132,8 +134,8 @@ export function EffStressFig() {
         <text x={x0 + 22} y={24} fontSize={12} fill={NAVY}>
           全応力 <SymT id="s_sigvT">σv</SymT>
         </text>
-        <line x1={x0 + 104} y1={20} x2={x0 + 122} y2={20} stroke={C.orange} strokeWidth={2.5} />
-        <text x={x0 + 126} y={24} fontSize={12} fill={C.orange}>
+        <line x1={x0 + 104} y1={20} x2={x0 + 122} y2={20} stroke={EFF} strokeWidth={2.5} />
+        <text x={x0 + 126} y={24} fontSize={12} fill={EFF}>
           有効応力 <SymT id="s_sigvE">σ'v</SymT>
         </text>
         <rect x={x0 + 220} y={14} width={16} height={11} fill={WATER} fillOpacity={0.18} stroke={WATER} strokeWidth={1} />
@@ -176,9 +178,9 @@ export function EffStressFig() {
         </text>
         <path d={uArea} fill={WATER} fillOpacity={0.16} />
         <path d={line(fsv)} fill="none" stroke={NAVY} strokeWidth={2.5} />
-        <path d={line(fs)} fill="none" stroke={C.orange} strokeWidth={2.5} />
+        <path d={line(fs)} fill="none" stroke={EFF} strokeWidth={2.5} />
         <circle cx={X(e.sv)} cy={Y(ZP)} r={4} fill={NAVY} />
-        <circle cx={X(e.s)} cy={Y(ZP)} r={4} fill={C.orange} />
+        <circle cx={X(e.s)} cy={Y(ZP)} r={4} fill={EFF} />
         {/* 地下水面(つかむ) */}
         <line x1={20} y1={Y(zw)} x2={X(152)} y2={Y(zw)} stroke={WATER} strokeWidth={1.2} strokeDasharray="5 4" />
         <DragX svg={svg} axis="y" hit={{ x: 26, y: Y(zw) - 22, w: 112, h: 44 }} onX={(py) => setTo((py - top) / k)} onStep={(dd) => setTo(zw - dd * 0.5)} label="地下水位" valueText={`GL−${tn(zw)} m`}>
@@ -209,7 +211,7 @@ export function EffStressFig() {
         <Val how={dU} x={250} y={Y(ZB) + 34} fontSize={13} fontWeight={700} fill={WATER}>
           <SymT id="s_uw">u</SymT> = {tn(e.u)}
         </Val>
-        <Val how={dS} x={346} y={Y(ZB) + 34} fontSize={13} fontWeight={700} fill={C.orange}>
+        <Val how={dS} x={346} y={Y(ZB) + 34} fontSize={13} fontWeight={700} fill={EFF}>
           <SymT id="s_sigvE">σ'v</SymT> = {tn(e.s)}
         </Val>
       </svg>
@@ -222,9 +224,9 @@ export function EffStressFig() {
         items={[
           <>左の柱は地盤を縦に切った断面。灰色がかった所が地下水位より下(粒の間が水で満たされた土)。</>,
           <>
-            右のグラフは、深さごとの応力。紺の線が上に載る土と水の重さ(全応力 <SymB id="s_sigvT">σv</SymB>)、橙の線が粒どうしが押し合う分(有効応力 <SymB id="s_sigvE">σ'v</SymB>)。二つの線の間の青い部分が、水が受け持つ分(間隙水圧 <SymB id="s_uw">u</SymB>)。
+            右のグラフは、深さごとの応力。紺の線が上に載る土と水の重さ(全応力 <SymB id="s_sigvT">σv</SymB>)、茶の線が粒どうしが押し合う分(有効応力 <SymB id="s_sigvE">σ'v</SymB>)。二つの線の間の青い部分が、水が受け持つ分(間隙水圧 <SymB id="s_uw">u</SymB>)。
           </>,
-          <>地下水位を上げると、紺の線はほとんど動かない(γt が γsat に変わる分だけ増える)のに、橙の線は大きく左へ動く。土が弱くなるのは、この橙の線が減るから。</>,
+          <>地下水位を上げると、紺の線はほとんど動かない(γt が γsat に変わる分だけ増える)のに、茶の線は大きく左へ動く。土が弱くなるのは、この茶の線が減るから。</>,
         ]}
       />
     </Fig>
@@ -625,8 +627,8 @@ export function ConsolFig() {
         <line x1={LX(CONSOL.p0)} y1={EY(CONSOL.e0)} x2={LX(CONSOL.p0)} y2={gy1} stroke={C.dim} strokeDasharray="2 3" />
         <path d={curve} fill="none" stroke={NAVY} strokeWidth={2.2} />
         {/* Δe */}
-        <line x1={LX(CONSOL.p0)} y1={EY(CONSOL.e0)} x2={LX(r.p1)} y2={EY(CONSOL.e0)} stroke={C.orange} strokeDasharray="3 2" />
-        <line x1={LX(r.p1)} y1={EY(CONSOL.e0)} x2={LX(r.p1)} y2={EY(e1)} stroke={C.orange} strokeWidth={2.5} />
+        <line x1={LX(CONSOL.p0)} y1={EY(CONSOL.e0)} x2={LX(r.p1)} y2={EY(CONSOL.e0)} stroke={TEAL} strokeDasharray="3 2" />
+        <line x1={LX(r.p1)} y1={EY(CONSOL.e0)} x2={LX(r.p1)} y2={EY(e1)} stroke={TEAL} strokeWidth={2.5} />
         <circle cx={LX(CONSOL.p0)} cy={EY(CONSOL.e0)} r={4} fill={C.dim} />
         <Val how={dP0} x={LX(CONSOL.p0)} y={gy1 + 14} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.dim}>
           <SymT id="s_p0">p'0</SymT>
@@ -644,7 +646,7 @@ export function ConsolFig() {
           </Val>
         )}
         <DragX svg={svg} hit={{ x: LX(r.p1) - 22, y: EY(e1) - 22, w: 44, h: 44 }} onX={(px) => setTo(pmin * 10 ** ((px - gx0) / (gx1 - gx0)))} onStep={(dd) => setTo(r.p1 + dd * 5)} label="増える応力 Δp" valueText={`${dp} kPa`}>
-          <Grip x={LX(r.p1)} y={EY(e1)} color={C.orange} r={9} />
+          <Grip x={LX(r.p1)} y={EY(e1)} color={TEAL} r={9} />
         </DragX>
         <text x={gx0 + 6} y={gy0 + 12} fontSize={11} fill={C.dim}>
           {oc ? '← ゆるい傾き Cs' : ''}
@@ -653,7 +655,7 @@ export function ConsolFig() {
         <Val how={dS} x={14} y={290} fontSize={14.5} fontWeight={700} fill={C.violet}>
           沈下 <SymT id="s_Sset">S</SymT> = {tn(r.S * 1000, 0)} mm
         </Val>
-        <Val how={dDe} x={14} y={314} fontSize={12.5} fontWeight={700} fill={C.orange}>
+        <Val how={dDe} x={14} y={314} fontSize={12.5} fontWeight={700} fill={TEAL}>
           <SymT id="s_de">Δe</SymT> = {tn(r.de, 3)}
         </Val>
         <Val how={dP1} x={120} y={314} fontSize={12.5} fontWeight={700} fill={NAVY}>
@@ -673,7 +675,7 @@ export function ConsolFig() {
         items={[
           <>① 地盤を縦に切った断面。紺の矢印は、上から増える応力(長さは応力に比例)。紫の線が、地表の沈下(地盤と同じ縮尺)。点線が沈下前の地表。</>,
           <>② 圧密試験の結果の形。土の隙間の量(間隙比 e)が、有効応力が増えるとどれだけ減るか。紫の点線の p'c が、過去に受けた最大の応力の目安で、ここで傾きが急に変わる。</>,
-          <>橙の縦の線が、間隙比の減り Δe。沈下量は、層の厚さ × Δe ÷ (1 + e0)。</>,
+          <>青緑の縦の線が、間隙比の減り Δe。沈下量は、層の厚さ × Δe ÷ (1 + e0)。</>,
         ]}
       />
     </Fig>
@@ -736,7 +738,7 @@ export function SlopeFig() {
     note: wet ? '水が流れると、安全率は乾いたときの γ\'/γsat ≈ 0.48 倍(約半分)になる。重さ・深さによらない。' : '粘着力のない乾いた斜面では、安全率は傾きと φ だけで決まる(深さによらない)。β = φ で 1。',
     over,
   };
-  const fsCol = r.Fs < 1 ? C.red : r.Fs < 1.2 ? C.orange : C.green;
+  const fsCol = r.Fs < 1 ? C.red : r.Fs < 1.2 ? C.amber : C.green;
   return (
     <Fig
       n="5-6"
@@ -778,13 +780,13 @@ export function SlopeFig() {
         <path d={`M${a1.x},${a1.y}L${a2.x},${a2.y}L${b2.x},${b2.y}L${b1.x},${b1.y}Z`} fill="#fff" fillOpacity={0.55} stroke={C.ink} strokeWidth={1.4} />
         {/* 力 */}
         <Arrow x1={cen.x} y1={cen.y} x2={cen.x} y2={cen.y + W * kF} color={NAVY} w={3} />
-        <Arrow x1={cen.x} y1={cen.y} x2={cen.x + dn.x * T * kF} y2={cen.y + dn.y * T * kF} color={C.orange} w={2.5} />
+        <Arrow x1={cen.x} y1={cen.y} x2={cen.x + dn.x * T * kF} y2={cen.y + dn.y * T * kF} color={TEAL} w={2.5} />
         <Arrow x1={base.x} y1={base.y} x2={base.x - dn.x * R * kF} y2={base.y - dn.y * R * kF} color={GRAY} w={2.5} />
         {wet && <Arrow x1={base.x + nn.x * U * kF} y1={base.y + nn.y * U * kF} x2={base.x} y2={base.y} color={WATER} w={2.5} />}
         <Val how={dW} x={cen.x + 6} y={cen.y + W * kF + 2} fontSize={12.5} fontWeight={700} fill={NAVY} style={halo}>
           <SymT id="s_Wsoil">W</SymT> = {tn(W)}
         </Val>
-        <Val how={dT} x={cen.x + dn.x * T * kF - 6} y={cen.y + dn.y * T * kF + 16} textAnchor="end" fontSize={12.5} fontWeight={700} fill={C.orange} style={halo}>
+        <Val how={dT} x={cen.x + dn.x * T * kF - 6} y={cen.y + dn.y * T * kF + 16} textAnchor="end" fontSize={12.5} fontWeight={700} fill={TEAL} style={halo}>
           <SymT id="s_Tsl">T</SymT> = {tn(T)}
         </Val>
         <Val how={dR} x={base.x - dn.x * R * kF + 4} y={base.y - dn.y * R * kF - 8} fontSize={12.5} fontWeight={700} fill={GRAY} style={halo}>
@@ -813,7 +815,7 @@ export function SlopeFig() {
       <HowToRead
         items={[
           <>斜面を縦に切った断面。白い四角は、すべり面より上の土を幅 1 m で切り出したもの。</>,
-          <>紺の矢印が土の重さ W、橙がそのうちすべり面に沿って下へ向かう成分 T(すべらせる力)。灰色が、すべり面の摩擦で出せる抵抗 R(上向き)。</>,
+          <>紺の矢印が土の重さ W、青緑がそのうちすべり面に沿って下へ向かう成分 T(すべらせる力)。灰色が、すべり面の摩擦で出せる抵抗 R(上向き)。</>,
           <>雨で水が満ちると、すべり面を下から押す水圧(青、U)の分だけ、粒どうしが押し合う力が減り、R が小さくなる。重さは同じなのに安全率が約半分になる。</>,
         ]}
       />

@@ -118,12 +118,12 @@ export function SectionStressFig() {
           中立軸
         </text>
         <line x1={cx} y1={top} x2={cx} y2={top + h} stroke={C.ink} strokeWidth={1.5} />
-        <path d={`M${cx},${top + h / 2}L${cx - s},${top}L${cx},${top}Z`} fill={C.blue} fillOpacity={0.25} stroke={C.blue} strokeWidth={1.5} />
-        <path d={`M${cx},${top + h / 2}L${cx + s},${top + h}L${cx},${top + h}Z`} fill={C.orange} fillOpacity={0.25} stroke={C.orange} strokeWidth={1.5} />
-        <Val how={D13} x={cx + 6} y={top - 10} textAnchor="end" fontSize={15} fill={C.blue} fontWeight={700}>
+        <path d={`M${cx},${top + h / 2}L${cx - s},${top}L${cx},${top}Z`} fill={C.comp} fillOpacity={0.25} stroke={C.comp} strokeWidth={1.5} />
+        <path d={`M${cx},${top + h / 2}L${cx + s},${top + h}L${cx},${top + h}Z`} fill={C.tens} fillOpacity={0.25} stroke={C.tens} strokeWidth={1.5} />
+        <Val how={D13} x={cx + 6} y={top - 10} textAnchor="end" fontSize={15} fill={C.comp} fontWeight={700}>
           圧縮 8.4 N/mm²
         </Val>
-        <Val how={D13} x={cx - 6} y={top + h + 22} fontSize={15} fill={C.orange} fontWeight={700}>
+        <Val how={D13} x={cx - 6} y={top + h + 22} fontSize={15} fill={C.tens} fontWeight={700}>
           引張 8.4 N/mm²
         </Val>
       </svg>
@@ -198,7 +198,7 @@ export function PairFig() {
         </p>
         {(
           [
-            ['柱1 が耐力に届く荷重', s.Hy, C.orange, dHy],
+            ['柱1 が耐力に届く荷重', s.Hy, C.yld, dHy],
             ['粘りがあれば耐えられる荷重', s.Hu, C.green, dHu],
           ] as const
         ).map(([t, v, c, how]) => (

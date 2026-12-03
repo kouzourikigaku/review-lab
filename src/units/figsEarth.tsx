@@ -12,6 +12,8 @@ import { GS, k0, kOfMove, ka, kp } from './loads.ts';
 
 const NAVY = '#1f2a44';
 const SOIL = '#efe6d6';
+/** 主働の側(受働の側は紫)。橙は引張に使うので、ここでは使わない */
+const ACTIVE = C.teal;
 const halo = { paintOrder: 'stroke', stroke: '#fff', strokeWidth: 4, strokeLinejoin: 'round' } as const;
 const tn = (v: number, d = 2) => String(Number(v.toFixed(d)));
 
@@ -128,10 +130,10 @@ export function EarthMoveFig({ n }: { n: string }) {
       <svg ref={svg} viewBox="0 0 480 540" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="壁の動きと、土の応力・モールの円・土圧係数">
         {/* 土と壁 */}
         <rect x={20} y={top} width={wx - 20} height={base - top} fill={SOIL} />
-        {Math.abs(u) > 0.001 && <path d={wedge} fill={u > 0 ? C.orange : C.violet} fillOpacity={0.08 + 0.22 * r.m} />}
-        {r.m > 0.5 && <line x1={wx} y1={base} x2={wx - run} y2={top} stroke={u > 0 ? C.orange : C.violet} strokeWidth={2} strokeDasharray="6 4" />}
+        {Math.abs(u) > 0.001 && <path d={wedge} fill={u > 0 ? ACTIVE : C.violet} fillOpacity={0.08 + 0.22 * r.m} />}
+        {r.m > 0.5 && <line x1={wx} y1={base} x2={wx - run} y2={top} stroke={u > 0 ? ACTIVE : C.violet} strokeWidth={2} strokeDasharray="6 4" />}
         {r.m > 0.5 && (
-          <text x={u > 0 ? wx - run - 6 : wx - run / 2} y={top + 18} textAnchor={u > 0 ? 'end' : 'middle'} fontSize={12.5} fontWeight={700} fill={u > 0 ? C.orange : C.violet} style={halo}>
+          <text x={u > 0 ? wx - run - 6 : wx - run / 2} y={top + 18} textAnchor={u > 0 ? 'end' : 'middle'} fontSize={12.5} fontWeight={700} fill={u > 0 ? ACTIVE : C.violet} style={halo}>
             {u > 0 ? 'すべり面 60°(45° + ' : 'すべり面 30°(45° − '}
             <SymT id="s_phi">φ</SymT>/2)
           </text>
@@ -143,19 +145,19 @@ export function EarthMoveFig({ n }: { n: string }) {
         <text x={wx0 - 6} y={base + 24} textAnchor="end" fontSize={12} fill={C.violet}>
           ← 押し込む
         </text>
-        <text x={wx0 + 6} y={base + 24} fontSize={12} fill={C.orange}>
+        <text x={wx0 + 6} y={base + 24} fontSize={12} fill={ACTIVE}>
           離れる →
         </text>
         {/* 土の要素と、縦・横の応力 */}
         <rect x={ex - 10} y={ey - 10} width={20} height={20} fill="#fff" stroke={C.ink} strokeWidth={1.5} />
         <Arrow x1={ex} y1={ey - 12 - ks * sv} x2={ex} y2={ey - 12} color={NAVY} w={2.5} />
         <Arrow x1={ex} y1={ey + 12 + ks * sv} x2={ex} y2={ey + 12} color={NAVY} w={2.5} />
-        {sh * ks > 4 && <Arrow x1={ex - 12 - ks * sh} y1={ey} x2={ex - 12} y2={ey} color={C.orange} w={2.5} />}
-        {sh * ks > 4 && <Arrow x1={ex + 12 + ks * sh} y1={ey} x2={ex + 12} y2={ey} color={C.orange} w={2.5} />}
+        {sh * ks > 4 && <Arrow x1={ex - 12 - ks * sh} y1={ey} x2={ex - 12} y2={ey} color={C.comp} w={2.5} />}
+        {sh * ks > 4 && <Arrow x1={ex + 12 + ks * sh} y1={ey} x2={ex + 12} y2={ey} color={C.comp} w={2.5} />}
         <Val how={dSv} x={ex + 8} y={ey - 22} fontSize={13} fontWeight={700} fill={NAVY} style={halo}>
           <SymT id="s_sigv">σv</SymT> = {tn(sv)}
         </Val>
-        <Val how={dSh} x={ex - 14} y={ey + 30} textAnchor="end" fontSize={13} fontWeight={700} fill={C.orange} style={halo}>
+        <Val how={dSh} x={ex - 14} y={ey + 30} textAnchor="end" fontSize={13} fontWeight={700} fill={C.comp} style={halo}>
           <SymT id="s_sigh">σh</SymT> = {tn(sh, 1)}
         </Val>
         <text x={ex + 16} y={ey + 30} fontSize={11.5} fill={C.dim} style={halo}>
@@ -184,11 +186,11 @@ export function EarthMoveFig({ n }: { n: string }) {
         </Val>
         <path d={`M${mx + kM * (cM - rM)},${my}A${kM * rM},${kM * rM} 0 0 1 ${mx + kM * (cM + rM)},${my}`} fill={touch ? C.red : C.violet} fillOpacity={0.08} stroke={touch ? C.red : C.violet} strokeWidth={2} />
         <circle cx={mx + kM * sv} cy={my} r={4.5} fill={NAVY} />
-        <circle cx={mx + kM * sh} cy={my} r={4.5} fill={C.orange} />
+        <circle cx={mx + kM * sh} cy={my} r={4.5} fill={C.comp} />
         <text x={mx + kM * sv} y={my + 16} textAnchor="middle" fontSize={12} fontWeight={700} fill={NAVY}>
           <SymT id="s_sigv">σv</SymT>
         </text>
-        <text x={mx + kM * sh} y={my + 16} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.orange}>
+        <text x={mx + kM * sh} y={my + 16} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.comp}>
           <SymT id="s_sigh">σh</SymT>
         </text>
         <text x={470} y={my - 108} textAnchor="end" fontSize={12} fontWeight={700} fill={touch ? C.red : C.dim}>
@@ -203,7 +205,7 @@ export function EarthMoveFig({ n }: { n: string }) {
         <line x1={xc} y1={gy0} x2={xc} y2={gy1} stroke={C.axis} strokeDasharray="3 3" />
         {(
           [
-            [Ka, 'Ka', C.orange, MOHR_DERIVE],
+            [Ka, 'Ka', ACTIVE, MOHR_DERIVE],
             [K0, 'K0', NAVY, dK0],
             [Kp, 'Kp', C.violet, MOHR_DERIVE],
           ] as const
@@ -232,7 +234,7 @@ export function EarthMoveFig({ n }: { n: string }) {
         <text x={GX(-0.5)} y={gy1 + 28} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.violet}>
           ← 土へ押し込む(受働の側)
         </text>
-        <text x={GX(0.5)} y={gy1 + 28} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.orange}>
+        <text x={GX(0.5)} y={gy1 + 28} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={ACTIVE}>
           土から離れる(主働の側)→
         </text>
         <DragX svg={svg} hit={{ x: GX(u) - 22, y: GY(r.K) - 22, w: 44, h: 44 }} onX={(px) => setTo(px >= xc ? (px - xc) / 160 : (px - xc) / 220)} onStep={(dd) => setTo(u + dd * 0.05)} label="壁の動き(グラフの点)" valueText={`K = ${tn(r.K)}`}>
