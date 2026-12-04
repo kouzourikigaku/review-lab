@@ -15,7 +15,7 @@ import {
 } from "../pages/parts.tsx";
 import { StructureProvider, Workspace } from "./structure.tsx";
 import { CoreFig, PaveFig } from "./figsB13.tsx";
-import { BoringFig } from "./caseB13.tsx";
+import { BoringFig, FIND_B13 } from "./caseB13.tsx";
 
 const u = byId["B1-3"];
 
@@ -105,20 +105,7 @@ export default function LessonB13() {
           <BoringFig />
           <Table
             head={["手順", "開く物", "比べる物", "この成果品で見つかったこと"]}
-            rows={[
-              [
-                "柱状図と設計条件",
-                "計算書 2.1 設計条件",
-                "柱状図 No.1(孔内水位・地層)",
-                "孔内水位 GL−1.5 m なのに「地下水なし」。土を全部 18 kN/m³ で数えた",
-              ],
-              [
-                "抜けると何が変わるか",
-                "計算書 2.4・2.5",
-                "計算書 2.1",
-                "2.5 の浮き上がりだけは GL−1.5 m を使い、計算書の中で前提が食い違う。側壁の水圧が 0",
-              ],
-            ]}
+            rows={FIND_B13}
           />
           <P>
             同じ計算書の中で、ある章は調査の値を使い、別の章は使っていない、という食い違いは、

@@ -15,7 +15,7 @@ import {
 } from "../pages/parts.tsx";
 import { StructureProvider, Workspace } from "./structure.tsx";
 import { BoxFig, WaterFig } from "./figsB21.tsx";
-import { InputFig } from "./caseB21.tsx";
+import { FIND_B21, InputFig } from "./caseB21.tsx";
 
 const u = byId["B2-1"];
 
@@ -105,20 +105,7 @@ export default function LessonB21() {
                 "比べる物",
                 "この成果品で見つかったこと",
               ]}
-              rows={[
-                [
-                  "値を出典と照合",
-                  "計算書 2.2 設計条件",
-                  "一般図 S-01・柱状図 No.1・指針",
-                  "地下水位「なし」・飽和の重さが無い。活荷重の出典が 2016 年版で、頂版に載せていない",
-                ],
-                [
-                  "荷重を積み直す",
-                  "計算書 2.3 荷重の一覧",
-                  "手順 1 で照合した値",
-                  "頂版の上 44.58 → 55.08、側壁の下端 50.45 → 69.62 kN/m²。ケースが 1 つだけ",
-                ],
-              ]}
+              rows={FIND_B21}
             />
             <P>
               足し算が合っていても、入れた値が違えば答えは違う。

@@ -6,6 +6,9 @@ import { SEE_B31 } from "../units/caseB31.tsx";
 import { SEE_B32 } from "../units/caseB32.tsx";
 import { SEE_B33 } from "../units/caseB33.tsx";
 import { SEE_B34 } from "../units/caseB34.tsx";
+import { SEE_B13 } from "../units/caseB13.tsx";
+import { SEE_B14 } from "../units/caseB14.tsx";
+import { SEE_B21 } from "../units/caseB21.tsx";
 import { SEE_B35 } from "../units/caseB35.tsx";
 import { SEE_B36 } from "../units/caseB36.tsx";
 import { SEE_B37 } from "../units/caseB37.tsx";
@@ -121,7 +124,7 @@ const ROWS: Row[] = [
     point: "調査の結果(地盤・地下水)が、設計条件に正しく入っているか。",
     open: ["survey"],
     cmp: ["c1", "c2"],
-    see: "柱状図の孔内水位は GL−1.5 m なのに、設計条件は「地下水なし」で、側壁の水圧が 0。2.5 の浮き上がりだけは GL−1.5 m を使い、計算書の中で前提が食い違う。",
+    see: SEE_B13,
     ready: true,
     f: {
       extra: { boring: "survey" },
@@ -141,7 +144,7 @@ const ROWS: Row[] = [
     point: "造れるか・点検できるか。仮設と本体の取り合い、点検の通路。",
     open: ["cons"],
     cmp: ["gen", "rebar"],
-    see: "土留めの壁と側壁の外面の離れが 0.30 m で、外側の型枠を外せず、防水もできない。切梁の座屈の長さは、無い中間杭を前提にしていた。",
+    see: SEE_B14,
     ready: true,
     f: {
       extra: { open: true, shoring: { gap: 0.3, tone: "red" } },
@@ -163,7 +166,7 @@ const ROWS: Row[] = [
     point: "設計条件・荷重・材料の値と、その出典。",
     open: ["c1", "c2"],
     cmp: ["spec", "std", "survey", "gen"],
-    see: "設計条件の値を出典と照合すると、地下水位「なし」・飽和の重さ無し・活荷重の出典が旧い版。照合した値で積み直すと、頂版の上 44.58 → 55.08、側壁の下端 50.45 → 69.62 kN/m²。荷重のケースが 1 つだけ。",
+    see: SEE_B21,
     ready: true,
     f: {
       view: "front",
@@ -386,12 +389,12 @@ const ROWS: Row[] = [
     see: SEE_B36,
     ready: true,
     f: {
-      extra: { shoring: { gap: 1.0, strutTone: "red", bow: 0.45 } },
+      extra: { open: true, shoring: { gap: 1.0, strutTone: "red", bow: 0.45 } },
       view: "oblique",
-      layers: { soil: "ghost", concrete: "solid", rebar: false },
+      layers: { soil: "ghost", concrete: "solid", rebar: false, surcharge: false },
       tags: [
         {
-          at: [SEC.cx, SEC.gl + 2.6, -6],
+          at: [SEC.cx, SEC.gl + 1.0, -6],
           text: "切梁は設計曲線で足りる?",
           tone: "amber",
         },
@@ -422,7 +425,7 @@ const ROWS: Row[] = [
   {
     id: "B3-8",
     point: "地盤・地下水と構造の関わり(浮き上がり・水圧)。",
-    open: ["c2", "fem"],
+    open: ["c2", "cons"],
     cmp: ["survey"],
     see: SEE_B38,
     ready: true,
@@ -434,7 +437,7 @@ const ROWS: Row[] = [
       tags: [
         {
           at: [SEC.cx, SEC.yB - 2.0, 0.1],
-          text: "浮力 > 重さ? (内空が空の時)",
+          text: "内空が空・埋め戻しの前は浮く?",
           tone: "blue",
         },
       ],

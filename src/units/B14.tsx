@@ -13,7 +13,7 @@ import {
 } from "../pages/parts.tsx";
 import { StructureProvider, Workspace } from "./structure.tsx";
 import { CraneFig, ScheduleFig } from "./figsB14.tsx";
-import { TempFig } from "./caseB14.tsx";
+import { FIND_B14, TempFig } from "./caseB14.tsx";
 
 const u = byId["B1-4"];
 
@@ -88,20 +88,7 @@ export default function LessonB14() {
           <TempFig />
           <Table
             head={["手順", "開く物", "比べる物", "この成果品で見つかったこと"]}
-            rows={[
-              [
-                "作業の空間",
-                "施工計画書 3(離れ・切梁・手順)",
-                "仮設図 T-01・一般図",
-                "土留めの壁と側壁の外面の離れが 0.30 m で、外側の型枠を外せず、防水もできない",
-              ],
-              [
-                "幅と切梁の計算",
-                "施工計画書 3.2・4.2",
-                "仮設図 T-01",
-                "座屈の長さを 2.00 m(中間杭)としたが、中間杭は無い。離れを直すと切梁が足りなくなる(B3-6)",
-              ],
-            ]}
+            rows={FIND_B14}
           />
           <P>
             離れを直すと掘削の幅が変わり、切梁の長さ・座屈の長さ・部材まで変わる。
