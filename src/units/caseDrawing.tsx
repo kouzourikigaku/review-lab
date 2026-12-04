@@ -68,7 +68,8 @@ export function CaseDrawing({
 }) {
   const { xL, xR, yB, yT, xiL, xiR, yiB, yiT, gl } = SEC;
   const h = SITE.haunch;
-  const gwlY = Y(gl - SITE.gwlDepth);
+  const gwlD = focus?.extra?.gwl ?? SITE.gwlDepth;
+  const gwlY = Y(gl - gwlD);
   const hi = new Set<Part>(focus?.hi ?? []);
   const tone = focus?.hiTone === "amber" ? "#d97706" : "#e11d48";
   const ld = focus?.loads;
@@ -180,22 +181,23 @@ export function CaseDrawing({
             strokeWidth={pHi("gwl") ? 2.6 : 1.3}
           />
           {/* 土留めがある時は、壁の外(左)に札を出す(掘った中は白く塗るので) */}
+          {/* 水位が地表の時は、道路の札と重ならないよう線の下に札を出す */}
           <path
-            d={`M${focus?.extra?.shoring ? 132 : W0 - 70},${gwlY - 10}h12l-6,9z`}
+            d={`M${focus?.extra?.shoring ? 132 : W0 - 70},${gwlD <= 0.05 ? gwlY + 10 : gwlY - 10}h12l-6,${gwlD <= 0.05 ? -9 : 9}z`}
             fill="none"
             stroke={WATER}
             strokeWidth={1.3}
           />
           <text
             x={focus?.extra?.shoring ? 12 : W0 - 76}
-            y={gwlY - 4}
+            y={gwlD <= 0.05 ? gwlY + 17 : gwlY - 4}
             fontSize={14}
             fontWeight={pHi("gwl") ? 700 : 400}
             fill={WATER}
             textAnchor={focus?.extra?.shoring ? "start" : "end"}
             style={halo}
           >
-            地下水位 GL−{SITE.gwlDepth.toFixed(1)}
+            {gwlD <= 0 ? "地下水位 GL" : `地下水位 GL−${gwlD.toFixed(1)}`}
           </text>
         </g>
       )}
@@ -336,7 +338,7 @@ export function CaseDrawing({
         (focus?.extra?.boring ? (
           <BoringPanel which={focus.extra.boring} />
         ) : (
-          <CondTable param={param ?? null} />
+          <CondTable param={param ?? null} gwl={focus?.extra?.gwl} />
         ))}
       {sheet && (
         <TitleBlock
@@ -760,7 +762,8 @@ function SoilColumn({ param, dry = false }: { param: ParamId; dry?: boolean }) {
 function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
   const ld = focus.loads!;
   const dry = ld.earth === "dry" || ld.earth === "reversed";
-  const dv = caseDerivs({ dry });
+  const gw = focus.extra?.gwl;
+  const dv = caseDerivs({ dry, gwl: gw });
   const L = dv.ld;
   // 頂版の荷重: recv = 受け取った計算書の値(地下水なし・活荷重なし)
   const recvTop = ld.topLoad === "recv" || ld.topLoad === "recvMissing";
@@ -784,7 +787,7 @@ function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
       return a;
     };
     const at = (y: number) =>
-      pressureAt(BOX.cover + BOX.tTop / 2 + (HGT - y), dry);
+      pressureAt(BOX.cover + BOX.tTop / 2 + (HGT - y), dry, gw);
     const peL = pts((y) => at(y).pe);
     const totL = pts((y) => at(y).p);
     const rev = reversed ? -1 : 1;
@@ -1192,7 +1195,7 @@ const COND: [label: string, value: string, ps: ParamId[]][] = [
   ["鉄筋コンクリート", `γc = ${BOX.gConc} kN/m³`, ["gc"]],
   ["材料", `f'ck = ${BOX.fck} N/mm²・SD345`, []],
 ];
-function CondTable({ param }: { param: ParamId | null }) {
+function CondTable({ param, gwl }: { param: ParamId | null; gwl?: number }) {
   const x0 = W0 + 12;
   const w = WS - x0 - 14;
   const rh = 38;
@@ -1210,7 +1213,9 @@ function CondTable({ param }: { param: ParamId | null }) {
       <text x={x0} y={30} fontSize={16} fontWeight={700} fill="#1f2937">
         設計条件
       </text>
-      {COND.map(([lab, val, ps], i) => {
+      {COND.map(([lab, val0, ps], i) => {
+        // 水位を変えた焦点では、その水位を出す
+        const val = lab === "地下水位" && gwl != null && gwl !== BOX.gwl ? (gwl <= 0 ? "GL(地表)" : `GL−${gwl.toFixed(1)} m`) : val0;
         const y = y0 + i * rh;
         const on = param != null && ps.includes(param);
         return (
@@ -1346,7 +1351,7 @@ function OpenPit({ ex }: { ex: Extra }) {
   const xa = X(SEC.xL - ex.shoring.gap);
   const xb = X(SEC.xR + ex.shoring.gap);
   const yb = Y(SEC.gl - TEMP.depth);
-  const gwlY = Y(SEC.gl - SITE.gwlDepth);
+  const gwlY = Y(SEC.gl - (ex.gwl ?? SITE.gwlDepth));
   return (
     <g pointerEvents="none">
       {ex.open === "flooded" ? (

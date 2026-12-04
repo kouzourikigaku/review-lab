@@ -304,6 +304,9 @@ export class BoxScene {
   private concGroup = new THREE.Group();
   private rebarGroup = new THREE.Group();
   private waterGroup = new THREE.Group();
+  /** いま描いている地下水位(地表からの深さ m)と、その札 */
+  private gwlNow: number = SITE.gwlDepth;
+  private waterLabel: CSS2DObject | null = null;
   private surGroup = new THREE.Group();
   private surMat = new THREE.MeshBasicMaterial({ color: COL.amber });
   private pipeGroup = new THREE.Group();
@@ -597,7 +600,8 @@ export class BoxScene {
     this.rebarGroup.add(mk(main, COL.bar), mk(dist, COL.dist));
   }
 
-  private buildWater() {
+  private buildWater(depth: number = SITE.gwlDepth) {
+    const GWL = SEC.gl - depth;
     const plane = new THREE.Mesh(
       new THREE.PlaneGeometry(X1 - X0, L),
       new THREE.MeshBasicMaterial({
@@ -769,6 +773,7 @@ export class BoxScene {
     const add = (o: CSS2DObject, layer: keyof Layers | "always") => {
       this.layerLabels.push({ o, layer });
       this.scene.add(o);
+      return o;
     };
     add(
       label(`内空 ${BOX.bIn.toFixed(1)} × ${BOX.hIn.toFixed(1)} m`, [
@@ -786,7 +791,7 @@ export class BoxScene {
     const road = label("道路(車道)", [X0 + 0.6, gl + 0.1, -6], "lbl-dim", [0, 1]);
     this.layerLabels.push({ o: road, layer: "always" });
     this.roadGroup.add(road);
-    add(
+    this.waterLabel = add(
       label(
         `地下水位 GL−${SITE.gwlDepth.toFixed(1)} m`,
         [SEC.xL - 0.3, GWL, ZF],
@@ -819,7 +824,9 @@ export class BoxScene {
     );
   }
 
+  private soilShown = true;
   setLayers(l: Layers) {
+    this.soilShown = l.soil !== "off";
     const ghost = l.concrete === "ghost";
     this.concMat.transparent = ghost;
     this.concMat.opacity = ghost ? 0.28 : 1;
@@ -1176,7 +1183,7 @@ export class BoxScene {
       );
     }
     if (ld.react || ld.uplift) {
-      const L0 = boxLoads();
+      const L0 = boxLoads({ gwl: f.extra?.gwl });
       const parts: [string, number, number][] = ld.react
         ? [
             ["水圧", L0.uBot, COL.blue],
@@ -1210,7 +1217,7 @@ export class BoxScene {
       const n = 20;
       const ys = Array.from({ length: n + 1 }, (_, i) => (HGT * i) / n);
       const sp = (y: number) =>
-        sidePressure(BOX.cover + BOX.tTop / 2 + (HGT - y), dry);
+        sidePressure(BOX.cover + BOX.tTop / 2 + (HGT - y), dry, f.extra?.gwl);
       const side = (sgn: -1 | 1, reversed: boolean) => {
         const xw = sgn < 0 ? xL - 0.04 : xR + 0.04;
         const at = (y: number, v: number) =>
@@ -1292,6 +1299,21 @@ export class BoxScene {
     this.roadGroup.visible = !ex?.open;
     if (this.soilTop) this.soilTop.visible = !ex?.open;
     this.coverGroup.visible = !ex?.open;
+    // 地下水位(焦点が別の水位を持つときは、水の面と札を描き直す)
+    const gwl = ex?.gwl ?? SITE.gwlDepth;
+    if (gwl !== this.gwlNow) {
+      this.gwlNow = gwl;
+      const vis = this.waterGroup.visible;
+      this.waterGroup.clear();
+      this.buildWater(gwl);
+      this.waterGroup.visible = vis;
+      this.waterGroup.getObjectByName("waterFace")!.visible = this.soilShown;
+      if (this.waterLabel) {
+        this.waterLabel.position.y = SEC.gl - gwl;
+        this.waterLabel.element.textContent = gwl <= 0 ? "地下水位 GL(地表)" : `地下水位 GL−${gwl.toFixed(1)} m`;
+      }
+    }
+    const GWL = SEC.gl - gwl;
     if (!ex) return;
     const g = this.dynGroup;
     const { xL, xR, yB, yT, gl, xiL, xiR, yiB, yiT } = SEC;

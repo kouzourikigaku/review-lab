@@ -274,14 +274,14 @@ export function boxWeight() {
  * 浮き上がりの安全率 Fs = 下向きの重さ ÷ 浮力。soil = 頂版の上の土を数えるか(埋め戻しの後)。数を渡すと、頂版の上に埋め戻した厚さ(m)。
  * full = 内空に水が満ちているか。浮力 = γw ×(底版の下面の地下水位からの深さ)× 底版の幅。側面の摩擦は見込まない。
  */
-export function uplift(soil: boolean | number, full: boolean) {
+export function uplift(soil: boolean | number, full: boolean, gwl: number = BOX.gwl) {
   const B = SPAN + BOX.tWall;
-  const hw = BOX.cover + HGT + BOX.tTop / 2 + BOX.tBot / 2 - BOX.gwl; // 底版の下面の、地下水位からの深さ
+  const hw = Math.max(0, BOX.cover + HGT + BOX.tTop / 2 + BOX.tBot / 2 - gwl); // 底版の下面の、地下水位からの深さ
   const U = BOX.gW * hw * B;
   const bw = boxWeight();
   const hs = soil === true ? BOX.cover : soil === false ? 0 : Math.min(soil, BOX.cover);
   // 頂版の上の土のうち、地下水位より上(γt)と下(γsat)。頂版の上面は GL−cover
-  const h2 = Math.min(hs, Math.max(0, BOX.cover - BOX.gwl));
+  const h2 = Math.min(hs, Math.max(0, BOX.cover - gwl));
   const h1 = hs - h2;
   const Ws = (BOX.gSoil * h1 + BOX.gSat * h2) * B;
   const Ww = full ? BOX.gW * bw.inner : 0;
@@ -290,12 +290,12 @@ export function uplift(soil: boolean | number, full: boolean) {
 }
 export const FS_UPLIFT = 1.2;
 /** 施工時(内空は空)に Fs = FS_UPLIFT になる、頂版の上の埋め戻しの厚さ(m)。排水はここまで続ける */
-export function upliftBackfill(need = FS_UPLIFT) {
+export function upliftBackfill(need = FS_UPLIFT, gwl: number = BOX.gwl) {
   let lo = 0;
   let hi: number = BOX.cover;
   for (let k = 0; k < 60; k++) {
     const m = (lo + hi) / 2;
-    if (uplift(m, false).Fs < need) lo = m;
+    if (uplift(m, false, gwl).Fs < need) lo = m;
     else hi = m;
   }
   return hi;

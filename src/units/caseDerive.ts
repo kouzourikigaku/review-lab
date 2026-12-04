@@ -23,7 +23,8 @@ export const f3 = (v: number) => fx(v, 3);
 /** 荷重の求め方の一式。o.dry = 地下水を考えない計算(受け取った計算書の考え方) */
 export function caseDerivs(o: BoxOpt = {}) {
   const ld = boxLoads(o);
-  const so = soilOnTop(o.dry);
+  const gwl = o.gwl ?? BOX.gwl;
+  const so = soilOnTop(o.dry, gwl);
   const wTop = ld.top * SPAN;
   const wWall = 2 * ld.selfWall * HGT;
   const wBot = ld.selfBot * SPAN;
@@ -43,7 +44,7 @@ export function caseDerivs(o: BoxOpt = {}) {
       ? "受け取った計算書の値。土を全部 18 kN/m³ で数え(地下水なし)、活荷重 10 kN/m² を入れ忘れている。"
       : o.dry
         ? "地下水を考えない計算(受け取った計算書の考え方)。土を全部 18 kN/m³ で数えている。"
-        : `土は地下水位(GL−${BOX.gwl.toFixed(1)} m)より上を 18、下を 19 kN/m³(飽和)で数えた。頂版の上の縦の重さは、水を含めた全体の重さ(全応力)。値は説明のための例。`,
+        : `土は地下水位(GL−${gwl.toFixed(1)} m)より上を 18、下を 19 kN/m³(飽和)で数えた。頂版の上の縦の重さは、水を含めた全体の重さ(全応力)。値は説明のための例。`,
   };
   const wall: Derivation = {
     title: `側壁の自重 = ${f1(wWall)} kN`,
@@ -73,7 +74,7 @@ export function caseDerivs(o: BoxOpt = {}) {
       ...(o.dry
         ? []
         : [
-            String.raw`\text{うち水圧}\ ${BOX.gW} \times ${f2(5.25 - BOX.gwl)} = ${f2(ld.uBot)},\quad \text{地盤}\ ${f2(ld.react - ld.uBot)}`,
+            String.raw`\text{うち水圧}\ ${BOX.gW} \times ${f2(5.25 - gwl)} = ${f2(ld.uBot)},\quad \text{地盤}\ ${f2(ld.react - ld.uBot)}`,
           ]),
     ],
     note: o.dry
@@ -127,4 +128,4 @@ export function caseDerivs(o: BoxOpt = {}) {
 }
 
 /** 深さ z の、土の柱の図のための値 */
-export const pressureAt = (z: number, dry = false) => sidePressure(z, dry);
+export const pressureAt = (z: number, dry = false, gwl: number = BOX.gwl) => sidePressure(z, dry, gwl);

@@ -42,6 +42,8 @@ import LessonB36 from "./units/B36.tsx";
 import LessonB37 from "./units/B37.tsx";
 import LessonB38 from "./units/B38.tsx";
 import LessonB39 from "./units/B39.tsx";
+import { TRIAL } from "./trial/pages.tsx";
+import { isTrialId } from "./trial/scenes.ts";
 
 const LESSONS: Record<string, () => React.JSX.Element> = {
   "A1-1": LessonA11,
@@ -156,14 +158,18 @@ export default function App() {
   const u = byId[id];
   const Lesson = u ? LESSONS[u.id] : undefined;
   const isMap = id === "B";
-  const wide = WIDE.has(id);
+  const trial = isTrialId(id);
+  const Trial = trial ? TRIAL[id] : undefined;
+  const wide = WIDE.has(id) || trial;
   useEffect(() => {
     document.title = u
       ? `${u.id} ${u.t}|レビューラボ`
       : isMap
         ? "B シリーズの地図|レビューラボ"
-        : "レビューラボ — 設計レビュー教育体系";
-  }, [u, isMap]);
+        : trial
+          ? `決める練習(試作)${id === "T" ? "" : ` ${id}`}|レビューラボ`
+          : "レビューラボ — 設計レビュー教育体系";
+  }, [u, isMap, trial, id]);
   const box = wide ? "max-w-[1680px] px-4 lg:px-6" : "max-w-3xl px-4";
   return (
     <div className="min-h-dvh">
@@ -175,8 +181,13 @@ export default function App() {
             レビューラボ
           </a>
           <span className="text-xs text-ink-dim">設計レビュー教育体系</span>
-          {(u || isMap) && (
+          {(u || isMap || trial) && (
             <span className="ml-auto flex gap-4 text-sm">
+              {trial && id !== "T" && (
+                <a href="#T" className="text-comp">
+                  場面の一覧
+                </a>
+              )}
               {id.startsWith("B") && !isMap && (
                 <a href="#B" className="text-comp">
                   B の地図
@@ -190,7 +201,9 @@ export default function App() {
         </div>
       </header>
       <main className={`mx-auto pt-5 pb-16 ${box}`}>
-        {u ? (
+        {Trial ? (
+          <Trial key={id} />
+        ) : u ? (
           Lesson ? (
             <Lesson />
           ) : (

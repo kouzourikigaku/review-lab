@@ -31,7 +31,7 @@ const SEC_YB_DEPTH = BOX.cover + BOX.tTop + BOX.hIn + BOX.tBot; // 5.25
  * dry: 地下水を考えていない = 調査の地下水位を設計条件に入れず、土を全部 18 kN/m³ で数え、水圧も入れていない)
  */
 export type BoxErr = 'thick' | 'live' | 'side' | 'dry';
-export type BoxOpt = { thick?: boolean; live?: boolean; side?: boolean; dry?: boolean };
+export type BoxOpt = { thick?: boolean; live?: boolean; side?: boolean; dry?: boolean; /** 地下水位(地表からの深さ m)。省くと調査の値 */ gwl?: number };
 /** 受け取った計算書の誤り(全部入り) */
 export const RECEIVED: BoxOpt = { thick: true, live: true, side: true, dry: true };
 
@@ -39,9 +39,9 @@ export const RECEIVED: BoxOpt = { thick: true, live: true, side: true, dry: true
  * 深さ z(地表から、m)の所の、土の縦の有効応力・横の土圧・水圧(kN/m²)。
  * 横の土圧 = K0 ×(上載荷重 + 土の柱の有効な重さ)、水圧 = γw ×(地下水位からの深さ)。水圧は向きによらず同じなので K0 を掛けない。
  */
-export function sidePressure(z: number, dry = false) {
-  const h1 = dry ? z : Math.min(z, BOX.gwl); // 地下水位より上の土の厚さ
-  const h2 = dry ? 0 : Math.max(0, z - BOX.gwl); // 地下水位より下の土の厚さ
+export function sidePressure(z: number, dry = false, gwl: number = BOX.gwl) {
+  const h1 = dry ? z : Math.min(z, gwl); // 地下水位より上の土の厚さ
+  const h2 = dry ? 0 : Math.max(0, z - gwl); // 地下水位より下の土の厚さ
   const gE = BOX.gSat - BOX.gW; // 水の中の土の有効な重さ(水中の単位体積重量)
   const sv = BOX.live + BOX.gSoil * h1 + gE * h2;
   const pe = BOX.K0 * sv;
@@ -49,16 +49,17 @@ export function sidePressure(z: number, dry = false) {
   return { z, h1, h2, gE, sv, pe, u, p: pe + u };
 }
 /** 頂版の上の土の重さ(全応力、kN/m²) */
-export function soilOnTop(dry = false) {
+export function soilOnTop(dry = false, gwl: number = BOX.gwl) {
   if (dry) return { h1: BOX.cover, h2: 0, w: BOX.gSoil * BOX.cover };
-  const h1 = Math.min(BOX.cover, BOX.gwl);
+  const h1 = Math.min(BOX.cover, gwl);
   const h2 = BOX.cover - h1;
   return { h1, h2, w: BOX.gSoil * h1 + BOX.gSat * h2 };
 }
 
 export function boxLoads(o: BoxOpt = {}) {
   const tBot = o.thick ? 0.35 : BOX.tBot; // 誤り: 底版の厚さを側壁と同じにした
-  const soil = soilOnTop(o.dry).w;
+  const gwl = o.gwl ?? BOX.gwl;
+  const soil = soilOnTop(o.dry, gwl).w;
   const selfTop = BOX.gConc * BOX.tTop;
   const top = soil + (o.live ? 0 : BOX.live) + selfTop; // 誤り: 頂版の活荷重の入れ忘れ
   const selfWall = BOX.gConc * BOX.tWall; // 側壁の自重(kN/m、高さ方向)
@@ -69,12 +70,12 @@ export function boxLoads(o: BoxOpt = {}) {
   const react = total / SPAN;
   const zTop = BOX.cover + BOX.tTop / 2;
   const zBot = zTop + HGT;
-  const sTop = sidePressure(zTop, o.dry);
-  const sBot = sidePressure(zBot, o.dry);
+  const sTop = sidePressure(zTop, o.dry, gwl);
+  const sBot = sidePressure(zBot, o.dry, gwl);
   const pTop = sTop.p;
   const pBot = sBot.p;
   // 底版の下の水圧(浮力の元)。地盤の反力の合計(react × SPAN)には、この水圧も含まれる
-  const uBot = o.dry ? 0 : BOX.gW * (SEC_YB_DEPTH - BOX.gwl);
+  const uBot = o.dry ? 0 : BOX.gW * Math.max(0, SEC_YB_DEPTH - gwl);
   return { tBot, soil, selfTop, top, topOk, selfWall, selfBot, total, react, bot: react - selfBot, zTop, zBot, sTop, sBot, pTop, pBot, uBot, pRight: o.side ? -1 : 1 };
 }
 

@@ -82,6 +82,8 @@ export type Extra = {
   }[];
   quake?: "survey" | "recv" | "both";
   innerWater?: boolean;
+  /** 地下水位(地表からの深さ m)。省くと調査の値。模型・図面の水の面と札をこの高さに描く */
+  gwl?: number;
   /** true = 掘っている時(掘削の中は排水して空)、flooded = 排水を止めた後(掘削の中に地下水位まで水) */
   open?: boolean | "flooded";
 };
