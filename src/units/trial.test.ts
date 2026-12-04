@@ -41,8 +41,13 @@ test('T6: @250 は強さは足りるが、ひび割れ幅が許容を超える�
 });
 
 test('T7: 底版の下を固定すると中央の曲げはほぼ 0、ばねなら骨組とほぼ同じ', () => {
-  assert.ok(Math.abs(T7.fixedMid) < 1);
+  assert.ok(Math.abs(T7.fixed.mid) < 1);
   assert.ok(T7.diff < 0.05);
+  // 支え方が違っても、支えが押し返す力の合計は同じ。固定では真ん中が下向き(地盤が引っ張る)
+  for (const m of [T7.fixed, T7.spring, T7.uni]) assert.ok(Math.abs(2 * m.fEnd + m.fMid - m.total) < 0.5);
+  assert.ok(T7.fixed.fMid < 0 && T7.spring.fMid > 0);
+  // 受注者の案(D13@250)は、ばねの曲げで許容を超える
+  assert.ok(T7.plan.ss > ALLOW.ssa);
 });
 
 test('T8: 開口の隅の応力は要素を細かくするほど増え、横の帯の曲げは一定に近づく', () => {

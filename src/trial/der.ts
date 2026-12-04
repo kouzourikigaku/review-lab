@@ -3,8 +3,9 @@ import { BOX, HGT, SPAN, boxFrame, boxLoads, sidePressure, soilOnTop } from "../
 import type { BoxOpt } from "../units/boxcase.ts";
 import { f1, f2, f3 } from "../units/caseDerive.ts";
 import type { Derivation } from "../ui/glossary.tsx";
-import { ALLOW, asOf, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
-import type { CheckRow } from "./calc.ts";
+import { ALLOW, SOIL_N, asOf, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
+import { T7 } from "./calc.ts";
+import type { CheckRow, T7Mode } from "./calc.ts";
 
 const d = (title: string, lines: string[], note?: string): Derivation => ({ title, lines, note });
 const t = (s: string) => String.raw`\text{${s}}`;
@@ -226,5 +227,112 @@ export function rowM(r: CheckRow, label = ""): Derivation {
     `${r.name}の${r.pos}の曲げ${label ? `(${label})` : ""}`,
     [String.raw`${t("骨組の解析")}\quad M = ${f2(r.M)}\ ${t("kN·m")}\quad(${t(`ケース ${r.cs}`)})`],
     `照査の位置(ハンチの端、または版の中央)の値。正 = 内側が引っ張られる、負 = 外側が引っ張られる。2 つのケース(1 = 地下水あり、2 = 地下水が箱より下)のうち、曲げの大きい方を取った。`,
+  );
+}
+
+// ---------------------------------------------------------------- T7 底版の下の支え方
+const SUP_NAME: Record<T7Mode, string> = {
+  fixed: "底版の下を固定(報告書)",
+  spring: "地盤のばね",
+  uniform: "等分布の反力(計算書の骨組)",
+};
+const supOf = (m: T7Mode) => (m === "fixed" ? T7.fixed : m === "spring" ? T7.spring : T7.uni);
+
+/** 底版の中央・端の曲げ(支え方ごと、ケース 1) */
+export function supM(m: T7Mode, where: "mid" | "end"): Derivation {
+  const s = supOf(m);
+  const v = where === "mid" ? s.mid : s.end;
+  const name = where === "mid" ? "中央" : "端(隅の節点)";
+  if (m === "uniform" && where === "mid") return slabMid({}, 0, "計算書の骨組、ケース 1");
+  const lines = [String.raw`${t(m === "uniform" ? "骨組の解析" : "解析")}\quad ${f2(v)}\ ${t("kN·m")}`];
+  if (m === "spring" && where === "mid")
+    lines.push(
+      String.raw`${t("確かめ: 隅")}\ ${f2(Math.abs(s.end))} + ${t("中央")}\ ${f2(s.mid)} = ${f2(Math.abs(s.end) + s.mid)}`,
+      String.raw`${t("等分布なら")}\ \dfrac{qL^2}{8} = ${f2((T7.ld.bot * SPAN * SPAN) / 8)}`,
+    );
+  if (m === "fixed" && where === "mid")
+    lines.push(String.raw`${t("節点の間隔")}\ ${f3(SPAN / (s.r.pressure.length - 1))}\ ${t("m ごとに、上下に止めた")}`);
+  const note =
+    m === "fixed"
+      ? "底版の下面の節点を、全部、上下・左右に止めた。底版は、細かい間隔で止められた梁になり、ほとんど曲がれない。壁から来る力は、壁の真下の支点へ直接抜ける。"
+      : m === "spring"
+        ? `底版の節点を、地盤のばね(kv = ${Math.round(T7.kv.kv).toLocaleString()} kN/m³)で支えた。地盤は押されると少し沈み、沈んだ分だけ押し返す。押し返す力がほぼ一様なので、隅と中央の曲げの和は、等分布の時の qL²/8 に近い。`
+        : "計算書の骨組。地盤が押し返す力を、底版の全長に一様な力として入れた。";
+  return d(`底版の${name}の曲げ(${SUP_NAME[m]}、ケース 1)`, lines, `${note}正 = 内側が引っ張られる、負 = 外側が引っ張られる。`);
+}
+
+/** 地盤(支え)が押し返す力を、壁側の端と真ん中に分けた合計 */
+export function supForce(m: T7Mode, where: "end" | "mid"): Derivation {
+  const s = supOf(m);
+  const lEnd = (SPAN - s.lMid) / 2;
+  return d(
+    `支えが押し返す力(${SUP_NAME[m]})`,
+    [
+      String.raw`${t(`壁側の端(${f2(lEnd)} m)`)}\ ${f1(s.fEnd)}\ ${t("kN(左右それぞれ)")}`,
+      String.raw`${t(`真ん中(${f2(s.lMid)} m)`)}\ ${f1(s.fMid)}\ ${t("kN")}`,
+      String.raw`${t("合計")}\ 2 \times ${f1(s.fEnd)} + (${f1(s.fMid)}) = ${f1(2 * s.fEnd + s.fMid)}\ ${t("kN")}`,
+      String.raw`${t("箱の重さ・荷重")}\ ${f2(s.r.ground)} \times ${f2(SPAN)} = ${f1(s.total)}\ ${t("kN")}`,
+    ],
+    (where === "mid" && m === "fixed"
+      ? `真ん中は負(下向き): 支点が、底版を下へ引いている。水の押し上げ ${f2(T7.ld.uBot)} kN/m² が底版の自重 ${f2(T7.ld.selfBot)} kN/m² より大きく、止めた節点が、浮こうとする底版を押さえている。実物の地盤は、底版を引っ張れない。`
+      : "") +
+      `奥行き 1 m あたり、水圧を除いた、地盤(支え)の力。+ = 上向き(押し返す)。支え方が違っても、合計は箱の重さと荷重に等しい。違うのは、どこで受けるか。`,
+  );
+}
+
+/** 地盤のばね定数 */
+export function kvD(): Derivation {
+  const K = T7.kv;
+  return d(
+    "地盤のばね定数(鉛直)",
+    [
+      String.raw`${t("変形係数 E0")} = 2800 \times ${t("N 値")}\ ${SOIL_N} = ${K.E0.toLocaleString()}\ ${t("kN/m²")}`,
+      String.raw`${t("kv")} = \dfrac{${t("E0")}}{0.3} \times \left(\dfrac{${t("Bv")}}{0.3}\right)^{-3/4}`,
+      String.raw`= \dfrac{${K.E0}}{0.3} \times \left(\dfrac{${f2(K.Bv)}}{0.3}\right)^{-3/4}`,
+      String.raw`= ${Math.round(K.kv).toLocaleString()}\ ${t("kN/m³")}`,
+    ],
+    `底版の下の地層は、柱状図 No.1 の N 値 ${SOIL_N} の砂質土(土質調査報告書)。Bv = 底版の幅(外形)。式の形は道路橋の基礎の式の形(説明のための例)。固定は、kv を無限に大きくしたのと同じ。`,
+  );
+}
+
+/** 地盤のばねの沈下(中央) */
+export function settleD(): Derivation {
+  const s = T7.spring;
+  return d(
+    "底版の沈下(地盤のばね)",
+    [
+      String.raw`${t("解析(中央)")}\ ${f1(s.settle * 1000)}\ ${t("mm")}`,
+      String.raw`${t("確かめ")}\ \dfrac{${t("押す力")}}{${t("kv")}} = \dfrac{${f2(s.r.ground)}}{${Math.round(T7.kv.kv).toLocaleString()}} = ${f1((s.r.ground / T7.kv.kv) * 1000)}\ ${t("mm")}`,
+    ],
+    "地盤は、押されると沈み、沈んだ分だけ押し返す。底版の下を固定すると、沈下は 0。地盤を、どれだけ押しても沈まない岩として扱ったことになる。",
+  );
+}
+
+/** 側壁・頂版の中央の曲げ(支え方ごと) */
+export function supMember(m: T7Mode, which: "wall" | "top"): Derivation {
+  const s = supOf(m);
+  const name = which === "wall" ? "側壁" : "頂版";
+  const v = which === "wall" ? s.wallMid : s.topMid;
+  const o = which === "wall" ? T7.spring.wallMid : T7.spring.topMid;
+  return d(
+    `${name}の中央の曲げ(${SUP_NAME[m]}、ケース 1)`,
+    [
+      String.raw`${t("解析")}\quad ${f2(v)}\ ${t("kN·m")}`,
+      ...(m === "spring" ? [] : [String.raw`${t("地盤のばねの時")}\quad ${f2(o)}\ ${t("kN·m")}`]),
+    ],
+    "正 = 内側が引っ張られる。底版の下を止めると、底版が曲がらない分、隅が強く締まり、側壁と頂版の曲げの分け方も変わる。",
+  );
+}
+
+/** ばね定数を変えた時の底版の中央の曲げ */
+export function kvRange(): Derivation {
+  return d(
+    "ばね定数の幅と、底版の中央の曲げ",
+    [
+      String.raw`${t("kv × 1(土質調査の値)")}\quad ${f2(T7.spring.mid)}\ ${t("kN·m")}`,
+      ...T7.kRange.map((x) => String.raw`${t(`kv × ${x.k}`)}\quad ${f2(x.mid)}\ ${t(`kN·m(沈下 ${f1(x.settle * 1000)} mm)`)}`),
+      String.raw`${t("固定(kv が無限)")}\quad ${f2(T7.fixed.mid)}\ ${t("kN·m")}`,
+    ],
+    "ケース 1。ばねを半分・倍にしても、底版の中央の曲げはほとんど変わらない。100 倍(岩に近い)にして初めて大きく減り、固定で 0 になる。",
   );
 }

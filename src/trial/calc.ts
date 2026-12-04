@@ -282,20 +282,68 @@ export const T6 = (() => {
 })();
 
 // ---------------------------------------------------------------- T7 底版の下を止めた FEM
+/** 壁の下の端の区間の幅(m、骨組の節点から)。地盤が押し返す力を、この区間と真ん中に分けて数える */
+export const T7_END = 0.5;
+export type T7Mode = "fixed" | "spring" | "uniform";
 export const T7 = (() => {
-  const fixed = boxSupport("fixed");
-  const spring = boxSupport("spring");
-  const uni = boxSupport("uniform");
-  const mid = (r: ReturnType<typeof boxSupport>) => r.members[0].at(SPAN / 2).M;
+  const run = (m: T7Mode) => {
+    const r = boxSupport(m);
+    const n = r.pressure.length - 1;
+    const h = SPAN / n;
+    // 地盤が押し返す力(水圧を除く、節点ごとの kN)。+ = 上向き
+    const f = r.pressure.map((p, k) => (p.p - r.ld.uBot) * (k === 0 || k === n ? h / 2 : h));
+    const isEnd = (x: number) => x < T7_END || x > SPAN - T7_END;
+    const end = f.filter((_, k) => r.pressure[k].x < T7_END).reduce((a, v) => a + v, 0);
+    const mid = f.filter((_, k) => !isEnd(r.pressure[k].x)).reduce((a, v) => a + v, 0);
+    const bot = r.members[0];
+    return {
+      r,
+      mid: bot.at(SPAN / 2).M,
+      end: bot.at(0).M,
+      curve: Array.from({ length: 49 }, (_, k) => ({ x: (SPAN * k) / 48, M: bot.at((SPAN * k) / 48).M })),
+      fEnd: end,
+      fMid: mid,
+      /** 真ん中の区間の長さ */
+      lMid: SPAN - 2 * (r.pressure.filter((p) => p.x < T7_END).length - 0.5) * h,
+      total: r.ground * SPAN,
+      topMid: r.members[2].at(r.members[2].len / 2).M,
+      wallMid: r.members[1].at(r.members[1].len / 2).M,
+      settle: "settle" in r ? (r.settle ?? 0) : 0,
+    };
+  };
+  const fixed = run("fixed");
+  const spring = run("spring");
+  const uni = run("uniform");
+  const ld = fixed.r.ld;
+  // 受注者の案: 底版の内側を最小の鉄筋 D13@250 に(有効高さは細い分だけ増える)
+  const base = effDepthOf("botIn", BOX.tBot);
+  const barAt = (d: number, s: number) => {
+    const dd = base + (SITE.bars.botIn.d - d) / 2;
+    return { d, s, dd, ss: bendStress(spring.mid, asOf(d, s), dd).ss };
+  };
+  const plan = barAt(13, 250);
+  /** 間を取った案(D16@250) */
+  const half = barAt(16, 250);
+  const now = barAt(SITE.bars.botIn.d, SITE.bars.botIn.s);
   return {
-    fixedMid: mid(fixed),
-    springMid: mid(spring),
-    uniMid: mid(uni),
-    fixedEnd: fixed.members[0].at(0).M,
-    springEnd: spring.members[0].at(0).M,
-    settle: spring.settle ?? 0,
-    kv: KV.kv,
-    diff: Math.abs(mid(spring) - mid(uni)) / mid(uni),
+    fixed,
+    spring,
+    uni,
+    ld,
+    kv: KV,
+    plan,
+    half,
+    now,
+    bar: SITE.bars.botIn,
+    dBar: base,
+    /** 底版に下から効く、水の押し上げ − 自重(kN/m²) */
+    lift: ld.uBot - ld.selfBot,
+    diff: Math.abs(spring.mid - uni.mid) / uni.mid,
+    /** ばね定数を何倍かにした時の底版の中央の曲げ(ばねの値の幅) */
+    kRange: [0.5, 2, 100].map((k) => {
+      const r = boxSupport("spring", k);
+      return { k, mid: r.members[0].at(SPAN / 2).M, settle: r.settle ?? 0 };
+    }),
   };
 })();
 

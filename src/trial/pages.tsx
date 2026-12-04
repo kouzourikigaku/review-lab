@@ -6,6 +6,7 @@ import SceneT3 from "./T03.tsx";
 import SceneT4 from "./T04.tsx";
 import SceneT5 from "./T05.tsx";
 import SceneT6 from "./T06.tsx";
+import SceneT7 from "./T07.tsx";
 
 export const TRIAL: Record<string, () => React.JSX.Element> = {
   T: TIndex,
@@ -15,4 +16,5 @@ export const TRIAL: Record<string, () => React.JSX.Element> = {
   T4: SceneT4,
   T5: SceneT5,
   T6: SceneT6,
+  T7: SceneT7,
 };
