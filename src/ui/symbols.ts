@@ -579,7 +579,7 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_Pext: { title: 'P(加えた荷重)', short: '解析で、ある段までに加えた荷重(kN)。', see: ['convergence'] },
   s_Fint: { title: 'F(内力)', short: '変位 u のときに、構造が出す抵抗の力(kN)。非線形では u に比例しない。', see: ['convergence'] },
   s_uload: { title: 'u(変位)', short: '荷重点の変位(mm)。', see: ['convergence'] },
-  s_gcmat: { title: 'γc(コンクリートの材料係数)', short: 'コンクリートの強度のばらつき・不確かさを見込んで、強度を割る係数。', body: '図B3.5-2 では 1.0〜1.5 を動かせる(例題は 1.3)。どこで割るかを解析の前に決める。', see: ['factorPlace', 'materialFactor'] },
+  s_gcmat: { title: 'γc(コンクリートの材料係数)', short: 'コンクリートの強度のばらつき・不確かさを見込んで、強度を割る係数。', body: '図B3.5-3 では 1.0〜1.5 を動かせる(例題は 1.3)。どこで割るかを解析の前に決める。', see: ['factorPlace', 'materialFactor'] },
   s_sult: { title: 'σu(初期不整のある柱の耐力)', short: '初期のたわみがある柱で、縁が降伏し始める平均の圧縮応力(N/mm²)。', body: 'エアトン・ペリーの式による目安。残留応力は入っていない。', see: ['imperfection'] },
   s_etaimp: { title: 'η(初期不整のパラメータ)', short: '初期のたわみの大きさを、断面の大きさで割った値。', sym: 'η = e0 c / r²', see: ['imperfection'] },
   s_e0imp: { title: 'e0(初期のたわみ)', short: '柱の中央の、最初から曲がっている量(mm)。', body: '部材の長さの 1/1,000 程度を使うことが多い(製作の許容値から)。図B3.6-2 で動かせる。', see: ['imperfection'] },

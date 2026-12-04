@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOX, RECEIVED, SITE, SPAN, boxFrame } from './boxcase.ts';
-import { ALLOW, FEM_MESH, KV, asOf, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
+import { ALLOW, FEM_MESH, KV, asOf, crackWidth, effI, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
 
 const near = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
@@ -100,6 +100,18 @@ test('底版の下を固定すると、底版の中央の曲げがほぼ 0 で�
   assert.ok(Math.min(...g(fx)) < 0);
   assert.ok(Math.min(...g(sp)) > 0);
   near(fx.ground, sp.ground, 1e-6);
+});
+
+test('ひび割れ: 底版の中央はケース 2 で Mcr を超え、剛性を下げても曲げの変わり方は 1 % 未満(B3-5)', () => {
+  const o = { dry: true };
+  const m0 = boxSupport('spring', 1, o).members[0].at(SPAN / 2).M;
+  assert.ok(m0 > crackM(BOX.tBot).Mcr);
+  const e = effI(BOX.tBot, m0, asOf(19, 125), effDepthOf('botIn', BOX.tBot));
+  assert.ok(e.r < 1);
+  const m1 = boxSupport('spring', 1, o, 24, e.r).members[0].at(SPAN / 2).M;
+  assert.ok(m1 < m0 && (m0 - m1) / m0 < 0.01);
+  const w = crackWidth(bendStress(m1, asOf(19, 125), effDepthOf('botIn', BOX.tBot)).ss, 50, 125, 19);
+  assert.ok(w.w < w.wa);
 });
 
 test('配筋図の @250 で造ると、受け取った計算書の底版の中の曲げで σs が許容値を超える(B2-5)', () => {

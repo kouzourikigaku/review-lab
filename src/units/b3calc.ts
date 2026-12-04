@@ -81,7 +81,7 @@ export function kirschAvg(e: number, a = HOLE.a) {
 
 // ======================================================================
 // B3-5 材料と形の非線形
-/** 図B3.5-1: 鉄筋コンクリートの梁の荷重-変位(3 本の直線。ひび割れ・降伏) */
+/** 図B3.5-2: 鉄筋コンクリートの梁の荷重-変位(3 本の直線。ひび割れ・降伏) */
 export const TRI = { Pc: 30, uc: 0.75, Py: 150, uy: 9, K3: 1 }; // kN・mm
 export function resist(u: number, c = TRI) {
   if (u <= c.uc) return (c.Pc / c.uc) * u;
@@ -106,7 +106,7 @@ export function incremental(dP: number, Pmax: number, iterate: boolean) {
   }
   return pts;
 }
-/** 図B3.5-2: 材料係数を掛ける位置(A1-3 の断面。As 1,520、fy 345、f'c 24) */
+/** 図B3.5-3: 材料係数を掛ける位置(A1-3 の断面。As 1,520、fy 345、f'c 24) */
 export function factorPlace(gc: number) {
   const base = flexure(1520);
   const a = flexure(1520, 400, 600, 24 / gc);

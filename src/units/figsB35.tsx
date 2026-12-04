@@ -8,7 +8,7 @@ import { TRI, factorPlace, incremental, resist, uOf } from './b3calc.ts';
 import { GRAY, GREEN, I, Is, NAVY, SVG_STYLE, Status, given, halo, tn } from './figKit.tsx';
 
 // ======================================================================
-/** 図B3.5-1: 荷重増分と不釣り合い力(解き方を切り替え、荷重の段の ○ を上下に動かす) */
+/** 図B3.5-2: 荷重増分と不釣り合い力(解き方を切り替え、荷重の段の ○ を上下に動かす) */
 type Mode = 'big' | 'small' | 'iter';
 const MODES: Record<Mode, { dP: number; it: boolean; name: string }> = {
   big: { dP: 20, it: false, name: '反復なし・増分 20 kN' },
@@ -53,7 +53,7 @@ export function IncFig() {
   const dP = given(`荷重 P = ${q.P} kN`, String.raw`P = ${q.P}\ \mathrm{kN}\ \ (\text{つかんで動かした段})`, `増分 ${md.dP} kN で ${PMAX} kN まで進める。`);
   const last = pts[n];
   return (
-    <Fig n="B3.5-1" title="荷重増分と収束: 反復しないと、剛性が落ちた所で不釣り合い力が残り、変位を小さく見積もる" caption="鉄筋コンクリートの梁の荷重-変位の関係を、3 本の直線で表した例(値は例)。黒の線が正しい関係。">
+    <Fig n="B3.5-2" title="荷重増分と収束: 反復しないと、剛性が落ちた所で不釣り合い力が残り、変位を小さく見積もる" caption="鉄筋コンクリートの梁の荷重-変位の関係を、3 本の直線で表した例(値は例)。黒の線が正しい関係。">
       <p className="text-[13px] text-ink-dim">ボタンで解き方を切り替える。縦の軸の ○ をつかんで上下に動かすと、見る荷重の段が変わる。</p>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
         <Seg value={mode} options={(Object.keys(MODES) as Mode[]).map((k) => [k, MODES[k].name])} onChange={setMode} />
@@ -109,7 +109,7 @@ export function IncFig() {
 }
 
 // ======================================================================
-/** 図B3.5-2: 材料係数を掛ける位置(係数の ○ を左右に動かす) */
+/** 図B3.5-3: 材料係数を掛ける位置(係数の ○ を左右に動かす) */
 export function FactorFig() {
   const [gc, setGc] = useState(1.3);
   const svg = useRef<SVGSVGElement>(null);
@@ -143,7 +143,7 @@ export function FactorFig() {
     ['(2) 耐力を割る', r.onCap, dCap, C.red],
   ];
   return (
-    <Fig n="B3.5-2" title="安全係数を掛ける位置: 強度を下げて解くか、得られた耐力を下げるかで、答えが大きく違う" caption="A1-3 の鉄筋コンクリートの断面の曲げ耐力。コンクリートの材料係数だけを変えた場合(鉄筋は 1.0)。">
+    <Fig n="B3.5-3" title="安全係数を掛ける位置: 強度を下げて解くか、得られた耐力を下げるかで、答えが大きく違う" caption="A1-3 の鉄筋コンクリートの断面の曲げ耐力。コンクリートの材料係数だけを変えた場合(鉄筋は 1.0)。">
       <p className="text-[13px] text-ink-dim">下の軸の ○ をつかんで左右に動かすと、コンクリートの材料係数が変わる。</p>
       <svg ref={svg} viewBox="0 30 480 230" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="材料係数を掛ける位置と曲げ耐力">
         {rows.map(([name, M, d, col], i) => (

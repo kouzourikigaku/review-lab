@@ -6,6 +6,7 @@ import { SEE_B31 } from "../units/caseB31.tsx";
 import { SEE_B32 } from "../units/caseB32.tsx";
 import { SEE_B33 } from "../units/caseB33.tsx";
 import { SEE_B34 } from "../units/caseB34.tsx";
+import { SEE_B35 } from "../units/caseB35.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -358,15 +359,16 @@ const ROWS: Row[] = [
     point: "ひび割れ・降伏を考える必要があるか。線形の結果で足りるか。",
     open: ["fem"],
     cmp: ["c4"],
-    see: "ひび割れ後の剛性の低下を考えずに、開口の周りの変形を照査している。",
+    see: SEE_B35,
+    ready: true,
     f: {
-      view: "side",
-      layers: { pipe: true, soil: "ghost", concrete: "solid", rebar: false },
-      hi: ["pipe"],
+      view: "oblique",
+      layers: { pipe: false, soil: "ghost", concrete: "solid", rebar: false },
+      hi: ["bottom"],
       tags: [
         {
-          at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],
-          text: "ひび割れ後の剛性",
+          at: [SEC.cx, SEC.yB - 0.55, 0.1],
+          text: "底版の中央は Mcr を超える?",
           tone: "amber",
         },
       ],

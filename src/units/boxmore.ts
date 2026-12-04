@@ -149,7 +149,7 @@ export type Support = "uniform" | "spring" | "fixed";
  * spring = 底版を地盤の鉛直のばねで支える、fixed = 底版の下を全部止める(固定)。
  * 底版は n に分けて、ばね・支点を節点に置く。水平は節点 0 だけ止める(荷重は左右で釣り合うので反力は 0)。
  */
-export function boxSupport(mode: Support, kScale = 1, o: BoxOpt = {}, n = 24) {
+export function boxSupport(mode: Support, kScale = 1, o: BoxOpt = {}, n = 24, crackMid = 1) {
   const ld = boxLoads(o);
   if (mode === "uniform") {
     // B2-3 と同じ考え方(1 本の部材)
@@ -178,7 +178,11 @@ export function boxSupport(mode: Support, kScale = 1, o: BoxOpt = {}, n = 24) {
   const TL = n + 2;
   const qb = ld.uBot - ld.selfBot; // 底版の上向きの荷重(水圧 − 自重)。地盤が持つ分はばね・支点
   const mems: GMem[] = [];
-  for (let k = 0; k < n; k++) mems.push({ i: k, j: k + 1, t: ld.tBot, qa: qb, qb, qx: 0 });
+  // crackMid = 底版の中央の半分の、ひび割れた後の曲げ剛性の倍率 Ie/Ig(B3-5)
+  for (let k = 0; k < n; k++) {
+    const mid = k >= n / 4 && k < (3 * n) / 4;
+    mems.push({ i: k, j: k + 1, t: ld.tBot, qa: qb, qb, qx: 0, eif: mid ? crackMid : 1 });
+  }
   mems.push({ i: n, j: TR, t: BOX.tWall, qa: ld.pBot * ld.pRight, qb: ld.pTop * ld.pRight, qx: -ld.selfWall });
   mems.push({ i: TR, j: TL, t: BOX.tTop, qa: ld.top, qb: ld.top, qx: 0 });
   mems.push({ i: TL, j: 0, t: BOX.tWall, qa: ld.pTop, qb: ld.pBot, qx: ld.selfWall });
@@ -403,4 +407,18 @@ export function barWeight(s: number, d = 19, len = SITE.length) {
   const n = barCount(len - 0.1, s);
   const one = BOT_IN_LEN * BAR_TBL[d].w;
   return { n, one, W: n * one };
+}
+
+/**
+ * ひび割れ幅 w = 1.1 k1 k2 k3 {4c + 0.7(cs − φ)}(σs/Es + ε'csd)(mm、示方書の形。例)。
+ * k1 = 1.0(異形鉄筋)、k2 = 15/(f'c + 20) + 0.7、k3 = 1(1 段)、ε'csd = 150 × 10⁻⁶、許容 wa = 0.005 c(一般の環境)。
+ * c = かぶり(鉄筋の表面まで、mm)、cs = 鉄筋の間隔、φ = 鉄筋の径
+ */
+export const CRACK = { k1: 1.0, k3: 1.0, ecsd: 150e-6, Es: 2.0e5, waRate: 0.005 } as const;
+export function crackWidth(ss: number, c: number, cs: number, phi: number) {
+  const k2 = 15 / (BOX.fck + 20) + 0.7;
+  const k = 1.1 * CRACK.k1 * k2 * CRACK.k3;
+  const L = 4 * c + 0.7 * (cs - phi);
+  const e = ss / CRACK.Es + CRACK.ecsd;
+  return { k2, k, L, e, w: k * L * e, wa: CRACK.waRate * c };
 }
