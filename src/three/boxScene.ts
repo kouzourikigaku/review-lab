@@ -783,7 +783,7 @@ export class BoxScene {
     this.layerLabels.push({ o: cover, layer: "always" });
     this.coverGroup.add(cover);
     this.scene.add(this.coverGroup);
-    const road = label("道路(車道)", [SEC.xR + 1.2, gl + 0.1, -6], "lbl-dim", [0, 1]);
+    const road = label("道路(車道)", [X0 + 0.6, gl + 0.1, -6], "lbl-dim", [0, 1]);
     this.layerLabels.push({ o: road, layer: "always" });
     this.roadGroup.add(road);
     add(
@@ -791,7 +791,7 @@ export class BoxScene {
         `地下水位 GL−${SITE.gwlDepth.toFixed(1)} m`,
         [SEC.xL - 0.3, GWL, ZF],
         "lbl-blue",
-        [1, 1.15],
+        [1, -0.15],
       ),
       "water",
     );
@@ -1391,7 +1391,7 @@ export class BoxScene {
         m.position.set(x, (yt + yb) / 2, z);
         g.add(m);
       });
-      g.add(label(ex.boring === "recv" ? "報告書の地層(No.2)" : "柱状図 No.1 の位置", [x + 0.25, gl - 1.3, z], `lbl-tag lbl-${ex.boring === "recv" ? "red" : "navy"}`, [0, 0.5]));
+      g.add(label(ex.boring === "recv" ? "報告書の地層(No.2)" : "柱状図 No.1 の位置", [x + 0.25, gl - 3.2, z], `lbl-tag lbl-${ex.boring === "recv" ? "red" : "navy"}`, [0, 0.5]));
       void depth;
     }
     if (ex.springs) {

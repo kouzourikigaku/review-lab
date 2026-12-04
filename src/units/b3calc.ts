@@ -186,7 +186,7 @@ export function sensLimit() {
   const x = (-B - Math.sqrt(B * B - 4 * A * (c - 1))) / (2 * A);
   return 2 ** x;
 }
-/** 図B3.9-2: パラメータごとの照査値の幅(低い側・高い側の値。説明用の仮の数値) */
+/** 図B3.9-3: パラメータごとの照査値の幅(低い側・高い側の値。説明用の仮の数値) */
 export const TORNADO = [
   { name: '地盤ばね', lo: '0.5 倍', hi: '2 倍', vLo: 1.05, vHi: 0.78 },
   { name: 'コンクリートの強度', lo: '−15%', hi: '+15%', vLo: 0.9, vHi: 0.81 },

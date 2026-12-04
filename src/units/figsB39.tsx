@@ -8,7 +8,7 @@ import { SENS, TORNADO, sensFit, sensLimit } from './b3calc.ts';
 import { GRAY, GREEN, NAVY, SVG_STYLE, Status, given, halo, logPos, logVal, tn } from './figKit.tsx';
 
 // ======================================================================
-/** 図B3.9-1: 地盤ばねの感度(ばねの倍率の ○ を左右に動かす。対数の軸) */
+/** 図B3.9-2: 地盤ばねの感度(ばねの倍率の ○ を左右に動かす。対数の軸) */
 const tx = (s: string) => s.replace(/%/g, String.raw`\%`);
 const KLO = 0.25;
 const KHI = 4;
@@ -42,7 +42,7 @@ export function SensFig() {
   };
   const pt = (i: number) => given(`ばねの倍率 ${SENS.k[i]} の照査値 = ${SENS.v[i]}`, String.raw`\text{照査値} = ${SENS.v[i]}\ \ (\text{例題の値})`, '例題の、説明用の仮の数値(作用 ÷ 耐力)。');
   return (
-    <Fig n="B3.9-1" title="感度: 基本値で合格でも、パラメータの幅の中で合否が入れ替わることがある" caption="例題の 3 つの解析の結果(説明用の仮の数値)と、それを通る当てはめの曲線。横軸は地盤ばねの倍率(対数)。">
+    <Fig n="B3.9-2" title="感度: 基本値で合格でも、パラメータの幅の中で合否が入れ替わることがある" caption="例題の 3 つの解析の結果(説明用の仮の数値)と、それを通る当てはめの曲線。横軸は地盤ばねの倍率(対数)。">
       <p className="text-[13px] text-ink-dim">横の軸の ○ をつかんで左右に動かすと、地盤ばねの倍率が変わる。</p>
       <svg ref={svg} viewBox="0 30 480 270" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="地盤ばねの倍率と照査値">
         <rect x={x0} y={Y(1.3)} width={x1 - x0} height={Y(1) - Y(1.3)} fill={C.red} fillOpacity={0.06} pointerEvents="none" />
@@ -102,7 +102,7 @@ export function SensFig() {
 }
 
 // ======================================================================
-/** 図B3.9-2: パラメータごとの照査値の幅(トルネード図。帯を押すと説明) */
+/** 図B3.9-3: パラメータごとの照査値の幅(トルネード図。帯を押すと説明) */
 export function TornadoFig() {
   const [pick, setPick] = useState(0);
   const rows = [...TORNADO].sort((a, b) => Math.abs(b.vLo - b.vHi) - Math.abs(a.vLo - a.vHi));
@@ -117,7 +117,7 @@ export function TornadoFig() {
     note: 'ほかのパラメータは基本値のまま、1 つだけを低い側・高い側に振った結果(説明用の仮の数値)。',
   });
   return (
-    <Fig n="B3.9-2" title="トルネード図: どのパラメータが結論を左右するかを並べて見る" caption={`基本の照査値 ${base}。各パラメータを 1 つずつ振ったときの照査値の幅(説明用の仮の数値)。幅の大きい順に並べた。`}>
+    <Fig n="B3.9-3" title="トルネード図: どのパラメータが結論を左右するかを並べて見る" caption={`基本の照査値 ${base}。各パラメータを 1 つずつ振ったときの照査値の幅(説明用の仮の数値)。幅の大きい順に並べた。`}>
       <p className="text-[13px] text-ink-dim">帯を押すと、そのパラメータの振り方と結果が下に出る。</p>
       <svg viewBox="0 30 480 250" className="mt-1 w-full select-none" role="group" aria-label="パラメータごとの照査値の幅">
         <line x1={X(base)} y1={44} x2={X(base)} y2={240} stroke={GRAY} pointerEvents="none" />

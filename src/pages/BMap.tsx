@@ -10,6 +10,7 @@ import { SEE_B35 } from "../units/caseB35.tsx";
 import { SEE_B36 } from "../units/caseB36.tsx";
 import { SEE_B37 } from "../units/caseB37.tsx";
 import { SEE_B38 } from "../units/caseB38.tsx";
+import { SEE_B39 } from "../units/caseB39.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -445,7 +446,8 @@ const ROWS: Row[] = [
       "解析の答えを、別の方法・手計算と比べたか。条件を振って結果がどう変わるか。",
     open: ["fem"],
     cmp: ["c3"],
-    see: "FEM の曲げと骨組の曲げを比べていない。地盤のばねを変えたときの感度も無い。",
+    see: SEE_B39,
+    ready: true,
     f: {
       view: "oblique",
       layers: { soil: "ghost", concrete: "solid", rebar: false },

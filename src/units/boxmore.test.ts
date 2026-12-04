@@ -143,6 +143,16 @@ test('浮き上がり: 内空の水を数えると重く出る。埋め戻しの
   near(uplift(h, false).Fs, FS_UPLIFT, 1e-9);
 });
 
+test('検算: 釣り合いは支え方によらず合う。ばねを 0.5〜2 倍に振ると、底版の中央の曲げはわずか、沈下は約 4 倍動く(B3-9)', () => {
+  const g = ['uniform', 'fixed', 'spring'].map((m) => boxSupport(m as 'uniform').ground);
+  near(g[0], g[1], 1e-6);
+  near(g[0], g[2], 1e-6);
+  const r = [0.5, 2].map((k) => boxSupport('spring', k, { dry: true }));
+  const m = r.map((x) => x.members[0].at(SPAN / 2).M);
+  assert.ok((m[0] - m[1]) / m[1] < 0.05);
+  assert.ok(r[0].settle! / r[1].settle! > 3.5);
+});
+
 test('配筋図の @250 で造ると、受け取った計算書の底版の中の曲げで σs が許容値を超える(B2-5)', () => {
   const bot = boxFrame(RECEIVED).members[0];
   let M = -Infinity;
