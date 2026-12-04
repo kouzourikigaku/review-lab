@@ -386,6 +386,15 @@ export const T10 = {
   gapNeed: TEMP.gapNeed,
   wRecv: excWidth(TEMP.gapRecv),
   wNeed: excWidth(TEMP.gapNeed),
+  /** 側壁の外で要る幅の内訳(例の値。合計が gapNeed) */
+  need: [
+    { name: "型枠・締め付け", w: 0.3 },
+    { name: "組み立て・解体の人", w: 0.6 },
+    { name: "防水と保護", w: 0.1 },
+  ],
+  /** 離れごとの切梁の照査の割合(σ/許容、座屈の長さ = 全長) */
+  ratio: (gap: number) => strutCheck(excWidth(gap)).ratio,
+  width: (gap: number) => excWidth(gap),
 };
 export const T11 = (() => {
   const l = excWidth(TEMP.gapNeed);

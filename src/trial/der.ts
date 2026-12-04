@@ -3,7 +3,9 @@ import { BOX, HGT, SPAN, boxFrame, boxLoads, sidePressure, soilOnTop } from "../
 import type { BoxOpt } from "../units/boxcase.ts";
 import { f1, f2, f3 } from "../units/caseDerive.ts";
 import type { Derivation } from "../ui/glossary.tsx";
-import { ALLOW, OPEN, SOIL_N, SV, asOf, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
+import { SY } from "../units/steel.ts";
+import type { StrutSec } from "../units/boxmore.ts";
+import { ALLOW, OPEN, SOIL_N, SV, TEMP, asOf, excWidth, strutCheck, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
 import { T7, T8, T9 } from "./calc.ts";
 import type { CheckRow, T7Mode } from "./calc.ts";
 
@@ -431,5 +433,32 @@ export function quakeDu(w: "site" | "far", which: "top" | "bot" | "du" = "du"): 
       String.raw`${t("差")}\ ${f2(g.uT * 1000)} - ${f2(g.uB * 1000)} = ${f2(g.du * 1000)}\ ${t("mm")}`,
     ],
     "深さ z の変位は、地表の変位 × cos(πz / 2H)(H = 基盤の深さ)。箱は、上と下で地盤が別々に動いた差だけ、斜めに押し曲げられる。箱にかかる力は、地表の大きさでなく、この差にほぼ比例する。",
+  );
+}
+
+// ---------------------------------------------------------------- T10・T11 仮設(離れと切梁)
+/** 掘削の幅(= 切梁の長さ) */
+export function excD(gap: number): Derivation {
+  return d(
+    `掘削の幅(離れ ${f1(gap)} m)`,
+    [String.raw`${t("骨組の幅")}\ ${f2(SPAN)} + ${t("側壁の厚さ")}\ ${f2(BOX.tWall)} + 2 \times ${t("離れ")}\ ${f1(gap)} = ${f2(excWidth(gap))}\ ${t("m")}`],
+    "土留めの壁の内面の間の幅。切梁は、この幅を突っ張る(切梁の長さ)。骨組の幅は側壁の中心の間なので、側壁の厚さ(半分 × 2)を足すと外面の間になる。",
+  );
+}
+
+/** 切梁の座屈の照査(長さ l m、断面 sec) */
+export function strutD(l: number, sec: StrutSec = TEMP.sec, label = ""): Derivation {
+  const c = strutCheck(l, TEMP.N, sec);
+  const curve = c.lb <= 0.2 ? "1" : c.lb <= 1 ? String.raw`1.109 - 0.545\bar{\lambda}` : String.raw`\dfrac{1}{0.773 + \bar{\lambda}^2}`;
+  return d(
+    `切梁の照査(${sec.name.split("×")[0]}、長さ ${f2(l)} m${label ? `、${label}` : ""})`,
+    [
+      String.raw`\lambda = \dfrac{${f1(l * 1000)}}{${f1(sec.iy)}} = ${f1(c.lam)},\quad \bar{\lambda} = \dfrac{\lambda}{\pi}\sqrt{\dfrac{\sigma_y}{${t("E")}}} = ${f3(c.lb)}`,
+      String.raw`\dfrac{\sigma_{cr}}{\sigma_y} = ${curve} = ${f3(c.scr / SY)}`,
+      String.raw`${t("許容")} = \dfrac{${f3(c.scr / SY)} \times ${SY}}{1.7} \times 1.5 = ${f1(c.sca)}\ ${t("N/mm²")}`,
+      String.raw`\sigma = \dfrac{${TEMP.N} \times 10^3}{${sec.A}} = ${f1(c.s)}\ ${t("N/mm²")}`,
+      String.raw`${t("割合")}\ \dfrac{${f1(c.s)}}{${f1(c.sca)}} = ${f3(c.s / c.sca)}`,
+    ],
+    `座屈の長さ = 切梁の全長(中間杭なし)、弱い向きの断面二次半径 ${sec.iy} mm、断面積 ${sec.A} mm²。軸力 ${TEMP.N} kN は施工計画書の土留めの計算の値(例)。耐荷力の曲線は道路橋の柱の曲線の形、安全率 1.7、仮設の割増し 1.5。割合が 1 以下で OK。`,
   );
 }
