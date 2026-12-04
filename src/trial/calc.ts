@@ -401,6 +401,7 @@ export const T11 = (() => {
   const b = strutBuckle(l);
   const c = strutCheck(l);
   const cf = strutCheck(l, TEMP.N, TEMP.secFix);
+  const c0 = strutCheck(excWidth(TEMP.gapRecv));
   return {
     l,
     N: TEMP.N,
@@ -418,6 +419,17 @@ export const T11 = (() => {
     /** 製作の許容の曲がり L/1000 を入れた目安の倍率 */
     perry: b.perryAt((l * 1000) / 1000).f,
     e0: (l * 1000) / 1000,
+    /** 切梁の水平の間隔を狭めた案(軸力は間隔に比例) */
+    narrow: (() => {
+      const sp = 2.5;
+      const N = (TEMP.N * sp) / TEMP.spacing;
+      return { sp, N, ratio: strutCheck(l, N).ratio };
+    })(),
+    spacing: TEMP.spacing,
+    lOld: excWidth(TEMP.gapRecv),
+    ratioOld: c0.ratio,
+    /** 中間杭で座屈の長さを短くした時(当初の計算の前提) */
+    ratioPile: strutCheck(TEMP.lRecv).ratio,
   };
 })();
 

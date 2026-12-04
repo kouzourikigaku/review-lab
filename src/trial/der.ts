@@ -5,8 +5,8 @@ import { f1, f2, f3 } from "../units/caseDerive.ts";
 import type { Derivation } from "../ui/glossary.tsx";
 import { SY } from "../units/steel.ts";
 import type { StrutSec } from "../units/boxmore.ts";
-import { ALLOW, OPEN, SOIL_N, SV, TEMP, asOf, excWidth, strutCheck, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
-import { T7, T8, T9 } from "./calc.ts";
+import { ALLOW, OPEN, SOIL_N, SV, TEMP, asOf, excWidth, strutBuckle, strutCheck, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
+import { T7, T8, T9, T11 } from "./calc.ts";
 import type { CheckRow, T7Mode } from "./calc.ts";
 
 const d = (title: string, lines: string[], note?: string): Derivation => ({ title, lines, note });
@@ -447,8 +447,8 @@ export function excD(gap: number): Derivation {
 }
 
 /** 切梁の座屈の照査(長さ l m、断面 sec) */
-export function strutD(l: number, sec: StrutSec = TEMP.sec, label = ""): Derivation {
-  const c = strutCheck(l, TEMP.N, sec);
+export function strutD(l: number, sec: StrutSec = TEMP.sec, label = "", N: number = TEMP.N): Derivation {
+  const c = strutCheck(l, N, sec);
   const curve = c.lb <= 0.2 ? "1" : c.lb <= 1 ? String.raw`1.109 - 0.545\bar{\lambda}` : String.raw`\dfrac{1}{0.773 + \bar{\lambda}^2}`;
   return d(
     `切梁の照査(${sec.name.split("×")[0]}、長さ ${f2(l)} m${label ? `、${label}` : ""})`,
@@ -456,9 +456,59 @@ export function strutD(l: number, sec: StrutSec = TEMP.sec, label = ""): Derivat
       String.raw`\lambda = \dfrac{${f1(l * 1000)}}{${f1(sec.iy)}} = ${f1(c.lam)},\quad \bar{\lambda} = \dfrac{\lambda}{\pi}\sqrt{\dfrac{\sigma_y}{${t("E")}}} = ${f3(c.lb)}`,
       String.raw`\dfrac{\sigma_{cr}}{\sigma_y} = ${curve} = ${f3(c.scr / SY)}`,
       String.raw`${t("許容")} = \dfrac{${f3(c.scr / SY)} \times ${SY}}{1.7} \times 1.5 = ${f1(c.sca)}\ ${t("N/mm²")}`,
-      String.raw`\sigma = \dfrac{${TEMP.N} \times 10^3}{${sec.A}} = ${f1(c.s)}\ ${t("N/mm²")}`,
+      String.raw`\sigma = \dfrac{${f1(N)} \times 10^3}{${sec.A}} = ${f1(c.s)}\ ${t("N/mm²")}`,
       String.raw`${t("割合")}\ \dfrac{${f1(c.s)}}{${f1(c.sca)}} = ${f3(c.s / c.sca)}`,
     ],
-    `座屈の長さ = 切梁の全長(中間杭なし)、弱い向きの断面二次半径 ${sec.iy} mm、断面積 ${sec.A} mm²。軸力 ${TEMP.N} kN は施工計画書の土留めの計算の値(例)。耐荷力の曲線は道路橋の柱の曲線の形、安全率 1.7、仮設の割増し 1.5。割合が 1 以下で OK。`,
+    `座屈の長さ = 切梁の全長(中間杭なし)、弱い向きの断面二次半径 ${sec.iy} mm、断面積 ${sec.A} mm²。軸力 ${f1(N)} kN は施工計画書の土留めの計算の値(例)。耐荷力の曲線は道路橋の柱の曲線の形、安全率 1.7、仮設の割増し 1.5。割合が 1 以下で OK。`,
+  );
+}
+
+/** 切梁の弾性座屈(まっすぐな理想の柱、固有値解析と同じ値) */
+export function eigD(sec: StrutSec = TEMP.sec, l: number = T11.l): Derivation {
+  const b = strutBuckle(l, sec);
+  return d(
+    `理想の柱の座屈(${sec.name.split("×")[0]}、固有値解析)`,
+    [
+      String.raw`\lambda = \dfrac{${f1(l * 1000)}}{${f1(sec.iy)}} = ${f1(b.weak.lam)}`,
+      String.raw`\sigma_e = \dfrac{\pi^2 \times ${t("E")}}{\lambda^2} = \dfrac{\pi^2 \times 200000}{${f1(b.weak.lam)}^2} = ${f1(b.weak.se)}\ ${t("N/mm²")}`,
+      String.raw`${t("倍率")}\ \dfrac{\sigma_e}{\sigma} = \dfrac{${f1(b.weak.se)}}{${f1(b.s)}} = ${f2(b.fEig)}`,
+    ],
+    "まっすぐで、どこまでも弾性の柱が座屈する応力(オイラーの式)。FEM の座屈の固有値解析は、この値(座屈の荷重 ÷ いまの荷重)を出す。実物の柱は少し曲がっていて、鋼には製作の時の応力が残り、降伏もするので、これより低い荷重で耐えられなくなる。",
+  );
+}
+/** 耐荷力の曲線で見た倍率 */
+export function curveD(sec: StrutSec = TEMP.sec, l: number = T11.l): Derivation {
+  const b = strutBuckle(l, sec);
+  return d(
+    `実物の柱の耐荷力(${sec.name.split("×")[0]}、曲線)`,
+    [
+      String.raw`\bar{\lambda} = ${f3(b.weak.lb)},\quad \dfrac{\sigma_{cr}}{\sigma_y} = ${f3(b.weak.ratio)}`,
+      String.raw`\sigma_{cr} = ${f3(b.weak.ratio)} \times ${SY} = ${f1(b.weak.scr)}\ ${t("N/mm²")}`,
+      String.raw`${t("倍率")}\ \dfrac{\sigma_{cr}}{\sigma} = \dfrac{${f1(b.weak.scr)}}{${f1(b.s)}} = ${f2(b.fCurve)}`,
+    ],
+    "道路橋の柱の基準耐荷力曲線の形。少し曲がっていること・残っている応力・降伏を、多くの試験から見込んだ曲線。",
+  );
+}
+/** 要る倍率 */
+export function needD(): Derivation {
+  return d(
+    "切梁に要る倍率",
+    [String.raw`\dfrac{${t("安全率")}\ 1.7}{${t("仮設の割増し")}\ 1.5} = ${f3(1.7 / 1.5)}`],
+    "許容応力 = 耐荷力 ÷ 1.7 × 1.5 で照査するのと同じ判定を、「耐える力 ÷ いまの力」の倍率で書いた時に要る値。",
+  );
+}
+/** 製作の許容の曲がりを入れた柱(ペリーの式) */
+export function perryD(): Derivation {
+  const b = strutBuckle(T11.l);
+  const p = b.perryAt(T11.e0);
+  return d(
+    "曲がりを入れた柱の耐える力(ペリーの式)",
+    [
+      String.raw`${t("初めの曲がり")}\ ${t("L/1000")} = ${f1(T11.e0)}\ ${t("mm")}`,
+      String.raw`${t("η")} = \dfrac{${f1(T11.e0)} \times ${TEMP.sec.b / 2}}{${f1(TEMP.sec.iy)}^2} = ${f3(p.eta)}`,
+      String.raw`${t("縁が降伏する応力")}\ ${f1(p.su)}\ ${t("N/mm²")}`,
+      String.raw`${t("倍率")}\ \dfrac{${f1(p.su)}}{${f1(b.s)}} = ${f2(p.f)}`,
+    ],
+    "長さの 1/1000 の曲がり(製作の許容の目安)だけを入れて、柱の縁が降伏する応力を求めた(ペリーの式)。残っている応力や、現場での曲がり・偏心は入っていない。設計の曲線は、これらも見込んで、さらに低い。",
   );
 }
