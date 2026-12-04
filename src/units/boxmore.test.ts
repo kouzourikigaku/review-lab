@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SPAN, boxFrame } from './boxcase.ts';
-import { ALLOW, KV, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
+import { BOX, RECEIVED, SITE, SPAN, boxFrame } from './boxcase.ts';
+import { ALLOW, KV, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
 
 const near = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
@@ -82,4 +82,18 @@ test('荷重のケース: 水位が低い時は、版の中央の曲げが大き
   assert.ok(at({ dry: true }, '頂版', 'mid') > at({}, '頂版', 'mid'));
   assert.ok(at({ dry: true }, '底版', 'mid') > at({}, '底版', 'mid'));
   assert.ok(at({ dry: true }, '底版', 'end') < at({}, '底版', 'end'));
+});
+
+test('せん断の照査(B2-4): 受け取った断面力では底版の左のハンチの端で τ > τa、直した断面力ではハンチの端の全部で τ ≤ τa', () => {
+  const face = BOX.tWall / 2 + SITE.haunch;
+  const d = effDepthOf('botOut', BOX.tBot);
+  const tR = shearStress(boxFrame(RECEIVED).members[0].at(face).V, d);
+  assert.ok(tR > ALLOW.ta);
+  for (const o of [{}, { dry: true }]) {
+    const f = boxFrame(o);
+    for (const [k, t, fc] of [[0, BOX.tBot, 'botOut'], [2, BOX.tTop, 'topOut']] as const) {
+      const m = f.members[k];
+      for (const x of [face, m.len - face]) assert.ok(shearStress(m.at(x).V, effDepthOf(fc, t)) <= ALLOW.ta);
+    }
+  }
 });

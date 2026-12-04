@@ -1,5 +1,6 @@
 // B シリーズの地図: 通しの案件(ボックスカルバート)の成果品の、どこを各単元で見るか
 import { SEE_B22 } from "../units/caseB22.tsx";
+import { SEE_B24 } from "../units/caseB24.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -221,7 +222,8 @@ const ROWS: Row[] = [
     point: "照査式・判定の基準が正しく、照査すべき断面と項目が漏れていないか。",
     open: ["c4"],
     cmp: ["c3", "std"],
-    see: "隅の曲げの符号が逆に出た所で、外側の鉄筋の照査が無い(照査漏れ)。",
+    see: SEE_B24,
+    ready: true,
     f: {
       view: "oblique",
       layers: { rebar: false, concrete: "solid", soil: "ghost" },

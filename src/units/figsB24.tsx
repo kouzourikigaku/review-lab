@@ -43,7 +43,7 @@ const COV_ASK: Record<Cov, string> = {
 const MEMBER_NAME: Record<Member, string> = { col: '鋼製の柱(圧縮と曲げ)', wall: '鉄筋コンクリートの擁壁' };
 
 // ======================================================================
-/** 図B2.4-1: 照査マトリクス(計算書の状態の欄を押して切り替える) */
+/** 図B2.4-2: 照査マトリクス(計算書の状態の欄を押して切り替える) */
 export function MatrixFig() {
   const [mem, setMem] = useState<Member>('col');
   const [st, setSt] = useState<Record<Member, Cov[]>>({ col: MATRIX.col.map((r) => r.st), wall: MATRIX.wall.map((r) => r.st) });
@@ -53,7 +53,7 @@ export function MatrixFig() {
   const cycle = (i: number) => setSt({ ...st, [mem]: cur.map((v, j) => (j === i ? COV_ORDER[(COV_ORDER.indexOf(v) + 1) % COV_ORDER.length] : v)) });
   const reset = () => setSt({ ...st, [mem]: MATRIX[mem].map((r) => r.st) });
   return (
-    <Fig n="B2.4-1" title="照査マトリクス: 壊れ方ごとに照査を対応させ、空いた欄を探す" caption="部材の起こりうる壊れ方を先に並べ、計算書の照査を当てはめた表(状態は例。鋼製の柱は例題の表)。">
+    <Fig n="B2.4-2" title="照査マトリクス: 壊れ方ごとに照査を対応させ、空いた欄を探す" caption="部材の起こりうる壊れ方を先に並べ、計算書の照査を当てはめた表(状態は例。鋼製の柱は例題の表)。">
       <p className="text-[13px] text-ink-dim">部材を切り替える。「計算書」の欄を押すと、状態が ○ → △ → × → 対象外 と変わる。手もとの計算書で埋めてみる。</p>
       <Seg value={mem} options={(['col', 'wall'] as Member[]).map((k) => [k, MEMBER_NAME[k]] as [Member, string])} onChange={setMem} />
       <div className="mt-2 overflow-x-auto">
@@ -102,7 +102,7 @@ export function MatrixFig() {
 }
 
 // ======================================================================
-/** 図B2.4-2: H 形鋼の梁の横ねじれ座屈(固定点の間隔 Lb の ○ を左右に動かす) */
+/** 図B2.4-3: H 形鋼の梁の横ねじれ座屈(固定点の間隔 Lb の ○ を左右に動かす) */
 export function LtbFig() {
   const [Lb, setLb] = useState(8);
   const svg = useRef<SVGSVGElement>(null);
@@ -170,7 +170,7 @@ export function LtbFig() {
   const dLb = given(`固定点の間隔 Lb = ${tn(Lb, 1)} m`, String.raw`L_b = ${tn(Lb, 1)}\ \mathrm{m}\ \ (\text{つかんで動かした値})`, '圧縮側のフランジの横のずれを止める点の間隔。');
   const col = r.okLtb ? GREEN : C.red;
   return (
-    <Fig n="B2.4-2" title="照査漏れの例: 横ねじれ座屈を見ないと、応力度だけでは OK に見える" caption={`H-${HB.h}×${HB.b}×${HB.tw}×${HB.tf} の梁(SS400 相当、σy = ${HB.sy} N/mm²)。曲げの耐力は降伏と弾性の横ねじれ座屈の小さい方とした簡略の図で、設計の式ではない。設計の曲げ ${HB.Md} kN·m は例の値。`}>
+    <Fig n="B2.4-3" title="照査漏れの例: 横ねじれ座屈を見ないと、応力度だけでは OK に見える" caption={`H-${HB.h}×${HB.b}×${HB.tw}×${HB.tf} の梁(SS400 相当、σy = ${HB.sy} N/mm²)。曲げの耐力は降伏と弾性の横ねじれ座屈の小さい方とした簡略の図で、設計の式ではない。設計の曲げ ${HB.Md} kN·m は例の値。`}>
       <p className="text-[13px] text-ink-dim">横軸の紺の ○ をつかんで左右に動かすと、固定点の間隔(横つなぎの間隔)が変わる。</p>
       <svg ref={svg} viewBox="0 40 480 300" className="mt-1 w-full select-none" style={{ touchAction: 'pinch-zoom' }} role="group" aria-label="固定点の間隔と、横ねじれ座屈">
         {/* 略図 */}

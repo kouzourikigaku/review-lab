@@ -114,7 +114,7 @@ export function beamMax(s: Support, c = PC) {
 
 // ======================================================================
 // B2-4 照査式・判定基準・照査漏れの確認
-/** 図B2.4-1: 照査マトリクス(部材ごとの壊れ方と、計算書の状態の例) */
+/** 図B2.4-2: 照査マトリクス(部材ごとの壊れ方と、計算書の状態の例) */
 export type Cov = 'done' | 'part' | 'miss' | 'na';
 export interface ModeRow {
   mode: string;
@@ -148,7 +148,7 @@ export function covCount(sts: Cov[]) {
   return { ...c, n: sts.length };
 }
 
-/** 図B2.4-2: H 形鋼 H-400×200×8×13 の横ねじれ座屈(弾性)と降伏モーメント */
+/** 図B2.4-3: H 形鋼 H-400×200×8×13 の横ねじれ座屈(弾性)と降伏モーメント */
 export const HB = { h: 400, b: 200, tw: 8, tf: 13, E: 2.0e5, G: 7.7e4, sy: 235, Md: 200 };
 export function hProps(c = HB) {
   const hw = c.h - 2 * c.tf;

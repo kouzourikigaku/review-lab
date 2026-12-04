@@ -580,7 +580,7 @@ const NODE_XY: [number, number][] = [
 const PARTS: Part[] = ["bottom", "right", "top", "left"];
 const MNAME = ["底版", "右側壁", "頂版", "左側壁"];
 /** 部材 k の位置 x(始点から、m)の骨組の座標 */
-function ptOf(k: number, x: number): [number, number] {
+export function ptOf(k: number, x: number): [number, number] {
   const [x0, y0, x1, y1] = ENDS[k];
   const L = Math.hypot(x1 - x0, y1 - y0);
   return [x0 + ((x1 - x0) * x) / L, y0 + ((y1 - y0) * x) / L];
@@ -1073,7 +1073,7 @@ export function ForceFig() {
 }
 
 // ======================================================================
-type PeakRow = {
+export type PeakRow = {
   name: string;
   pos: string;
   k: number;
@@ -1081,7 +1081,10 @@ type PeakRow = {
   xs: number;
 };
 function peakRows(calc: Calc): PeakRow[] {
-  const r = boxFrame(optOf(calc));
+  return peakRowsOf(boxFrame(optOf(calc)));
+}
+/** 照査の位置(計算書 4.1): 部材の端 = ハンチの端、版の中 = 正の曲げの最大。B2-4 も同じ位置を使う */
+export function peakRowsOf(r: ReturnType<typeof boxFrame>): PeakRow[] {
   const [bot, , top] = r.members;
   const face = BOX.tWall / 2 + SITE.haunch; // 版のハンチの端(節点から)
   const fTop = BOX.tTop / 2 + SITE.haunch; // 側壁の上のハンチの端
