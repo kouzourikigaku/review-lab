@@ -8,7 +8,7 @@ import { SPR, THERM, rotSpring, thermal } from './b3calc.ts';
 import { GRAY, I, Is, NAVY, SVG_STYLE, Status, VIOLET, given, halo, logPos, logVal, tn } from './figKit.tsx';
 
 // ======================================================================
-/** 図B3.3-1: 支点の回転ばね(ばねの ○ を左右に動かす。対数の軸) */
+/** 図B3.3-2: 支点の回転ばね(ばねの ○ を左右に動かす。対数の軸) */
 const KLO = 100;
 const KHI = 1e7;
 export function SpringFig() {
@@ -49,7 +49,7 @@ export function SpringFig() {
   };
   const dK = given(`回転ばね k = ${kLabel} kN·m/rad`, atPin ? String.raw`k = 0\ \ (\text{ピン})` : atFix ? String.raw`k = \infty\ \ (\text{固定})` : String.raw`k = ${tn(k, 0)}\ \mathrm{kN\cdot m/rad}\ \ (\text{つかんで動かした値})`, '支点が 1 rad 回るのに要る曲げ。ボルト接合・支承・基礎の回転のしにくさ。');
   return (
-    <Fig n="B3.3-1" title="支点の回転ばね: 固定とピンの間で、中央の曲げは 15〜45 kN·m の間を動く" caption="例題のスパン 6 m・等分布荷重 10 kN/m の梁の両端に、同じ回転ばねを入れた場合。EI は例の値。">
+    <Fig n="B3.3-2" title="支点の回転ばね: 固定とピンの間で、中央の曲げは 15〜45 kN·m の間を動く" caption="例題のスパン 6 m・等分布荷重 10 kN/m の梁の両端に、同じ回転ばねを入れた場合。EI は例の値。">
       <p className="text-[13px] text-ink-dim">下の軸の ○ をつかんで左右に動かすと、両端の回転ばねの剛さが変わる(対数の軸。左の端がピン、右の端が固定)。</p>
       <svg ref={svg} viewBox="0 30 480 290" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="支点の回転ばねと曲げ">
         <text x={bx0} y={48} fontSize={12} fill={C.dim}>
@@ -103,7 +103,7 @@ export function SpringFig() {
 }
 
 // ======================================================================
-/** 図B3.3-2: 拘束のしすぎ(温度の伸びを止める水平ばね。ばねの ○ を動かす) */
+/** 図B3.3-3: 拘束のしすぎ(温度の伸びを止める水平ばね。ばねの ○ を動かす) */
 const KH_LO = 1e3;
 const KH_HI = 1e8;
 export function ThermFig() {
@@ -140,7 +140,7 @@ export function ThermFig() {
   const dd = given(`自由に伸びる量 = ${tn(r.d0 * 1000, 1)} mm`, String.raw`\alpha\,\Delta T\,L = ${THERM.alpha} \times ${dT} \times ${THERM.L} \times 10^3 = ${tn(r.d0 * 1000, 1)}\ \mathrm{mm}`, '拘束がなければ、この長さだけ伸びて応力は生じない。');
   const wN = 300 * (r.N / 800);
   return (
-    <Fig n="B3.3-2" title="拘束のしすぎ: 両端の水平の移動を止めると、温度の変化だけで大きな軸力が出る" caption="長さ 20 m の梁(軸の剛性 EA・断面積・線膨張係数は例の値)の両端に、同じ水平ばねを入れた模式。">
+    <Fig n="B3.3-3" title="拘束のしすぎ: 両端の水平の移動を止めると、温度の変化だけで大きな軸力が出る" caption="長さ 20 m の梁(軸の剛性 EA・断面積・線膨張係数は例の値)の両端に、同じ水平ばねを入れた模式。">
       <p className="text-[13px] text-ink-dim">下の軸の ○ をつかんで左右に動かすと、支点の水平ばねの剛さが変わる(対数の軸)。ボタンで温度の変化を切り替える。</p>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
         <span>温度の変化</span>

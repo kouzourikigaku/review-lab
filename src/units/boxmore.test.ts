@@ -90,6 +90,18 @@ test('メッシュの収束: 帯の曲げは次数 2 で外挿値に収束し、
   assert.ok(f.peak(25) > f.peak(50) && f.peak(50) > f.peak(100));
 });
 
+test('底版の下を固定すると、底版の中央の曲げがほぼ 0 で、地盤の反力に引張が出る(B3-3)', () => {
+  const fx = boxSupport('fixed');
+  const sp = boxSupport('spring');
+  const mid = (r: ReturnType<typeof boxSupport>) => r.members[0].at(SPAN / 2).M;
+  assert.ok(Math.abs(mid(fx)) < 1);
+  assert.ok(mid(sp) > 45);
+  const g = (r: ReturnType<typeof boxSupport>) => r.pressure.map((p) => p.p - r.ld.uBot);
+  assert.ok(Math.min(...g(fx)) < 0);
+  assert.ok(Math.min(...g(sp)) > 0);
+  near(fx.ground, sp.ground, 1e-6);
+});
+
 test('配筋図の @250 で造ると、受け取った計算書の底版の中の曲げで σs が許容値を超える(B2-5)', () => {
   const bot = boxFrame(RECEIVED).members[0];
   let M = -Infinity;

@@ -44,7 +44,7 @@ export function offset(e: number, c = COMP) {
 
 // ======================================================================
 // B3-3 境界条件・接触・荷重入力
-/** 図B3.3-1: 両端に回転ばね k(kN·m/rad)がある梁の等分布荷重(例題の 6 m・10 kN/m) */
+/** 図B3.3-2: 両端に回転ばね k(kN·m/rad)がある梁の等分布荷重(例題の 6 m・10 kN/m) */
 export const SPR = { L: 6, w: 10, EI: 2.0e4 };
 export function rotSpring(k: number, c = SPR) {
   const MF = (c.w * c.L ** 2) / 12;
@@ -52,7 +52,7 @@ export function rotSpring(k: number, c = SPR) {
   const Mmid = (c.w * c.L ** 2) / 8 - Me;
   return { MF, Me, Mmid, fix: Me / MF };
 }
-/** 図B3.3-2: 温度で伸びる梁の、支点の水平ばね K(kN/m、両端)による軸力 */
+/** 図B3.3-3: 温度で伸びる梁の、支点の水平ばね K(kN/m、両端)による軸力 */
 export const THERM = { L: 20, EA: 2.0e6, A: 10000, alpha: 1.2e-5 }; // m・kN・mm²・1/℃
 export function thermal(dT: number, K: number, c = THERM) {
   const d0 = c.alpha * dT * c.L; // m

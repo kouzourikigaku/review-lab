@@ -4,6 +4,7 @@ import { SEE_B24 } from "../units/caseB24.tsx";
 import { S_DRAW, SEE_B25 } from "../units/caseB25.tsx";
 import { SEE_B31 } from "../units/caseB31.tsx";
 import { SEE_B32 } from "../units/caseB32.tsx";
+import { SEE_B33 } from "../units/caseB33.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -313,7 +314,8 @@ const ROWS: Row[] = [
     point: "支えと荷重の入れ方が、実物と骨組の計算に合っているか。",
     open: ["fem"],
     cmp: ["c3", "survey"],
-    see: "底版の下を固定にして、地盤のばねにしていない。底版の曲げが小さく出る。",
+    see: SEE_B33,
+    ready: true,
     f: {
       extra: { springs: "fixed" },
       view: "oblique",
