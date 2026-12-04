@@ -113,11 +113,11 @@ export function rowSs(r: CheckRow, label = ""): Derivation {
     `${r.name}の${r.pos}の鉄筋の応力${label ? `(${label})` : ""}`,
     [
       String.raw`${t("曲げ")}\ ${f2(Math.abs(r.M))}\ ${t("kN·m")},\quad ${t("鉄筋")}\ D${r.bar.d}@${r.bar.s}\ (${f1(As)}\ ${t("mm²")}),\quad d = ${f1(r.d)}\ ${t("mm")}`,
-      String.raw`k = ${f3(b.k)},\quad j = 1 - k/3 = ${f3(b.j)}`,
-      String.raw`\sigma_s = \dfrac{M}{A_s\,j\,d} = \dfrac{${f2(Math.abs(r.M))} \times 10^6}{${f1(As)} \times ${f3(b.j)} \times ${f1(r.d)}} = ${f1(b.ss)}\ ${t("N/mm²")}`,
+      String.raw`k = ${f3(b.k)},\quad \text{j} = 1 - k/3 = ${f3(b.j)}`,
+      String.raw`\sigma_s = \dfrac{M}{A_s\,\text{j}\,d} = \dfrac{${f2(Math.abs(r.M))} \times 10^6}{${f1(As)} \times ${f3(b.j)} \times ${f1(r.d)}} = ${f1(b.ss)}\ ${t("N/mm²")}`,
       String.raw`${t("許容")}\ ${ALLOW.ssa}\ ${t("N/mm²")}`,
     ],
-    `${r.side}が引っ張られる(${r.side}の鉄筋で持つ)。荷重のケース ${r.cs}(1 = 地下水あり、2 = 地下水が箱より下)。k は中立軸の位置の割合(ヤング係数比 n = ${ALLOW.n})。`,
+    `${r.side}が引っ張られる(${r.side}の鉄筋で持つ)。荷重のケース ${r.cs}(1 = 地下水あり、2 = 地下水が箱より下)。k は中立軸の位置の割合、j は押す力と引く力の距離の割合(ヤング係数比 n = ${ALLOW.n})。`,
   );
 }
 /** せん断の応力 */
@@ -138,7 +138,7 @@ export function rowSc(r: CheckRow): Derivation {
   return d(
     `${r.name}の${r.pos}のコンクリートの応力`,
     [
-      String.raw`\sigma_c = \dfrac{2M}{k\,j\,b\,d^2} = \dfrac{2 \times ${f2(Math.abs(r.M))} \times 10^6}{${f3(b.k)} \times ${f3(b.j)} \times 1000 \times ${f1(r.d)}^2} = ${f2(b.sc)}`,
+      String.raw`\sigma_c = \dfrac{2M}{k\,\text{j}\,b\,d^2} = \dfrac{2 \times ${f2(Math.abs(r.M))} \times 10^6}{${f3(b.k)} \times ${f3(b.j)} \times 1000 \times ${f1(r.d)}^2} = ${f2(b.sc)}`,
       String.raw`${t("許容")}\ ${f2(ALLOW.sca)}\ ${t("N/mm²")}`,
     ],
     "曲げで押される側のコンクリートの縁の応力。",
@@ -160,3 +160,18 @@ export function crackD(ss: number, c: number, s: number, phi: number): Derivatio
 }
 
 export { HGT, SPAN };
+
+/** 下向きの合計と、地盤の反力の合計(つり合い) */
+export function balance(o: BoxOpt = {}): Derivation {
+  const L = boxLoads(o);
+  const down = L.top * SPAN + 2 * L.selfWall * HGT + L.selfBot * SPAN;
+  return d(
+    "下向きの合計と、上向きの合計",
+    [
+      String.raw`${t("下向き")}\ \underbrace{${f2(L.top)} \times ${f2(SPAN)}}_{\text{頂版}} + \underbrace{2 \times ${f3(L.selfWall)} \times ${f3(HGT)}}_{\text{側壁の自重}} + \underbrace{${f2(L.selfBot)} \times ${f2(SPAN)}}_{\text{底版の自重}} = ${f1(down)}\ ${t("kN")}`,
+      String.raw`${t("上向き")}\ ${f2(L.react)} \times ${f2(SPAN)} = ${f1(L.react * SPAN)}\ ${t("kN")}`,
+      String.raw`${t("差")}\ ${f1(L.react * SPAN - down)}\ ${t("kN")}`,
+    ],
+    `奥行き 1 m あたり。箱が止まっているなら、下向きと上向きの合計は等しい(差は 0)。差が出たら、どちらかの表に抜けがある。`,
+  );
+}

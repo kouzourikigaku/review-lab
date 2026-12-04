@@ -15,7 +15,8 @@ import {
 } from "./boxcase.ts";
 import type { BarFace } from "./boxcase.ts";
 import { MDiagram, SOIL, SOIL_LINE, mPoints } from "./boxKit.tsx";
-import { caseDerivs, f1, f3, pressureAt } from "./caseDerive.ts";
+import { caseDerivs, f1, f2, f3, pressureAt } from "./caseDerive.ts";
+import type { Derivation } from "../ui/glossary.tsx";
 import { AT_BOTTOM, COLUMN_PARAMS } from "./caseParams.ts";
 import type { ParamId } from "./caseParams.ts";
 import { NAVY, halo } from "./figKit.tsx";
@@ -759,6 +760,58 @@ function SoilColumn({ param, dry = false }: { param: ParamId; dry?: boolean }) {
 }
 
 /** 荷重の矢印・曲げの図(大きさは図の中で共通の縮尺) */
+/** 曲げの図の数字(4 つの隅と、頂版・底版の真ん中)。押すと求め方が出る */
+function MLabels({ fr, color, label }: { fr: ReturnType<typeof boxFrame>; color: string; label: string }) {
+  const mp = mPoints(fr.members);
+  const q = { top: fr.ld.top, bot: fr.ld.bot };
+  const how = (name: string, M: number, slab?: "top" | "bot"): Derivation => {
+    const mem = fr.members[slab === "top" ? 2 : 0];
+    const e0 = mem.at(0).M;
+    const e1 = mem.at(mem.len).M;
+    const pr = (v: number) => (v < 0 ? `(${f2(v)})` : f2(v));
+    const mid = mem.at(SPAN / 2).M;
+    const w = slab ? q[slab] : 0;
+    return {
+      title: `${name}の曲げ = ${f1(M)} kN·m(${label})`,
+      lines: [
+        String.raw`\text{骨組の解析(部材の中心線、奥行き 1 m)}\quad ${f2(M)}\ \text{kN·m}`,
+        ...(slab
+          ? [
+              String.raw`\text{確かめ: 中央}\ ${f2(mid)} - \text{両端の平均}\ \dfrac{${pr(e0)} + ${pr(e1)}}{2} = ${f2(mid - (e0 + e1) / 2)}`,
+              String.raw`\dfrac{qL^2}{8} = \dfrac{${f2(w)} \times ${f2(SPAN)}^2}{8} = ${f2((w * SPAN * SPAN) / 8)}`,
+            ]
+          : []),
+      ],
+      note: slab
+        ? `版の最大の曲げ(正 = 内側が引っ張られる)。確かめは、版の中央(端から ${f2(SPAN / 2)} m)の値で行う。中央の曲げから両端の曲げの平均を引くと、両端が自由な時の qL²/8 に等しい(端の曲げは、外側が引っ張られる向きが負)。`
+        : "隅の節点の曲げ(負 = 外側が引っ張られる)。左右対称の箱なら、左右の隅の値は等しい。",
+    };
+  };
+  const t = { fontSize: 15, fontWeight: 700, fill: color, style: halo } as const;
+  return (
+    <g>
+      <Val how={how("左上の隅", mp.tl)} x={X(0) - 8} y={Y(HGT) - 8} textAnchor="end" {...t}>
+        {f1(mp.tl)}
+      </Val>
+      <Val how={how("右上の隅", mp.tr)} x={X(SPAN) + 8} y={Y(HGT) - 8} {...t}>
+        {f1(mp.tr)}
+      </Val>
+      <Val how={how("左下の隅", mp.bl)} x={X(0) - 8} y={Y(0) + 20} textAnchor="end" {...t}>
+        {f1(mp.bl)}
+      </Val>
+      <Val how={how("右下の隅", mp.br)} x={X(SPAN) + 8} y={Y(0) + 20} {...t}>
+        {f1(mp.br)}
+      </Val>
+      <Val how={how("頂版の真ん中", mp.topMax, "top")} x={X(mp.topX)} y={Y(HGT) + mp.topMax * MS * K + 16} textAnchor="middle" {...t}>
+        +{f1(mp.topMax)}
+      </Val>
+      <Val how={how("底版の真ん中", mp.botMax, "bot")} x={X(mp.botX)} y={Y(0) - mp.botMax * MS * K - 7} textAnchor="middle" {...t}>
+        +{f1(mp.botMax)}
+      </Val>
+    </g>
+  );
+}
+
 function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
   const ld = focus.loads!;
   const dry = ld.earth === "dry" || ld.earth === "reversed";
@@ -767,14 +820,14 @@ function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
   const L = dv.ld;
   // 頂版の荷重: recv = 受け取った計算書の値(地下水なし・活荷重なし)
   const recvTop = ld.topLoad === "recv" || ld.topLoad === "recvMissing";
-  const dvR = caseDerivs(RECEIVED);
+  const ro = focus.extra?.recv ?? RECEIVED;
+  const dvR = caseDerivs(ro);
   const topV = recvTop ? dvR.ld.top : L.top;
   const { xL, xR, yB, yT } = SEC;
   const cx = X(SEC.cx);
   const xs = Array.from({ length: 8 }, (_, i) => X((SPAN * (i + 0.5)) / 8));
-  const recv = boxFrame(RECEIVED);
-  const good = boxFrame();
-  const mp = mPoints(good.members);
+  const recv = boxFrame(ro);
+  const good = boxFrame(focus.extra?.good ?? {});
   const side = (sgn: 1 | -1, reversed = false) => {
     const xw = sgn > 0 ? X(xL) : X(xR);
     const n = 7;
@@ -1030,41 +1083,9 @@ function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
               color={C.red}
             />
           )}
-          {ld.moment === "good" && (
-            <g
-              fontSize={15}
-              fontWeight={700}
-              fill={C.teal}
-              pointerEvents="none"
-              style={halo}
-            >
-              <text x={X(0) - 8} y={Y(HGT) - 8} textAnchor="end">
-                {f1(mp.tl)}
-              </text>
-              <text x={X(SPAN) + 8} y={Y(HGT) - 8}>
-                {f1(mp.tr)}
-              </text>
-              <text x={X(0) - 8} y={Y(0) + 20} textAnchor="end">
-                {f1(mp.bl)}
-              </text>
-              <text x={X(SPAN) + 8} y={Y(0) + 20}>
-                {f1(mp.br)}
-              </text>
-              <text
-                x={X(SPAN / 2)}
-                y={Y(HGT) + mp.topMax * MS * K + 16}
-                textAnchor="middle"
-              >
-                +{f1(mp.topMax)}
-              </text>
-              <text
-                x={X(SPAN / 2)}
-                y={Y(0) - mp.botMax * MS * K - 7}
-                textAnchor="middle"
-              >
-                +{f1(mp.botMax)}
-              </text>
-            </g>
+          {ld.moment === "good" && <MLabels fr={good} color={C.teal} label="正しい計算" />}
+          {focus.extra?.recv && (ld.moment === "both" || ld.moment === "bad") && (
+            <MLabels fr={recv} color={C.red} label="受け取った計算書" />
           )}
         </g>
       )}

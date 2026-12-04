@@ -154,8 +154,11 @@ export function SpyProvider({ children }: { children: ReactNode }) {
     unreg: () => {},
   });
   spy.current.reg = (k, el, f) => {
+    const had = items.current.get(k);
     items.current.set(k, { el, f });
-    later();
+    // 押して焦点が変わった時(登録し直し)は、読む線によらず、すぐ映す。次にスクロールした時に、線の規則へ戻る
+    if (had && had.f.key !== f.key && setFocus) setFocus(f);
+    else later();
   };
   spy.current.unreg = (k) => {
     items.current.delete(k);
@@ -363,6 +366,26 @@ function Badge({ v }: { v: Verdict }) {
   return <span className={`inline-block rounded px-1.5 text-[12px] font-bold text-white ${VERD[v][1]}`}>{VERD[v][0]}</span>;
 }
 
+/** 正解の箱(結論 → 理由 → 根拠の場所) */
+export function AnswerBox({ head, a }: { head: string; a: Answer }) {
+  return (
+    <div className="mt-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/50 px-3.5 py-3">
+      <p className="text-[12.5px] font-bold text-emerald-800">{head}</p>
+      <dl className="mt-1 grid gap-1.5 text-[15px] leading-[1.8]">
+        <div>
+          <dt className="inline font-bold">結論。</dt> <dd className="inline">{a.conclusion}</dd>
+        </div>
+        <div>
+          <dt className="inline font-bold">理由。</dt> <dd className="inline">{a.reason}</dd>
+        </div>
+        <div>
+          <dt className="inline font-bold">根拠の場所。</dt> <dd className="inline">{a.where}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 /** 選ぶ → 決める → 選んだ判断の帰結・正解・ほかの判断の帰結 */
 export function Choose({ id, choices, answer, base }: { id: string; choices: Choice[]; answer: Answer; base?: F }) {
   const [sel, setSel] = useState<string | null>(() => load(id, "pick"));
@@ -429,20 +452,7 @@ export function Choose({ id, choices, answer, base }: { id: string; choices: Cho
               )}
             </div>
           )}
-          <div className="mt-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/50 px-3.5 py-3">
-            <p className="text-[12.5px] font-bold text-emerald-800">いちばん良い判断: {"ABCD"[choices.indexOf(best)]}</p>
-            <dl className="mt-1 grid gap-1.5 text-[15px] leading-[1.8]">
-              <div>
-                <dt className="inline font-bold">結論。</dt> <dd className="inline">{answer.conclusion}</dd>
-              </div>
-              <div>
-                <dt className="inline font-bold">理由。</dt> <dd className="inline">{answer.reason}</dd>
-              </div>
-              <div>
-                <dt className="inline font-bold">根拠の場所。</dt> <dd className="inline">{answer.where}</dd>
-              </div>
-            </dl>
-          </div>
+          <AnswerBox head={`いちばん良い判断: ${"ABCD"[choices.indexOf(best)]}`} a={answer} />
           <div className="mt-3">
             <p className="text-[13px] font-bold text-ink-dim">ほかの判断も、帰結を見る(押すと上と模型が切り替わる)</p>
             <div className="mt-1 flex flex-wrap gap-1.5">
@@ -479,13 +489,33 @@ export function Choose({ id, choices, answer, base }: { id: string; choices: Cho
 
 /** いくつかを選ぶ(T2 の読む所、T14 の指摘) */
 export type PickItem = { key: string; label: ReactNode; good: boolean; why: ReactNode };
-export function ChooseMany({ id, items, need, lead }: { id: string; items: PickItem[]; need: number; lead?: ReactNode }) {
+export function ChooseMany({
+  id,
+  items,
+  need,
+  lead,
+  answer,
+  words = ["開くべき所。", "先に開く所ではない。"],
+  base,
+}: {
+  id: string;
+  items: PickItem[];
+  need: number;
+  lead?: ReactNode;
+  answer?: Answer;
+  /** 決めた後の、良い項目・良くない項目の頭の言葉 */
+  words?: [string, string];
+  /** 左の列に映す物 */
+  base?: F;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<string[]>(() => (load(id, "many") ?? "").split(",").filter(Boolean));
   const [done, setDone] = useState(() => load(id, "many") != null);
   const hit = sel.filter((k) => items.find((i) => i.key === k)?.good).length;
   const goods = items.filter((i) => i.good).length;
+  useSpy(ref, { key: `${id}-many`, caption: "決める", ...(base ?? {}) });
   return (
-    <div>
+    <div ref={ref}>
       {lead && <p className="mb-1.5 text-[14px] font-bold">{lead}</p>}
       <div className="grid gap-1.5">
         {items.map((it) => {
@@ -506,7 +536,7 @@ export function ChooseMany({ id, items, need, lead }: { id: string; items: PickI
                 {it.label}
                 {done && (
                   <span className="mt-0.5 block text-[13.5px] leading-relaxed">
-                    <b className={it.good ? "text-emerald-700" : "text-rose-700"}>{it.good ? "開くべき所。" : "先に開く所ではない。"}</b> {it.why}
+                    <b className={it.good ? "text-emerald-700" : "text-rose-700"}>{it.good ? words[0] : words[1]}</b> {it.why}
                   </span>
                 )}
               </span>
@@ -544,6 +574,7 @@ export function ChooseMany({ id, items, need, lead }: { id: string; items: PickI
           </button>
         </div>
       )}
+      {done && answer && <AnswerBox head="いちばん良い判断" a={answer} />}
     </div>
   );
 }

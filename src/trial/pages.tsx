@@ -1,8 +1,12 @@
 // 試作「決める練習」(#T)のページの一覧(App.tsx から使う)
 import TIndex from "./TIndex.tsx";
 import SceneT1 from "./T01.tsx";
+import SceneT2 from "./T02.tsx";
+import SceneT3 from "./T03.tsx";
 
 export const TRIAL: Record<string, () => React.JSX.Element> = {
   T: TIndex,
   T1: SceneT1,
+  T2: SceneT2,
+  T3: SceneT3,
 };

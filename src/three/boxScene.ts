@@ -20,7 +20,7 @@ import {
   sidePressure,
   soilOnTop,
 } from "../units/boxcase.ts";
-import type { BarFace, MemberResult } from "../units/boxcase.ts";
+import type { BarFace, BoxOpt, MemberResult } from "../units/boxcase.ts";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { OPEN, STRATA, STRATA_RECV, TEMP, boxSupport, groundMotion } from "../units/boxmore.ts";
 import type { Focus, Layers, Part, ViewName } from "../units/structTypes.ts";
@@ -1045,7 +1045,7 @@ export class BoxScene {
     color: number,
     flat: boolean,
   ) {
-    const r = boxFrame(bad ? RECEIVED : {});
+    const r = boxFrame(bad ? (this.optRecv ?? RECEIVED) : (this.optGood ?? {}));
     const ends: [number, number, number, number][] = [
       [0, 0, SPAN, 0],
       [SPAN, 0, SPAN, HGT],
@@ -1099,7 +1099,11 @@ export class BoxScene {
     }
   }
 
+  private optRecv: BoxOpt | undefined;
+  private optGood: BoxOpt | undefined;
   private buildLoads(f: Focus) {
+    this.optRecv = f.extra?.recv;
+    this.optGood = f.extra?.good;
     const ld = f.loads;
     if (!ld) return;
     const g = this.dynGroup;
@@ -1136,19 +1140,20 @@ export class BoxScene {
       );
     if (ld.topLoad) {
       // 頂版の荷重を内訳ごとに積み上げる(下から 自重・土・水圧・活荷重)
-      const so = soilOnTop(false);
+      // recv = 受け取った計算書の前提(焦点の extra.recv、省くと B シリーズの受け取った計算書)
       const recv = ld.topLoad !== true;
-      const parts: [string, number, number][] = recv
-        ? [
-            ["自重", BOX.gConc * BOX.tTop, COL.concSelf],
-            ["土", BOX.gSoil * BOX.cover, COL.brown],
-          ]
-        : [
-            ["自重", BOX.gConc * BOX.tTop, COL.concSelf],
-            ["土", BOX.gSoil * so.h1 + (BOX.gSat - BOX.gW) * so.h2, COL.brown],
-            ["水圧", BOX.gW * so.h2, COL.blue],
-            ["活荷重", BOX.live, COL.amber],
-          ];
+      const o: BoxOpt = recv ? (this.optRecv ?? RECEIVED) : { gwl: f.extra?.gwl };
+      const so = soilOnTop(o.dry, o.gwl ?? BOX.gwl);
+      const parts: [string, number, number][] = [
+        ["自重", BOX.gConc * BOX.tTop, COL.concSelf],
+        ...((o.dry
+          ? [["土", BOX.gSoil * BOX.cover, COL.brown]]
+          : [
+              ["土", BOX.gSoil * so.h1 + (BOX.gSat - BOX.gW) * so.h2, COL.brown],
+              ["水圧", BOX.gW * so.h2, COL.blue],
+            ]) as [string, number, number][]),
+        ...((o.live ? [] : [["活荷重", BOX.live, COL.amber]]) as [string, number, number][]),
+      ];
       let h = yT + 0.04;
       const x0 = 0;
       const x1 = SPAN;

@@ -185,6 +185,21 @@ export const T3 = (() => {
     /** 手で確かめる: 単純梁の wL²/8(両端の曲げ + 中央の曲げに等しい) */
     wl8: (ok.top * SPAN * SPAN) / 8,
     endOk: fOk.members[2].at(0).M,
+    /** 左の側壁の上の端(ハンチの端)の曲げ: 頂版の荷重は、骨組を通して側壁にも伝わる */
+    wallTopNo: fNo.members[3].at(FACE_WALL_TOP).M,
+    wallTopOk: fOk.members[3].at(FACE_WALL_TOP).M,
+    /** 受け取った計算書の、下向きの合計と、地盤の反力の合計(反力は別の表で正しい合計から出していた) */
+    downRecv: recv.top * SPAN + 2 * recv.selfWall * HGT + recv.selfBot * SPAN,
+    upRecv: recv.react * SPAN,
+    /** 照査の表(2 ケース)の頂版の中央: 受け取った計算書と、直した計算 */
+    rowNo: checkRows([
+      { o: { live: true }, cs: 1 },
+      { o: { live: true, dry: true }, cs: 2 },
+    ])[1],
+    rowOk: checkRows(CASES_OK)[1],
+    /** ケース 1 だけの頂版の中央の行(鉄筋の応力の求め方に使う) */
+    row1No: checkRows([{ o: { live: true }, cs: 1 }])[1],
+    row1Ok: checkRows([{ o: {}, cs: 1 }])[1],
   };
 })();
 
