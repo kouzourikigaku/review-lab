@@ -183,7 +183,7 @@ export default function SceneT12() {
             },
             {
               key: "one",
-              label: `安全率が 1 を超えれば浮かない。頂版の上を ${f2(T12.hTry)} m 埋めたら止める。`,
+              label: `安全率が 1 を超えれば浮かない。頂版の上を ${f2(T12.hTry)} m 埋めたら止めさせる。`,
               verdict: "bad",
               tempt: "浮力より重ければ、箱は浮かない。最小の埋め戻しで、早くポンプを止められる。",
               result: (
