@@ -1,25 +1,44 @@
 // B シリーズの地図: 通しの案件(ボックスカルバート)の成果品の、どこを各単元で見るか
-import { useEffect, useState } from 'react';
-import { BOX, SEC, SITE } from '../units/boxcase.ts';
-import { StructurePanel, StructureProvider, useStructure } from '../units/structure.tsx';
-import type { Focus } from '../units/structTypes.ts';
-import { H2, byId, partText, unitHref } from './parts.tsx';
+import { useEffect, useState } from "react";
+import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
+import {
+  StructureProvider,
+  Workspace,
+  useStructure,
+} from "../units/structure.tsx";
+import type { Focus } from "../units/structTypes.ts";
+import { H2, byId, partText, unitHref } from "./parts.tsx";
 
-type Doc = 'spec' | 'std' | 'survey' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'gen' | 'rebar' | 'qty' | 'fem' | 'cons';
+const WL8 = ((boxLoads().top * SPAN ** 2) / 8).toFixed(1);
+
+type Doc =
+  | "spec"
+  | "std"
+  | "survey"
+  | "c1"
+  | "c2"
+  | "c3"
+  | "c4"
+  | "c5"
+  | "gen"
+  | "rebar"
+  | "qty"
+  | "fem"
+  | "cons";
 const DOCS: Record<Doc, [name: string, sub: string]> = {
-  spec: ['仕様書・要求性能', '目的・内空・供用期間・耐震性能'],
-  std: ['適用基準', '示方書・指針とその版'],
-  survey: ['調査資料', 'ボーリング・地下水位'],
-  c1: ['1 設計条件', '寸法・材料・地盤'],
-  c2: ['2 荷重', '土・活荷重・土圧・水'],
-  c3: ['3 構造解析', '骨組・断面力'],
-  c4: ['4 断面計算', '曲げ・せん断の照査'],
-  c5: ['5 構造細目', 'かぶり・定着・継手'],
-  gen: ['一般図', '寸法・位置'],
-  rebar: ['配筋図', '鉄筋の径・間隔'],
-  qty: ['数量計算書', 'コンクリート・鉄筋'],
-  fem: ['解析報告書', '開口の FEM・耐震'],
-  cons: ['施工計画・維持管理', '仮設・点検'],
+  spec: ["仕様書・要求性能", "目的・内空・供用期間・耐震性能"],
+  std: ["適用基準", "示方書・指針とその版"],
+  survey: ["調査資料", "ボーリング・地下水位"],
+  c1: ["1 設計条件", "寸法・材料・地盤"],
+  c2: ["2 荷重", "土・活荷重・土圧・水"],
+  c3: ["3 構造解析", "骨組・断面力"],
+  c4: ["4 断面計算", "曲げ・せん断の照査"],
+  c5: ["5 構造細目", "かぶり・定着・継手"],
+  gen: ["一般図", "寸法・位置"],
+  rebar: ["配筋図", "鉄筋の径・間隔"],
+  qty: ["数量計算書", "コンクリート・鉄筋"],
+  fem: ["解析報告書", "開口の FEM・耐震"],
+  cons: ["施工計画・維持管理", "仮設・点検"],
 };
 
 type Row = {
@@ -29,416 +48,427 @@ type Row = {
   cmp: Doc[];
   see: string;
   ready?: boolean;
-  f: Omit<Focus, 'key' | 'caption'>;
+  f: Omit<Focus, "key" | "caption">;
 };
 const ROWS: Row[] = [
   {
-    id: 'B1-1',
-    point: '何のための構造か。要求性能が仕様書に書かれ、成果品がそれを全部満たす範囲になっているか。',
-    open: ['spec'],
-    cmp: ['c1', 'fem'],
-    see: '仕様書は「レベル 2 の地震での照査」を求めているのに、成果品の一覧に耐震の照査が無い。',
+    id: "B1-1",
+    point:
+      "何のための構造か。要求性能が仕様書に書かれ、成果品がそれを全部満たす範囲になっているか。",
+    open: ["spec"],
+    cmp: ["c1", "fem"],
+    see: "仕様書は「レベル 2 の地震での照査」を求めているのに、成果品の一覧に耐震の照査が無い。",
     f: {
-      view: 'oblique',
+      view: "oblique",
       layers: {
-        soil: 'ghost',
+        soil: "ghost",
         surcharge: true,
         water: false,
         rebar: false,
-        concrete: 'solid',
+        concrete: "solid",
       },
       tags: [
         {
           at: [SEC.cx, SEC.gl + 2.6, -6],
-          text: '要求: 内空・100 年・地震時も',
-          tone: 'amber',
+          text: "要求: 内空・100 年・地震時も",
+          tone: "amber",
         },
       ],
     },
   },
   {
-    id: 'B1-2',
-    point: '計算書が使った基準と版が、仕様書の指定と合っているか。',
-    open: ['c1'],
-    cmp: ['spec', 'std'],
-    see: '計算書の 1 章の適用基準が旧い版のままで、活荷重の扱いが指定の版と違う。',
+    id: "B1-2",
+    point: "計算書が使った基準と版が、仕様書の指定と合っているか。",
+    open: ["c1"],
+    cmp: ["spec", "std"],
+    see: "計算書の 1 章の適用基準が旧い版のままで、活荷重の扱いが指定の版と違う。",
     f: {
-      view: 'oblique',
+      view: "oblique",
       layers: {
         surcharge: true,
-        soil: 'solid',
+        soil: "solid",
         water: false,
         rebar: false,
-        concrete: 'solid',
+        concrete: "solid",
       },
       tags: [
         {
           at: [SEC.cx, SEC.gl + 2.6, -2],
-          text: '活荷重の扱いは、どの版?',
-          tone: 'amber',
+          text: "活荷重の扱いは、どの版?",
+          tone: "amber",
         },
       ],
     },
   },
   {
-    id: 'B1-3',
-    point: '調査の結果(地盤・地下水)が、設計条件に正しく入っているか。',
-    open: ['survey'],
-    cmp: ['c1', 'c2'],
-    see: '柱状図の地下水位は地表から 1.5 m なのに、設計条件は「地下水なし」。浮き上がりと水圧が抜ける。',
+    id: "B1-3",
+    point: "調査の結果(地盤・地下水)が、設計条件に正しく入っているか。",
+    open: ["survey"],
+    cmp: ["c1", "c2"],
+    see: "柱状図の地下水位は地表から 1.5 m なのに、設計条件は「地下水なし」。浮き上がりと水圧が抜ける。",
     f: {
-      view: 'front',
-      layers: { water: true, soil: 'ghost', rebar: false, concrete: 'solid' },
+      view: "front",
+      layers: { water: true, soil: "ghost", rebar: false, concrete: "solid" },
       tags: [
         {
           at: [SEC.cx, SEC.gl - SITE.gwlDepth + 0.7, 0.1],
-          text: '柱状図は GL−1.5 m ↔ 設計条件は「地下水なし」',
-          tone: 'red',
+          text: "柱状図は GL−1.5 m ↔ 設計条件は「地下水なし」",
+          tone: "red",
         },
       ],
     },
   },
   {
-    id: 'B1-4',
-    point: '造れるか・点検できるか。仮設と本体の取り合い、点検の通路。',
-    open: ['cons'],
-    cmp: ['gen', 'rebar'],
-    see: '土留めの壁と側壁の間が狭く、外側の型枠を外せない。',
+    id: "B1-4",
+    point: "造れるか・点検できるか。仮設と本体の取り合い、点検の通路。",
+    open: ["cons"],
+    cmp: ["gen", "rebar"],
+    see: "土留めの壁と側壁の間が狭く、外側の型枠を外せない。",
     f: {
-      view: 'oblique',
-      layers: { soil: 'off', water: false, rebar: false, concrete: 'solid' },
-      hi: ['right'],
-      hiTone: 'amber',
+      view: "oblique",
+      layers: { soil: "off", water: false, rebar: false, concrete: "solid" },
+      hi: ["right"],
+      hiTone: "amber",
       tags: [
         {
           at: [SEC.xR + 1.4, 1.6, 0.1],
-          text: '土留めとの間で型枠を外せるか',
-          tone: 'amber',
+          text: "土留めとの間で型枠を外せるか",
+          tone: "amber",
         },
       ],
     },
   },
   {
-    id: 'B2-1',
-    point: '設計条件・荷重・材料の値と、その出典。',
-    open: ['c1', 'c2'],
-    cmp: ['spec', 'std', 'survey', 'gen'],
-    see: '土被り 2.0 m・土の重さ 18 kN/m³・活荷重を、一般図・調査資料・基準と 1 つずつ照合する。',
+    id: "B2-1",
+    point: "設計条件・荷重・材料の値と、その出典。",
+    open: ["c1", "c2"],
+    cmp: ["spec", "std", "survey", "gen"],
+    see: "土被り 2.0 m・土の重さ 18 kN/m³・活荷重を、一般図・調査資料・基準と 1 つずつ照合する。",
     f: {
-      view: 'front',
+      view: "front",
       layers: {
         surcharge: true,
-        soil: 'solid',
+        soil: "solid",
         water: false,
         rebar: false,
-        concrete: 'solid',
+        concrete: "solid",
       },
-      hi: ['soilTop'],
+      hi: ["soilTop"],
       loads: { soilTop: true },
       tags: [
         {
           at: [SEC.cx, SEC.gl + 0.8, 0.1],
-          text: '土 18×2.0 + 活荷重 10 kN/m²',
-          tone: 'amber',
+          text: "土 18×2.0 + 活荷重 10 kN/m²",
+          tone: "amber",
         },
       ],
     },
   },
   {
-    id: 'B2-2',
-    point: '電算の答えの桁と大きさを、手の計算で確かめる。',
-    open: ['c3'],
-    cmp: ['c2'],
-    see: '頂版の隅と中央の曲げの和は wL²/8 = 76.6 kN·m になるはず。合わなければ、荷重か剛性の入力を疑う。',
+    id: "B2-2",
+    point: "電算の答えの桁と大きさを、手の計算で確かめる。",
+    open: ["c3"],
+    cmp: ["c2"],
+    see: `頂版の隅と中央の曲げの和は wL²/8 = ${WL8} kN·m になるはず。合わなければ、荷重か剛性の入力を疑う。`,
     f: {
-      view: 'front',
-      layers: { rebar: false, concrete: 'solid', soil: 'solid' },
-      loads: { moment: 'good' },
+      view: "front",
+      layers: { rebar: false, concrete: "solid", soil: "solid" },
+      loads: { moment: "good" },
       tags: [
         {
           at: [SEC.cx, SEC.yT + 0.9, 0.1],
-          text: '隅 + 中央 = wL²/8 = 76.6',
-          tone: 'teal',
+          text: `隅 + 中央 = wL²/8 = ${WL8}`,
+          tone: "teal",
         },
       ],
     },
   },
   {
-    id: 'B2-3',
-    point: '入力 → 荷重 → 釣り合い → 形 → 照査、の 1 本の筋で、電算の出力を追う。',
-    open: ['c3'],
-    cmp: ['gen', 'c2', 'c4'],
-    see: '底版の厚さの入力・頂版の活荷重の入れ忘れ・右の側壁の土圧の向き。釣り合いと曲げの図の形で見える。',
+    id: "B2-3",
+    point:
+      "入力 → 荷重 → 釣り合い → 形 → 照査、の 1 本の筋で、電算の出力を追う。",
+    open: ["c3"],
+    cmp: ["gen", "c2", "c4"],
+    see: "底版の厚さの入力・頂版の活荷重の入れ忘れ・右の側壁の土圧の向きは、釣り合いと曲げの図の形で見える。地下水の抜け(B1-3)は、計算書の中だけでは見えない。",
     ready: true,
     f: {
-      view: 'front',
-      layers: { rebar: false, concrete: 'solid', soil: 'solid' },
-      hi: ['bottom'],
-      loads: { moment: 'both' },
+      view: "front",
+      layers: { rebar: false, concrete: "solid", soil: "solid" },
+      hi: ["bottom"],
+      loads: { moment: "both" },
       tags: [
         {
           at: [SEC.cx, SEC.yB - 0.9, 0.1],
-          text: '底版 図面 400 ↔ 計算書 350',
-          tone: 'red',
+          text: "底版 図面 400 ↔ 計算書 350",
+          tone: "red",
         },
       ],
     },
   },
   {
-    id: 'B2-4',
-    point: '照査式・判定の基準が正しく、照査すべき断面と項目が漏れていないか。',
-    open: ['c4'],
-    cmp: ['c3', 'std'],
-    see: '隅の曲げの符号が逆に出た所で、外側の鉄筋の照査が無い(照査漏れ)。',
+    id: "B2-4",
+    point: "照査式・判定の基準が正しく、照査すべき断面と項目が漏れていないか。",
+    open: ["c4"],
+    cmp: ["c3", "std"],
+    see: "隅の曲げの符号が逆に出た所で、外側の鉄筋の照査が無い(照査漏れ)。",
     f: {
-      view: 'front',
-      layers: { rebar: false, concrete: 'solid', soil: 'solid' },
-      hi: ['cornerTL', 'cornerBR'],
-      loads: { moment: 'bad' },
+      view: "front",
+      layers: { rebar: false, concrete: "solid", soil: "solid" },
+      hi: ["cornerTL", "cornerBR"],
+      loads: { moment: "bad" },
       tags: [
         {
           at: [SEC.cx, SEC.yT + 0.9, 0.1],
-          text: '符号が逆の隅 = 照査漏れ',
-          tone: 'red',
+          text: "符号が逆の隅 = 照査漏れ",
+          tone: "red",
         },
       ],
     },
   },
   {
-    id: 'B2-5',
-    point: '計算書の結果が、図面と数量に正しく移っているか。',
-    open: ['rebar', 'qty'],
-    cmp: ['c4', 'c5'],
-    see: '計算書は D19 を 125 mm 間隔、配筋図は 250 mm 間隔。数量は配筋図から数えているので、両方が違う。',
+    id: "B2-5",
+    point: "計算書の結果が、図面と数量に正しく移っているか。",
+    open: ["rebar", "qty"],
+    cmp: ["c4", "c5"],
+    see: "計算書は D19 を 125 mm 間隔、配筋図は 250 mm 間隔。数量は配筋図から数えているので、両方が違う。",
     f: {
-      view: 'oblique',
+      view: "oblique",
       layers: {
         rebar: true,
-        concrete: 'ghost',
-        soil: 'ghost',
+        concrete: "ghost",
+        soil: "ghost",
         surcharge: false,
       },
-      hi: ['top'],
-      hiTone: 'amber',
+      hi: ["top"],
+      hiTone: "amber",
       tags: [
         {
           at: [SEC.cx, SEC.yT + 1.0, 0.1],
-          text: '計算書 D19@125 ↔ 配筋図 @250',
-          tone: 'red',
+          text: "計算書 D19@125 ↔ 配筋図 @250",
+          tone: "red",
         },
       ],
     },
   },
   {
-    id: 'B3-1',
-    point: '骨組の計算で足りない所だけ、FEM を使う理由と目的があるか。',
-    open: ['fem'],
-    cmp: ['spec', 'c3'],
-    see: '側壁の管の貫通の開口の周りを FEM で解いたが、何を確かめるためか書かれず、骨組の結果とも比べていない。',
+    id: "B3-1",
+    point: "骨組の計算で足りない所だけ、FEM を使う理由と目的があるか。",
+    open: ["fem"],
+    cmp: ["spec", "c3"],
+    see: "側壁の管の貫通の開口の周りを FEM で解いたが、何を確かめるためか書かれず、骨組の結果とも比べていない。",
     f: {
-      view: 'side',
-      layers: { pipe: true, soil: 'ghost', concrete: 'solid', rebar: false },
-      hi: ['pipe'],
+      view: "side",
+      layers: { pipe: true, soil: "ghost", concrete: "solid", rebar: false },
+      hi: ["pipe"],
       tags: [
         {
           at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],
-          text: '開口の周りだけ FEM で見る理由',
-          tone: 'red',
+          text: "開口の周りだけ FEM で見る理由",
+          tone: "red",
         },
       ],
     },
   },
   {
-    id: 'B3-2',
-    point: '要素・メッシュが、見たい挙動を表せるか。',
-    open: ['fem'],
-    cmp: ['gen'],
-    see: '開口の隅の要素が粗く、メッシュを変えて収束を確かめていない。',
+    id: "B3-2",
+    point: "要素・メッシュが、見たい挙動を表せるか。",
+    open: ["fem"],
+    cmp: ["gen"],
+    see: "開口の隅の要素が粗く、メッシュを変えて収束を確かめていない。",
     f: {
-      view: 'side',
-      layers: { pipe: true, soil: 'ghost', concrete: 'solid', rebar: false },
-      hi: ['pipe'],
+      view: "side",
+      layers: { pipe: true, soil: "ghost", concrete: "solid", rebar: false },
+      hi: ["pipe"],
       tags: [
         {
           at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],
-          text: '開口の隅のメッシュは収束?',
-          tone: 'red',
+          text: "開口の隅のメッシュは収束?",
+          tone: "red",
         },
       ],
     },
   },
   {
-    id: 'B3-3',
-    point: '支えと荷重の入れ方が、実物と骨組の計算に合っているか。',
-    open: ['fem'],
-    cmp: ['c3', 'survey'],
-    see: '底版の下を固定にして、地盤のばねにしていない。底版の曲げが小さく出る。',
+    id: "B3-3",
+    point: "支えと荷重の入れ方が、実物と骨組の計算に合っているか。",
+    open: ["fem"],
+    cmp: ["c3", "survey"],
+    see: "底版の下を固定にして、地盤のばねにしていない。底版の曲げが小さく出る。",
     f: {
-      view: 'front',
-      layers: { soil: 'ghost', concrete: 'solid', rebar: false },
-      hi: ['bottom'],
+      view: "front",
+      layers: { soil: "ghost", concrete: "solid", rebar: false },
+      hi: ["bottom"],
       loads: { react: true },
       tags: [
         {
           at: [SEC.cx, SEC.yB - 2.0, 0.1],
-          text: '底版の下は固定? 地盤のばね?',
-          tone: 'red',
+          text: "底版の下は固定? 地盤のばね?",
+          tone: "red",
         },
       ],
     },
   },
   {
-    id: 'B3-4',
-    point: '応力・変形・反力の図を、どう読み、どの値で照査するか。',
-    open: ['fem'],
-    cmp: ['c3', 'c4'],
-    see: '開口の隅のピークの応力(特異点)で照査している。',
+    id: "B3-4",
+    point: "応力・変形・反力の図を、どう読み、どの値で照査するか。",
+    open: ["fem"],
+    cmp: ["c3", "c4"],
+    see: "開口の隅のピークの応力(特異点)で照査している。",
     f: {
-      view: 'side',
-      layers: { pipe: true, soil: 'ghost', concrete: 'solid', rebar: false },
-      hi: ['pipe'],
+      view: "side",
+      layers: { pipe: true, soil: "ghost", concrete: "solid", rebar: false },
+      hi: ["pipe"],
       tags: [
         {
           at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],
-          text: '隅のピークの応力で照査していないか',
-          tone: 'red',
+          text: "隅のピークの応力で照査していないか",
+          tone: "red",
         },
       ],
     },
   },
   {
-    id: 'B3-5',
-    point: 'ひび割れ・降伏を考える必要があるか。線形の結果で足りるか。',
-    open: ['fem'],
-    cmp: ['c4'],
-    see: 'ひび割れ後の剛性の低下を考えずに、開口の周りの変形を照査している。',
+    id: "B3-5",
+    point: "ひび割れ・降伏を考える必要があるか。線形の結果で足りるか。",
+    open: ["fem"],
+    cmp: ["c4"],
+    see: "ひび割れ後の剛性の低下を考えずに、開口の周りの変形を照査している。",
     f: {
-      view: 'side',
-      layers: { pipe: true, soil: 'ghost', concrete: 'solid', rebar: false },
-      hi: ['pipe'],
+      view: "side",
+      layers: { pipe: true, soil: "ghost", concrete: "solid", rebar: false },
+      hi: ["pipe"],
       tags: [
         {
           at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],
-          text: 'ひび割れ後の剛性',
-          tone: 'amber',
+          text: "ひび割れ後の剛性",
+          tone: "amber",
         },
       ],
     },
   },
   {
-    id: 'B3-6',
-    point: '座屈を考える必要がある部材があるか。',
-    open: ['cons'],
-    cmp: ['gen'],
-    see: 'ボックスカルバートの本体は厚い RC の部材で、座屈はふつう問題にならない。この案件では、仮設の土留めの切梁(鋼材)が対象になる。',
+    id: "B3-6",
+    point: "座屈を考える必要がある部材があるか。",
+    open: ["cons"],
+    cmp: ["gen"],
+    see: "ボックスカルバートの本体は厚い RC の部材で、座屈はふつう問題にならない。この案件では、仮設の土留めの切梁(鋼材)が対象になる。",
     f: {
-      view: 'oblique',
-      layers: { soil: 'ghost', concrete: 'solid', rebar: false },
+      view: "oblique",
+      layers: { soil: "ghost", concrete: "solid", rebar: false },
       tags: [
         {
           at: [SEC.cx, SEC.gl + 2.6, -6],
-          text: '本体は厚い RC = 座屈はふつう問題にならない',
-          tone: 'navy',
+          text: "本体は厚い RC = 座屈はふつう問題にならない",
+          tone: "navy",
         },
       ],
     },
   },
   {
-    id: 'B3-7',
-    point: '地震の時の照査の方法(応答変位法)と、入力の地盤の条件。',
-    open: ['fem'],
-    cmp: ['survey', 'spec'],
-    see: '地盤の変位を、柱状図と違う層の厚さで求めている。',
+    id: "B3-7",
+    point: "地震の時の照査の方法(応答変位法)と、入力の地盤の条件。",
+    open: ["fem"],
+    cmp: ["survey", "spec"],
+    see: "地盤の変位を、柱状図と違う層の厚さで求めている。",
     f: {
-      view: 'front',
-      layers: { soil: 'ghost', concrete: 'solid', rebar: false },
-      loads: { earth: 'on' },
+      view: "front",
+      layers: { soil: "ghost", concrete: "solid", rebar: false },
+      loads: { earth: "on" },
       tags: [
         {
           at: [SEC.xR + 2.6, -1.4, 0.1],
-          text: '地震時の地盤の変位(層の厚さ)',
-          tone: 'amber',
+          text: "地震時の地盤の変位(層の厚さ)",
+          tone: "amber",
         },
       ],
     },
   },
   {
-    id: 'B3-8',
-    point: '地盤・地下水と構造の関わり(浮き上がり・水圧)。',
-    open: ['c2', 'fem'],
-    cmp: ['survey'],
-    see: '浮き上がりの照査を、内空に水がある重い状態でしている。内空が空の、軽い状態で照査させる。',
+    id: "B3-8",
+    point: "地盤・地下水と構造の関わり(浮き上がり・水圧)。",
+    open: ["c2", "fem"],
+    cmp: ["survey"],
+    see: "浮き上がりの照査を、内空に水がある重い状態でしている。内空が空の、軽い状態で照査させる。",
     f: {
-      view: 'front',
-      layers: { water: true, soil: 'ghost', concrete: 'solid', rebar: false },
+      view: "front",
+      layers: { water: true, soil: "ghost", concrete: "solid", rebar: false },
       loads: { uplift: true },
       tags: [
         {
           at: [SEC.cx, SEC.yB - 2.0, 0.1],
-          text: '浮力 > 重さ? (内空が空の時)',
-          tone: 'blue',
+          text: "浮力 > 重さ? (内空が空の時)",
+          tone: "blue",
         },
       ],
     },
   },
   {
-    id: 'B3-9',
-    point: '解析の答えを、別の方法・手計算と比べたか。条件を振って結果がどう変わるか。',
-    open: ['fem'],
-    cmp: ['c3'],
-    see: 'FEM の曲げと骨組の曲げを比べていない。地盤のばねを変えたときの感度も無い。',
+    id: "B3-9",
+    point:
+      "解析の答えを、別の方法・手計算と比べたか。条件を振って結果がどう変わるか。",
+    open: ["fem"],
+    cmp: ["c3"],
+    see: "FEM の曲げと骨組の曲げを比べていない。地盤のばねを変えたときの感度も無い。",
     f: {
-      view: 'front',
-      layers: { soil: 'solid', concrete: 'solid', rebar: false },
-      loads: { moment: 'good' },
+      view: "front",
+      layers: { soil: "solid", concrete: "solid", rebar: false },
+      loads: { moment: "good" },
       tags: [
         {
           at: [SEC.cx, SEC.yT + 0.9, 0.1],
-          text: 'FEM ↔ 骨組の曲げを比べる',
-          tone: 'teal',
+          text: "FEM ↔ 骨組の曲げを比べる",
+          tone: "teal",
         },
       ],
     },
   },
 ];
 const GROUPS: [string, string, string][] = [
-  ['B-1', 'B1 準備', '何を・何で・どの条件で'],
-  ['B-2', 'B2 計算書・図面', '入力から判定、図面へ'],
-  ['B-3', 'B3 解析', 'FEM・耐震・地盤'],
+  ["B-1", "B1 準備", "何を・何で・どの条件で"],
+  ["B-2", "B2 計算書・図面", "入力から判定、図面へ"],
+  ["B-3", "B3 解析", "FEM・耐震・地盤"],
 ];
 
 function DocCard({ d, row, wide }: { d: Doc; row: Row; wide?: boolean }) {
   const isOpen = row.open.includes(d);
   const isCmp = row.cmp.includes(d);
-  const cls = isOpen ? 'border-amber-500 bg-amber-100 ring-2 ring-amber-400' : isCmp ? 'border-sky-500 bg-sky-50 ring-2 ring-sky-300' : 'border-studio-600 bg-white opacity-60';
+  const cls = isOpen
+    ? "border-amber-500 bg-amber-100 ring-2 ring-amber-400"
+    : isCmp
+      ? "border-sky-500 bg-sky-50 ring-2 ring-sky-300"
+      : "border-studio-600 bg-white opacity-60";
   return (
-    <div className={`rounded-md border px-1.5 py-1 transition-all duration-300 ${cls} ${wide ? 'col-span-2' : ''}`}>
+    <div
+      className={`rounded-md border px-1.5 py-1 transition-all duration-300 ${cls} ${wide ? "col-span-2" : ""}`}
+    >
       <p className="text-[12.5px] font-bold leading-tight">
         {isOpen && <span className="mr-0.5 text-amber-700">●</span>}
         {isCmp && <span className="mr-0.5 text-sky-700">◆</span>}
         {DOCS[d][0]}
       </p>
-      <p className="mt-0.5 text-[11px] leading-tight text-ink-dim">{DOCS[d][1]}</p>
+      <p className="mt-0.5 text-[11px] leading-tight text-ink-dim">
+        {DOCS[d][1]}
+      </p>
     </div>
   );
 }
 
 const focusOf = (r: Row): Focus => ({
-  key: 'map-' + r.id,
+  key: "map-" + r.id,
   caption: `${r.id} ${byId[r.id].t}`,
   ...r.f,
 });
 
 export default function BMap() {
   return (
-    <StructureProvider initial={focusOf(ROWS.find((r) => r.id === 'B2-3')!)}>
+    <StructureProvider initial={focusOf(ROWS.find((r) => r.id === "B2-3")!)}>
       <MapBody />
     </StructureProvider>
   );
 }
 
 function MapBody() {
-  const [sel, setSel] = useState('B2-3');
+  const [sel, setSel] = useState("B2-3");
   const row = ROWS.find((r) => r.id === sel)!;
   const u = byId[sel];
   const st = useStructure();
@@ -446,28 +476,43 @@ function MapBody() {
     st?.setFocus(focusOf(row));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel]);
-  const chip = (d: Doc, tone: 'amber' | 'sky') => (
-    <span key={d} className={`mr-1 mb-1 inline-block rounded px-1.5 py-0.5 text-[12.5px] font-bold ${tone === 'amber' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}`}>
+  const chip = (d: Doc, tone: "amber" | "sky") => (
+    <span
+      key={d}
+      className={`mr-1 mb-1 inline-block rounded px-1.5 py-0.5 text-[12.5px] font-bold ${tone === "amber" ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"}`}
+    >
       {DOCS[d][0]}
     </span>
   );
   return (
-    <>
+    <Workspace title="現場の模型">
       <p className={`text-sm font-bold ${partText.B}`}>第 2 部 B</p>
-      <h1 className="mt-1 text-[24px] font-bold leading-snug">B シリーズの地図: 1 つの案件の成果品の、どこを見るか</h1>
+      <h1 className="mt-1 text-[24px] font-bold leading-snug">
+        B シリーズの地図: 1 つの案件の成果品の、どこを見るか
+      </h1>
       <p className="mt-3 text-[15px] leading-[1.8]">
-        B シリーズの単元は、同じ 1 つの案件の成果品を、それぞれ違う所から見る。案件は、道路の下を横断する 1 連の鉄筋コンクリートのボックスカルバート(架空)。単元を押すと、
-        <b className="text-amber-700">開く物(●)</b>と<b className="text-sky-700">比べる物(◆)</b>が光る。下の現場の模型は、横になぞると回り、2 本指で拡大できる(⤢ で全画面)。鉄筋・地下水位・上載荷重は出し入れでき、コンクリートと土は半透明にできる。単元を押すと、模型もその単元で見る所を映す。
+        B シリーズの単元は、同じ 1
+        つの案件の成果品を、それぞれ違う所から見る。案件は、道路の下を横断する 1
+        連の鉄筋コンクリートのボックスカルバート(架空)。単元を押すと、
+        <b className="text-amber-700">開く物(●)</b>と
+        <b className="text-sky-700">比べる物(◆)</b>が光る。現場の模型(PC
+        では右の列、スマホでは上)は、回して拡大でき、⤢
+        で全画面になる。鉄筋・地下水位・上載荷重は出し入れでき、コンクリートと土は半透明にできる。単元を押すと、模型もその単元で見る所を映す。
       </p>
 
       <H2>単元を選ぶ</H2>
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {GROUPS.map(([b, name, desc], gi) => (
-          <div key={b} className={`rounded-lg border px-2 py-2 ${u.b === b ? 'border-emerald-600 bg-emerald-600/10' : 'border-studio-600'}`}>
+          <div
+            key={b}
+            className={`rounded-lg border px-2 py-2 ${u.b === b ? "border-emerald-600 bg-emerald-600/10" : "border-studio-600"}`}
+          >
             <p className="text-[13px] font-bold">
               {gi > 0 && <span className="mr-1 text-ink-dim">→</span>}
               {name}
-              <span className="ml-1.5 text-[11.5px] font-normal text-ink-dim">{desc}</span>
+              <span className="ml-1.5 text-[11.5px] font-normal text-ink-dim">
+                {desc}
+              </span>
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {ROWS.filter((r) => byId[r.id].b === b).map((r) => (
@@ -477,7 +522,7 @@ function MapBody() {
                   onClick={() => setSel(r.id)}
                   aria-pressed={sel === r.id}
                   title={byId[r.id].t}
-                  className={`min-h-[32px] rounded-md border px-2 text-[13px] font-bold ${sel === r.id ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-studio-600 bg-white'}`}
+                  className={`min-h-[32px] rounded-md border px-2 text-[13px] font-bold ${sel === r.id ? "border-emerald-700 bg-emerald-700 text-white" : "border-studio-600 bg-white"}`}
                 >
                   {r.id}
                 </button>
@@ -487,31 +532,42 @@ function MapBody() {
         ))}
       </div>
 
-      <StructurePanel title="現場の模型" />
-
-      <div className="mt-3 rounded-xl border-2 border-emerald-600 bg-white px-3 py-3" aria-live="polite">
+      <div
+        className="mt-3 rounded-xl border-2 border-emerald-600 bg-white px-3 py-3"
+        aria-live="polite"
+      >
         <p className="text-[16px] font-bold">
           {u.id} {u.t}
-          {row.ready && <span className="ml-2 rounded bg-amber-500 px-1.5 py-0.5 align-[2px] text-[11px] text-white">案件で作り直した版</span>}
+          {row.ready && (
+            <span className="ml-2 rounded bg-amber-500 px-1.5 py-0.5 align-[2px] text-[11px] text-white">
+              案件で作り直した版
+            </span>
+          )}
         </p>
         <p className="mt-1.5 text-[14.5px] leading-relaxed">
           <b>論点</b> {row.point}
         </p>
 
         <div className="mt-3 rounded-lg bg-slate-100 p-2">
-          <p className="mb-1.5 text-[11.5px] font-bold text-slate-500">発注者が示す物</p>
+          <p className="mb-1.5 text-[11.5px] font-bold text-slate-500">
+            発注者が示す物
+          </p>
           <div className="grid grid-cols-3 gap-1.5">
             <DocCard d="spec" row={row} />
             <DocCard d="std" row={row} />
             <DocCard d="survey" row={row} />
           </div>
-          <p className="mt-3 mb-1.5 text-[11.5px] font-bold text-slate-500">設計計算書</p>
+          <p className="mt-3 mb-1.5 text-[11.5px] font-bold text-slate-500">
+            設計計算書
+          </p>
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
-            {(['c1', 'c2', 'c3', 'c4', 'c5'] as Doc[]).map((d) => (
+            {(["c1", "c2", "c3", "c4", "c5"] as Doc[]).map((d) => (
               <DocCard key={d} d={d} row={row} />
             ))}
           </div>
-          <p className="mt-3 mb-1.5 text-[11.5px] font-bold text-slate-500">図面・数量・そのほか</p>
+          <p className="mt-3 mb-1.5 text-[11.5px] font-bold text-slate-500">
+            図面・数量・そのほか
+          </p>
           <div className="grid grid-cols-3 gap-1.5">
             <DocCard d="gen" row={row} />
             <DocCard d="rebar" row={row} />
@@ -524,18 +580,23 @@ function MapBody() {
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <div>
             <p className="text-[12px] font-bold text-amber-800">● 開く物</p>
-            <p className="mt-1">{row.open.map((d) => chip(d, 'amber'))}</p>
+            <p className="mt-1">{row.open.map((d) => chip(d, "amber"))}</p>
           </div>
           <div>
             <p className="text-[12px] font-bold text-sky-800">◆ 比べる物</p>
-            <p className="mt-1">{row.cmp.map((d) => chip(d, 'sky'))}</p>
+            <p className="mt-1">{row.cmp.map((d) => chip(d, "sky"))}</p>
           </div>
         </div>
         <div className="mt-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2">
-          <p className="text-[12px] font-bold text-rose-800">この案件での誤りの見え方(例)</p>
+          <p className="text-[12px] font-bold text-rose-800">
+            この案件での誤りの見え方(例)
+          </p>
           <p className="mt-1 text-[14px] leading-relaxed">{row.see}</p>
         </div>
-        <a href={unitHref(u.id)} className="mt-3 inline-block rounded-lg bg-comp px-3 py-2 text-[14px] font-bold text-white">
+        <a
+          href={unitHref(u.id)}
+          className="mt-3 inline-block rounded-lg bg-comp px-3 py-2 text-[14px] font-bold text-white"
+        >
           {u.id} の解説へ →
         </a>
       </div>
@@ -544,28 +605,42 @@ function MapBody() {
         <table className="w-full text-[13.5px]">
           <tbody>
             {[
-              ['名称', BOX.name],
-              ['形式', '1 連の RC ボックスカルバート(現場打ち)'],
-              ['内空', `幅 ${BOX.bIn.toFixed(1)} m × 高さ ${BOX.hIn.toFixed(1)} m`],
-              ['土被り', `${BOX.cover.toFixed(1)} m(上は道路)`],
-              ['材料', `コンクリート ${BOX.fck} N/mm²・鉄筋 SD345`],
-              ['付帯', '側壁に管の貫通の開口が 1 か所'],
-              ['地下水位', `地表から ${SITE.gwlDepth.toFixed(1)} m(調査の柱状図)`],
-              ['配筋', '主鉄筋 D16〜D19・配力筋 D13(模型の鉄筋は、見やすいよう少し太く描いた)'],
+              ["名称", BOX.name],
+              ["形式", "1 連の RC ボックスカルバート(現場打ち)"],
+              [
+                "内空",
+                `幅 ${BOX.bIn.toFixed(1)} m × 高さ ${BOX.hIn.toFixed(1)} m`,
+              ],
+              ["土被り", `${BOX.cover.toFixed(1)} m(上は道路)`],
+              ["材料", `コンクリート ${BOX.fck} N/mm²・鉄筋 SD345`],
+              ["付帯", "側壁に管の貫通の開口が 1 か所"],
+              [
+                "地下水位",
+                `地表から ${SITE.gwlDepth.toFixed(1)} m(調査の柱状図)`,
+              ],
+              [
+                "配筋",
+                "主鉄筋 D16〜D19・配力筋 D13(模型の鉄筋は、見やすいよう少し太く描いた)",
+              ],
             ].map(([a, b]) => (
               <tr key={a} className="border-b border-studio-700">
-                <th className="w-[4.5rem] py-1 pr-2 text-left align-top font-bold text-ink-dim">{a}</th>
+                <th className="w-[4.5rem] py-1 pr-2 text-left align-top font-bold text-ink-dim">
+                  {a}
+                </th>
                 <td className="py-1">{b}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-1 text-xs text-ink-dim">寸法・材料・配筋・地下水位は説明のための例。</p>
+      <p className="mt-1 text-xs text-ink-dim">
+        寸法・材料・配筋・地下水位は説明のための例。
+      </p>
 
       <p className="mt-3 text-[13px] leading-relaxed text-ink-dim">
-        誤りの例は、この案件の成果品に起こりうる誤りを、説明のために作ったもの。B2-3 では、計算書のページを開いて、仕込んだ誤りを実際に探せる。
+        誤りの例は、この案件の成果品に起こりうる誤りを、説明のために作ったもの。B2-3
+        では、計算書のページを開いて、仕込んだ誤りを実際に探せる。
       </p>
-    </>
+    </Workspace>
   );
 }

@@ -19,8 +19,9 @@ export type Loads = {
   live?: 'on' | 'missing'; // 活荷重(missing = 計算書に無い)
   self?: boolean; // 自重(コンクリートを色付け)
   react?: boolean; // 地盤の反力
-  earth?: 'on' | 'reversed'; // 側壁の土圧(reversed = 右の側壁の向きが逆)
+  earth?: 'on' | 'dry' | 'reversed'; // 側壁の横の圧力(on = 土圧 + 水圧、dry = 地下水を考えない計算書の値、reversed = dry で右の側壁の向きが逆)
   moment?: 'good' | 'bad' | 'both'; // 曲げモーメント図(both = 誤りと、灰色の正しい図)
+  topLoad?: boolean; // 頂版の上の荷重の矢印(土 + 活荷重 + 頂版の自重、大きさに比例)
   uplift?: boolean; // 浮力(地下水)
 };
 
@@ -40,7 +41,11 @@ export type Focus = {
   hiTone?: 'red' | 'amber';
   loads?: Loads;
   tags?: Tag[];
+  /** 寸法の線(骨組の座標 x・y、m) */
+  dims?: Dim[];
 };
+
+export type Dim = { a: [number, number]; b: [number, number]; text: string; tone?: Tag['tone'] };
 
 export const DEFAULT_LAYERS: Layers = {
   concrete: 'solid',

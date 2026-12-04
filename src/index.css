@@ -218,3 +218,7 @@ a .katex [data-sym]:hover {
 .lbl3d.lbl-red { color: #e11d48; }
 .lbl3d.lbl-navy { color: #1f2a44; }
 .lbl3d.lbl-teal { color: #0f766e; }
+
+/* ほかのページから節へ飛んだとき、その節を一瞬光らせる */
+.jump-flash { animation: jumpflash 1.6s ease-out; border-radius: 8px; }
+@keyframes jumpflash { 0% { background: rgba(124, 58, 237, 0.16); } 100% { background: transparent; } }

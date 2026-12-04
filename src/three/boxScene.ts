@@ -1,11 +1,24 @@
 // 通しの案件(ボックスカルバート)の 3D の模型。土・道路・地下水位・上載荷重・配筋・管を、層ごとに出し入れする。
 // 座標: x = 断面の幅の向き(骨組の左下の節点が 0)、y = 上、z = ボックスの軸の向き(手前の切り口が 0、奥が −長さ)。単位は m。
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BOX, HGT, SEC, SITE, SPAN, barLines, boxFrame } from '../units/boxcase.ts';
-import type { BarFace } from '../units/boxcase.ts';
-import type { Focus, Layers, Part, ViewName } from '../units/structTypes.ts';
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import {
+  CSS2DObject,
+  CSS2DRenderer,
+} from "three/addons/renderers/CSS2DRenderer.js";
+import {
+  BOX,
+  HGT,
+  RECEIVED,
+  SEC,
+  SITE,
+  SPAN,
+  barLines,
+  boxFrame,
+  sidePressure,
+} from "../units/boxcase.ts";
+import type { BarFace } from "../units/boxcase.ts";
+import type { Focus, Layers, Part, ViewName } from "../units/structTypes.ts";
 
 const L = SITE.length;
 const X0 = SEC.cx - 7;
@@ -32,16 +45,16 @@ const COL = {
 };
 
 function soilTexture() {
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = c.height = 256;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#d6c296';
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#d6c296";
   g.fillRect(0, 0, 256, 256);
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 900; i++) {
     const v = rnd();
-    g.fillStyle = v < 0.5 ? 'rgba(120,95,60,0.28)' : 'rgba(255,250,235,0.35)';
+    g.fillStyle = v < 0.5 ? "rgba(120,95,60,0.28)" : "rgba(255,250,235,0.35)";
     const r = 0.6 + rnd() * 1.6;
     g.beginPath();
     g.arc(rnd() * 256, rnd() * 256, r, 0, Math.PI * 2);
@@ -53,7 +66,15 @@ function soilTexture() {
   return t;
 }
 
-function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, mat: THREE.Material | THREE.Material[]) {
+function box(
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  z0: number,
+  z1: number,
+  mat: THREE.Material | THREE.Material[],
+) {
   const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
   const m = new THREE.Mesh(g, mat);
   m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
@@ -64,11 +85,24 @@ const UP = new THREE.Vector3(0, 1, 0);
 function rodMatrix(a: THREE.Vector3, b: THREE.Vector3, r: number) {
   const d = b.clone().sub(a);
   const len = d.length();
-  const q = new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
-  return new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(r, len, r));
+  const q = new THREE.Quaternion().setFromUnitVectors(
+    UP,
+    d.clone().normalize(),
+  );
+  return new THREE.Matrix4().compose(
+    a.clone().add(b).multiplyScalar(0.5),
+    q,
+    new THREE.Vector3(r, len, r),
+  );
 }
 
-function arrow(a: THREE.Vector3, b: THREE.Vector3, color: number, opacity = 1, r = 0.035) {
+function arrow(
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  color: number,
+  opacity = 1,
+  r = 0.035,
+) {
   const g = new THREE.Group();
   const mat = new THREE.MeshBasicMaterial({
     color,
@@ -84,13 +118,22 @@ function arrow(a: THREE.Vector3, b: THREE.Vector3, color: number, opacity = 1, r
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), mat);
   shaft.applyMatrix4(rodMatrix(a, shaftEnd, r));
   const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 3, head, 12), mat);
-  cone.applyMatrix4(rodMatrix(shaftEnd, b, 1).multiply(new THREE.Matrix4().makeScale(1, 1 / head, 1)));
+  cone.applyMatrix4(
+    rodMatrix(shaftEnd, b, 1).multiply(
+      new THREE.Matrix4().makeScale(1, 1 / head, 1),
+    ),
+  );
   g.add(shaft, cone);
   return g;
 }
 
-function label(text: string, pos: [number, number, number], cls = '', center: [number, number] = [0.5, 0.5]) {
-  const el = document.createElement('div');
+function label(
+  text: string,
+  pos: [number, number, number],
+  cls = "",
+  center: [number, number] = [0.5, 0.5],
+) {
+  const el = document.createElement("div");
   el.className = `lbl3d ${cls}`;
   el.textContent = text;
   const o = new CSS2DObject(el);
@@ -164,7 +207,8 @@ export class BoxScene {
   private surMat = new THREE.MeshBasicMaterial({ color: COL.amber });
   private pipeGroup = new THREE.Group();
   private dynGroup = new THREE.Group(); // 焦点ごとに作り直す物(荷重・強調・注記)
-  private layerLabels: { o: CSS2DObject; layer: keyof Layers | 'always' }[] = [];
+  private layerLabels: { o: CSS2DObject; layer: keyof Layers | "always" }[] =
+    [];
   private wheelBlock = (e: WheelEvent) => {
     if (!this.free && !e.ctrlKey) e.stopPropagation();
   };
@@ -175,13 +219,13 @@ export class BoxScene {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.domElement.className = 'block h-full w-full';
+    this.renderer.domElement.className = "block h-full w-full";
     host.appendChild(this.renderer.domElement);
     this.labels = new CSS2DRenderer();
     Object.assign(this.labels.domElement.style, {
-      position: 'absolute',
-      inset: '0',
-      pointerEvents: 'none',
+      position: "absolute",
+      inset: "0",
+      pointerEvents: "none",
     });
     host.appendChild(this.labels.domElement);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -190,9 +234,9 @@ export class BoxScene {
     this.controls.minDistance = 1.5;
     this.controls.maxDistance = 48;
     this.controls.screenSpacePanning = true;
-    this.controls.addEventListener('change', () => (this.dirty = true));
-    this.controls.addEventListener('start', () => (this.anim = null));
-    host.addEventListener('wheel', this.wheelBlock, { capture: true });
+    this.controls.addEventListener("change", () => (this.dirty = true));
+    this.controls.addEventListener("start", () => (this.anim = null));
+    host.addEventListener("wheel", this.wheelBlock, { capture: true });
     this.setFree(false);
 
     this.scene.add(new THREE.HemisphereLight(0xf3f7ff, 0xb8a27c, 1.9));
@@ -218,9 +262,17 @@ export class BoxScene {
     this.buildSurcharge();
     this.buildPipe();
     this.buildLabels();
-    this.scene.add(this.concGroup, this.soilGroup, this.rebarGroup, this.waterGroup, this.surGroup, this.pipeGroup, this.dynGroup);
+    this.scene.add(
+      this.concGroup,
+      this.soilGroup,
+      this.rebarGroup,
+      this.waterGroup,
+      this.surGroup,
+      this.pipeGroup,
+      this.dynGroup,
+    );
     this.resize();
-    this.setView('oblique', false);
+    this.setView("oblique", false);
     this.loop();
   }
 
@@ -290,16 +342,42 @@ export class BoxScene {
     const { gl } = SEC;
     const { z0, z1 } = SITE.road;
     const g = new THREE.Group();
-    g.add(box(X0, X1, gl, gl + 0.06, z0, z1, new THREE.MeshStandardMaterial({ color: COL.asphalt, roughness: 0.95 })));
+    g.add(
+      box(
+        X0,
+        X1,
+        gl,
+        gl + 0.06,
+        z0,
+        z1,
+        new THREE.MeshStandardMaterial({ color: COL.asphalt, roughness: 0.95 }),
+      ),
+    );
     const walk = new THREE.MeshStandardMaterial({
       color: COL.walk,
       roughness: 0.9,
     });
-    g.add(box(X0, X1, gl, gl + 0.18, -L, z0, walk), box(X0, X1, gl, gl + 0.18, z1, 0, walk));
+    g.add(
+      box(X0, X1, gl, gl + 0.18, -L, z0, walk),
+      box(X0, X1, gl, gl + 0.18, z1, 0, walk),
+    );
     const white = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
     const yellow = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
-    g.add(box(X0, X1, gl + 0.061, gl + 0.065, z0 + 0.25, z0 + 0.4, white), box(X0, X1, gl + 0.061, gl + 0.065, z1 - 0.4, z1 - 0.25, white));
-    g.add(box(X0, X1, gl + 0.061, gl + 0.065, (z0 + z1) / 2 - 0.08, (z0 + z1) / 2 + 0.08, yellow));
+    g.add(
+      box(X0, X1, gl + 0.061, gl + 0.065, z0 + 0.25, z0 + 0.4, white),
+      box(X0, X1, gl + 0.061, gl + 0.065, z1 - 0.4, z1 - 0.25, white),
+    );
+    g.add(
+      box(
+        X0,
+        X1,
+        gl + 0.061,
+        gl + 0.065,
+        (z0 + z1) / 2 - 0.08,
+        (z0 + z1) / 2 + 0.08,
+        yellow,
+      ),
+    );
     this.scene.add(g);
   }
 
@@ -323,14 +401,27 @@ export class BoxScene {
       const [x0, y0, x1, y1] = lines[f];
       const { d, s } = SITE.bars[f];
       const r = (d / 2000) * 1.7;
-      for (let z = -L + 0.08; z <= -0.03; z += s / 1000) main.push(rodMatrix(new THREE.Vector3(x0, y0, z), new THREE.Vector3(x1, y1, z), r));
+      for (let z = -L + 0.08; z <= -0.03; z += s / 1000)
+        main.push(
+          rodMatrix(
+            new THREE.Vector3(x0, y0, z),
+            new THREE.Vector3(x1, y1, z),
+            r,
+          ),
+        );
       const len = Math.hypot(x1 - x0, y1 - y0);
       const [nx, ny] = inward[f];
       const off = (d + SITE.dist.d) / 2000;
       for (let t = 0.1; t <= len - 0.05; t += SITE.dist.s / 1000) {
         const x = x0 + ((x1 - x0) * t) / len + nx * off;
         const y = y0 + ((y1 - y0) * t) / len + ny * off;
-        dist.push(rodMatrix(new THREE.Vector3(x, y, -L + 0.04), new THREE.Vector3(x, y, 0.004), rD));
+        dist.push(
+          rodMatrix(
+            new THREE.Vector3(x, y, -L + 0.04),
+            new THREE.Vector3(x, y, 0.004),
+            rD,
+          ),
+        );
       }
     });
     const mk = (ms: THREE.Matrix4[], color: number) => {
@@ -385,8 +476,14 @@ export class BoxScene {
       }),
     );
     face.position.z = 0.005;
-    face.name = 'waterFace';
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X0, GWL, 0.01), new THREE.Vector3(X1, GWL, 0.01)]), new THREE.LineBasicMaterial({ color: 0x1d4ed8 }));
+    face.name = "waterFace";
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(X0, GWL, 0.01),
+        new THREE.Vector3(X1, GWL, 0.01),
+      ]),
+      new THREE.LineBasicMaterial({ color: 0x1d4ed8 }),
+    );
     this.waterGroup.add(plane, face, line);
   }
 
@@ -396,8 +493,16 @@ export class BoxScene {
       for (let j = 0; j < 6; j++) {
         const x = SEC.xL + 0.35 + (i * (SEC.xR - SEC.xL - 0.7)) / 3;
         const z = -L + 1 + (j * (L - 2)) / 5;
-        const a = arrow(new THREE.Vector3(x, gl + 1.5, z), new THREE.Vector3(x, gl + 0.1, z), COL.amber);
-        a.traverse((c) => ((c as THREE.Mesh).isMesh ? ((c as THREE.Mesh).material = this.surMat) : null));
+        const a = arrow(
+          new THREE.Vector3(x, gl + 1.5, z),
+          new THREE.Vector3(x, gl + 0.1, z),
+          COL.amber,
+        );
+        a.traverse((c) =>
+          (c as THREE.Mesh).isMesh
+            ? ((c as THREE.Mesh).material = this.surMat)
+            : null,
+        );
         this.surGroup.add(a);
       }
     // トラック(遠い側の車線)
@@ -421,13 +526,56 @@ export class BoxScene {
       color: 0x111827,
       roughness: 0.9,
     });
-    t.add(box(SEC.cx - 4.4, SEC.cx + 1.9, yb + 0.9, yb + 3.3, zc - 1.2, zc + 1.2, body));
-    t.add(box(SEC.cx + 2.0, SEC.cx + 3.7, yb + 0.7, yb + 3.0, zc - 1.2, zc + 1.2, cab));
-    t.add(box(SEC.cx + 3.0, SEC.cx + 3.72, yb + 1.9, yb + 2.8, zc - 1.05, zc + 1.05, glass));
-    t.add(box(SEC.cx - 4.4, SEC.cx + 3.7, yb + 0.55, yb + 0.9, zc - 1.1, zc + 1.1, new THREE.MeshStandardMaterial({ color: 0x334155 })));
+    t.add(
+      box(
+        SEC.cx - 4.4,
+        SEC.cx + 1.9,
+        yb + 0.9,
+        yb + 3.3,
+        zc - 1.2,
+        zc + 1.2,
+        body,
+      ),
+    );
+    t.add(
+      box(
+        SEC.cx + 2.0,
+        SEC.cx + 3.7,
+        yb + 0.7,
+        yb + 3.0,
+        zc - 1.2,
+        zc + 1.2,
+        cab,
+      ),
+    );
+    t.add(
+      box(
+        SEC.cx + 3.0,
+        SEC.cx + 3.72,
+        yb + 1.9,
+        yb + 2.8,
+        zc - 1.05,
+        zc + 1.05,
+        glass,
+      ),
+    );
+    t.add(
+      box(
+        SEC.cx - 4.4,
+        SEC.cx + 3.7,
+        yb + 0.55,
+        yb + 0.9,
+        zc - 1.1,
+        zc + 1.1,
+        new THREE.MeshStandardMaterial({ color: 0x334155 }),
+      ),
+    );
     [SEC.cx - 3.4, SEC.cx - 2.3, SEC.cx + 2.9].forEach((x) =>
       [-1, 1].forEach((sgn) => {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 20), tire);
+        const w = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.5, 0.5, 0.4, 20),
+          tire,
+        );
         w.rotation.x = Math.PI / 2;
         w.position.set(x, yb + 0.5, zc + sgn * 0.95);
         t.add(w);
@@ -450,7 +598,10 @@ export class BoxScene {
     );
     p.rotation.z = Math.PI / 2;
     p.position.set(SEC.xiR + len / 2, y, z);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(dia / 2 + 0.05, 0.05, 10, 32), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(dia / 2 + 0.05, 0.05, 10, 32),
+      new THREE.MeshStandardMaterial({ color: 0x475569 }),
+    );
     ring.rotation.y = Math.PI / 2;
     ring.position.set(SEC.xiR - 0.01, y, z);
     this.pipeGroup.add(p, ring);
@@ -458,28 +609,73 @@ export class BoxScene {
 
   private buildLabels() {
     const { xR, yT, gl, cx } = SEC;
-    const add = (o: CSS2DObject, layer: keyof Layers | 'always') => {
+    const add = (o: CSS2DObject, layer: keyof Layers | "always") => {
       this.layerLabels.push({ o, layer });
       this.scene.add(o);
     };
-    add(label(`内空 ${BOX.bIn.toFixed(1)} × ${BOX.hIn.toFixed(1)} m`, [cx, HGT / 2, ZF]), 'always');
-    add(label(`土被り ${BOX.cover.toFixed(1)} m`, [xR + 0.25, (yT + gl) / 2, ZF], '', [0, 0.5]), 'always');
-    add(label('道路(車道)', [X0 + 0.6, gl + 0.1, -6], 'lbl-dim', [0, 1]), 'always');
-    add(label(`地下水位 GL−${SITE.gwlDepth.toFixed(1)} m`, [SEC.xL - 0.3, GWL, ZF], 'lbl-blue', [1, 1.15]), 'water');
-    add(label(`活荷重 ${BOX.live} kN/m²`, [SEC.xR + 0.2, gl + 1.2, -1], 'lbl-amber', [0, 0.5]), 'surcharge');
-    add(label('主鉄筋 D19@125(頂版の内側)', [cx, SEC.yiT - 0.3, ZF], 'lbl-bar'), 'rebar');
-    add(label(`管の貫通 φ${SITE.pipe.dia * 1000}`, [X1 - 0.3, SITE.pipe.y + 0.35, SITE.pipe.z], '', [1, 1]), 'pipe');
+    add(
+      label(`内空 ${BOX.bIn.toFixed(1)} × ${BOX.hIn.toFixed(1)} m`, [
+        cx,
+        HGT / 2,
+        ZF,
+      ]),
+      "always",
+    );
+    add(
+      label(
+        `土被り ${BOX.cover.toFixed(1)} m`,
+        [xR + 0.25, (yT + gl) / 2, ZF],
+        "",
+        [0, 0.5],
+      ),
+      "always",
+    );
+    add(
+      label("道路(車道)", [X0 + 0.6, gl + 0.1, -6], "lbl-dim", [0, 1]),
+      "always",
+    );
+    add(
+      label(
+        `地下水位 GL−${SITE.gwlDepth.toFixed(1)} m`,
+        [SEC.xL - 0.3, GWL, ZF],
+        "lbl-blue",
+        [1, 1.15],
+      ),
+      "water",
+    );
+    add(
+      label(
+        `活荷重 ${BOX.live} kN/m²`,
+        [SEC.xR + 0.2, gl + 1.2, -1],
+        "lbl-amber",
+        [0, 0.5],
+      ),
+      "surcharge",
+    );
+    add(
+      label("主鉄筋 D19@125(頂版の内側)", [cx, SEC.yiT - 0.3, ZF], "lbl-bar"),
+      "rebar",
+    );
+    add(
+      label(
+        `管の貫通 φ${SITE.pipe.dia * 1000}`,
+        [X1 - 0.3, SITE.pipe.y + 0.35, SITE.pipe.z],
+        "",
+        [1, 1],
+      ),
+      "pipe",
+    );
   }
 
   setLayers(l: Layers) {
-    const ghost = l.concrete === 'ghost';
+    const ghost = l.concrete === "ghost";
     this.concMat.transparent = ghost;
     this.concMat.opacity = ghost ? 0.28 : 1;
     this.concMat.depthWrite = !ghost;
     this.concMat.needsUpdate = true;
-    this.soilGroup.visible = l.soil !== 'off';
+    this.soilGroup.visible = l.soil !== "off";
     this.soilMats.forEach((m) => {
-      const g = l.soil === 'ghost';
+      const g = l.soil === "ghost";
       m.transparent = g;
       m.opacity = g ? 0.16 : 1;
       m.depthWrite = !g;
@@ -487,10 +683,13 @@ export class BoxScene {
     });
     this.rebarGroup.visible = l.rebar;
     this.waterGroup.visible = l.water;
-    this.waterGroup.getObjectByName('waterFace')!.visible = l.soil !== 'off';
+    this.waterGroup.getObjectByName("waterFace")!.visible = l.soil !== "off";
     this.surGroup.visible = l.surcharge;
     this.pipeGroup.visible = l.pipe;
-    this.layerLabels.forEach(({ o, layer }) => (o.visible = l.labels && (layer === 'always' || Boolean(l[layer]))));
+    this.layerLabels.forEach(
+      ({ o, layer }) =>
+        (o.visible = l.labels && (layer === "always" || Boolean(l[layer]))),
+    );
     this.dirty = true;
   }
 
@@ -499,15 +698,58 @@ export class BoxScene {
     this.dynGroup.clear();
     this.concMat.color.setHex(f?.loads?.self ? COL.concSelf : COL.conc);
     const live = f?.loads?.live;
-    this.surMat.color.setHex(live === 'missing' ? COL.red : COL.amber);
-    this.surMat.transparent = live === 'missing';
-    this.surMat.opacity = live === 'missing' ? 0.45 : 1;
+    this.surMat.color.setHex(live === "missing" ? COL.red : COL.amber);
+    this.surMat.transparent = live === "missing";
+    this.surMat.opacity = live === "missing" ? 0.45 : 1;
     if (f) {
       this.buildLoads(f);
       this.buildHi(f);
-      f.tags?.forEach((t) => this.dynGroup.add(label(t.text, t.at, `lbl-tag lbl-${t.tone ?? 'navy'}`)));
+      f.tags?.forEach((t) =>
+        this.dynGroup.add(
+          label(t.text, t.at, `lbl-tag lbl-${t.tone ?? "navy"}`),
+        ),
+      );
+      f.dims?.forEach((d) => this.buildDim(d.a, d.b, d.text, d.tone ?? "navy"));
     }
     this.dirty = true;
+  }
+
+  /** 寸法の線(手前の切り口の面に、両端の短い線と、中ほどの数値) */
+  private buildDim(
+    a: [number, number],
+    b: [number, number],
+    text: string,
+    tone: string,
+  ) {
+    const hex =
+      {
+        red: COL.red,
+        amber: COL.amber,
+        navy: 0x1f2a44,
+        teal: COL.teal,
+        blue: COL.blue,
+      }[tone] ?? 0x1f2a44;
+    const z = ZF + 0.03;
+    const A = new THREE.Vector3(a[0], a[1], z);
+    const B = new THREE.Vector3(b[0], b[1], z);
+    const d = B.clone().sub(A).normalize();
+    const n = new THREE.Vector3(-d.y, d.x, 0).multiplyScalar(0.12);
+    const pts = [
+      A,
+      B,
+      A.clone().add(n),
+      A.clone().sub(n),
+      B.clone().add(n),
+      B.clone().sub(n),
+    ];
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    g.setIndex([0, 1, 2, 3, 4, 5]);
+    this.dynGroup.add(
+      new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: hex })),
+    );
+    this.dynGroup.add(
+      label(text, [b[0] + 0.15, b[1], z], `lbl-tag lbl-${tone}`, [0, 0.5]),
+    );
   }
 
   private buildLoads(f: Focus) {
@@ -530,23 +772,68 @@ export class BoxScene {
       line.computeLineDistances();
       g.add(line);
     }
-    if (ld.soilTop) xs.forEach((x) => g.add(arrow(V(x, gl - 0.05), V(x, yT + 0.04), COL.amber)));
-    if (ld.react) xs.forEach((x) => g.add(arrow(V(x, yB - 1.4), V(x, yB - 0.04), COL.teal)));
-    if (ld.uplift) xs.forEach((x) => g.add(arrow(V(x, yB - 1.6), V(x, yB - 0.04), COL.blue)));
+    if (ld.soilTop)
+      xs.forEach((x) =>
+        g.add(arrow(V(x, gl - 0.05), V(x, yT + 0.04), COL.amber)),
+      );
+    if (ld.topLoad) {
+      const top = boxFrame().ld.top;
+      xs.forEach((x) =>
+        g.add(arrow(V(x, yT + 0.04 + top * 0.03), V(x, yT + 0.04), COL.amber)),
+      );
+    }
+    if (ld.react)
+      xs.forEach((x) =>
+        g.add(arrow(V(x, yB - 1.4), V(x, yB - 0.04), COL.teal)),
+      );
+    if (ld.uplift)
+      xs.forEach((x) =>
+        g.add(arrow(V(x, yB - 1.6), V(x, yB - 0.04), COL.blue)),
+      );
     if (ld.earth) {
-      const lb = boxFrame().ld;
+      // 横の圧力: 土圧(茶)と水圧(青)をつないで描く(長さの合計 = 横の圧力の合計)。dry・reversed は地下水を考えない値
+      const dry = ld.earth !== "on";
       for (let i = 0; i < 6; i++) {
         const y = ((i + 0.5) / 6) * HGT;
-        const p = lb.pBot + ((lb.pTop - lb.pBot) * y) / HGT;
-        const len = p * 0.03;
-        g.add(arrow(V(xL - len - 0.04, y), V(xL - 0.04, y), COL.brown));
-        if (ld.earth === 'reversed') g.add(arrow(V(xR + 0.04, y), V(xR + len + 0.04, y), COL.red));
-        else g.add(arrow(V(xR + len + 0.04, y), V(xR + 0.04, y), COL.brown));
+        const sp = sidePressure(BOX.cover + BOX.tTop / 2 + (HGT - y), dry);
+        const le = sp.pe * 0.03;
+        const lw = sp.u * 0.03;
+        g.add(arrow(V(xL - le - 0.04, y), V(xL - 0.04, y), COL.brown));
+        if (lw > 0.01)
+          g.add(
+            arrow(
+              V(xL - le - lw - 0.04, y),
+              V(xL - le - 0.04, y),
+              COL.blue,
+              1,
+              0.03,
+            ),
+          );
+        if (ld.earth === "reversed")
+          g.add(arrow(V(xR + 0.04, y), V(xR + le + 0.04, y), COL.red));
+        else {
+          g.add(arrow(V(xR + le + 0.04, y), V(xR + 0.04, y), COL.brown));
+          if (lw > 0.01)
+            g.add(
+              arrow(
+                V(xR + le + lw + 0.04, y),
+                V(xR + le + 0.04, y),
+                COL.blue,
+                1,
+                0.03,
+              ),
+            );
+        }
       }
     }
     if (ld.moment) {
-      const draw = (bad: boolean, color: number, opacity: number, z: number) => {
-        const r = boxFrame(bad ? { thick: true, live: true, side: true } : {});
+      const draw = (
+        bad: boolean,
+        color: number,
+        opacity: number,
+        z: number,
+      ) => {
+        const r = boxFrame(bad ? RECEIVED : {});
         const ends: [number, number, number, number][] = [
           [0, 0, SPAN, 0],
           [SPAN, 0, SPAN, HGT],
@@ -573,12 +860,31 @@ export class BoxScene {
           }
           for (let i = 0; i < N; i++) {
             const [a, b, cc, d] = [base[i], cur[i], cur[i + 1], base[i + 1]];
-            pos.push(a.x, a.y, a.z, b.x, b.y, b.z, cc.x, cc.y, cc.z, a.x, a.y, a.z, cc.x, cc.y, cc.z, d.x, d.y, d.z);
+            pos.push(
+              a.x,
+              a.y,
+              a.z,
+              b.x,
+              b.y,
+              b.z,
+              cc.x,
+              cc.y,
+              cc.z,
+              a.x,
+              a.y,
+              a.z,
+              cc.x,
+              cc.y,
+              cc.z,
+              d.x,
+              d.y,
+              d.z,
+            );
           }
           outline.push([base[0], ...cur, base[N]]);
         });
         const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
         g.add(
           new THREE.Mesh(
             geo,
@@ -591,11 +897,18 @@ export class BoxScene {
             }),
           ),
         );
-        outline.forEach((pts) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color }))));
+        outline.forEach((pts) =>
+          g.add(
+            new THREE.Line(
+              new THREE.BufferGeometry().setFromPoints(pts),
+              new THREE.LineBasicMaterial({ color }),
+            ),
+          ),
+        );
       };
-      if (ld.moment === 'good') draw(false, COL.teal, 0.35, ZF);
-      if (ld.moment === 'bad') draw(true, COL.red, 0.3, ZF);
-      if (ld.moment === 'both') {
+      if (ld.moment === "good") draw(false, COL.teal, 0.35, ZF);
+      if (ld.moment === "bad") draw(true, COL.red, 0.3, ZF);
+      if (ld.moment === "both") {
         draw(false, COL.gray, 0.25, ZF);
         draw(true, COL.red, 0.3, ZF + 0.01);
       }
@@ -604,24 +917,32 @@ export class BoxScene {
 
   private buildHi(f: Focus) {
     if (!f.hi?.length) return;
-    const color = f.hiTone === 'amber' ? COL.amber : COL.red;
+    const color = f.hiTone === "amber" ? COL.amber : COL.red;
     const { xL, xR, yB, yT, gl } = SEC;
     const e = 0.02;
-    const ext: Record<Part, [number, number, number, number, number, number]> = {
-      top: [xL - e, xR + e, HGT - BOX.tTop / 2 - e, yT + e, -L - e, e],
-      bottom: [xL - e, xR + e, yB - e, BOX.tBot / 2 + e, -L - e, e],
-      left: [xL - e, -xL + e, yB - e, yT + e, -L - e, e],
-      right: [SPAN - BOX.tWall / 2 - e, xR + e, yB - e, yT + e, -L - e, e],
-      pipe: [SEC.xiR - 0.08, xR + 0.08, SITE.pipe.y - 0.6, SITE.pipe.y + 0.6, SITE.pipe.z - 0.6, SITE.pipe.z + 0.6],
-      cornerTL: [xL - e, xL + 0.75, yT - 0.75, yT + e, -0.8, e],
-      cornerTR: [xR - 0.75, xR + e, yT - 0.75, yT + e, -0.8, e],
-      cornerBL: [xL - e, xL + 0.75, yB - e, yB + 0.75, -0.8, e],
-      cornerBR: [xR - 0.75, xR + e, yB - e, yB + 0.75, -0.8, e],
-      soilTop: [xL, xR, yT + e, gl - e, -L, 0],
-    };
+    const ext: Record<Part, [number, number, number, number, number, number]> =
+      {
+        top: [xL - e, xR + e, HGT - BOX.tTop / 2 - e, yT + e, -L - e, e],
+        bottom: [xL - e, xR + e, yB - e, BOX.tBot / 2 + e, -L - e, e],
+        left: [xL - e, -xL + e, yB - e, yT + e, -L - e, e],
+        right: [SPAN - BOX.tWall / 2 - e, xR + e, yB - e, yT + e, -L - e, e],
+        pipe: [
+          SEC.xiR - 0.08,
+          xR + 0.08,
+          SITE.pipe.y - 0.6,
+          SITE.pipe.y + 0.6,
+          SITE.pipe.z - 0.6,
+          SITE.pipe.z + 0.6,
+        ],
+        cornerTL: [xL - e, xL + 0.75, yT - 0.75, yT + e, -0.8, e],
+        cornerTR: [xR - 0.75, xR + e, yT - 0.75, yT + e, -0.8, e],
+        cornerBL: [xL - e, xL + 0.75, yB - e, yB + 0.75, -0.8, e],
+        cornerBR: [xR - 0.75, xR + e, yB - e, yB + 0.75, -0.8, e],
+        soilTop: [xL, xR, yT + e, gl - e, -L, 0],
+      };
     f.hi.forEach((p) => {
       const [x0, x1, y0, y1, z0, z1] = ext[p];
-      const tone = p === 'soilTop' ? COL.amber : color;
+      const tone = p === "soilTop" ? COL.amber : color;
       const m = box(
         x0,
         x1,
@@ -632,11 +953,14 @@ export class BoxScene {
         new THREE.MeshBasicMaterial({
           color: tone,
           transparent: true,
-          opacity: p === 'soilTop' ? 0.3 : 0.42,
+          opacity: p === "soilTop" ? 0.3 : 0.42,
           depthWrite: false,
         }),
       );
-      const ed = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: tone }));
+      const ed = new THREE.LineSegments(
+        new THREE.EdgesGeometry(m.geometry),
+        new THREE.LineBasicMaterial({ color: tone }),
+      );
       ed.position.copy(m.position);
       this.dynGroup.add(m, ed);
     });
@@ -652,7 +976,9 @@ export class BoxScene {
       const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       const aspect = this.camera.aspect || 1;
       const d = Math.max(v.h / 2 / tan, v.w / 2 / (tan * aspect));
-      p1 = t1.clone().add(new THREE.Vector3(...v.dir).normalize().multiplyScalar(d));
+      p1 = t1
+        .clone()
+        .add(new THREE.Vector3(...v.dir).normalize().multiplyScalar(d));
     }
     if (!animate) {
       this.camera.position.copy(p1);
@@ -672,7 +998,10 @@ export class BoxScene {
   }
 
   zoom(f: number) {
-    const rel = this.camera.position.clone().sub(this.controls.target).multiplyScalar(f);
+    const rel = this.camera.position
+      .clone()
+      .sub(this.controls.target)
+      .multiplyScalar(f);
     const d = rel.length();
     if (d < this.controls.minDistance || d > this.controls.maxDistance) return;
     this.camera.position.copy(this.controls.target).add(rel);
@@ -682,7 +1011,7 @@ export class BoxScene {
   /** 全画面のときは、指 1 本で自由に回す。ページの中では、縦の動きはページのスクロールに渡す */
   setFree(free: boolean) {
     this.free = free;
-    this.renderer.domElement.style.touchAction = free ? 'none' : 'pan-y';
+    this.renderer.domElement.style.touchAction = free ? "none" : "pan-y";
   }
 
   setActive(a: boolean) {
@@ -721,7 +1050,7 @@ export class BoxScene {
 
   dispose() {
     cancelAnimationFrame(this.raf);
-    this.host.removeEventListener('wheel', this.wheelBlock, { capture: true });
+    this.host.removeEventListener("wheel", this.wheelBlock, { capture: true });
     this.controls.dispose();
     disposeTree(this.scene);
     this.renderer.dispose();
