@@ -9,7 +9,7 @@ import type { Beam } from './b3calc.ts';
 import { GRAY, GREEN, I, NAVY, SVG_STYLE, Status, given, halo, logPos, logVal, tn } from './figKit.tsx';
 
 // ======================================================================
-/** 図B3.7-1: 固有周期の確かめ(質量の倍率の ○ を左右に動かす。剛性の倍率はボタン) */
+/** 図B3.7-2: 固有周期の確かめ(質量の倍率の ○ を左右に動かす。剛性の倍率はボタン) */
 const MLO = 0.25;
 const MHI = 16;
 const snap = (v: number) => (Math.abs(v - 9.8) / 9.8 < 0.05 ? 9.8 : Number(v.toPrecision(2)));
@@ -37,7 +37,7 @@ export function PeriodFig() {
   };
   const dM = given(`質量の倍率 ${mf}`, String.raw`\frac{\text{モデルの質量}}{\text{正しい質量}} = ${mf}\ \ (\text{つかんで動かした値})`, '9.8 は、重さ(kN)を質量(t)の欄に入れた場合。');
   return (
-    <Fig n="B3.7-1" title="固有周期を簡易式と比べる: 3 倍違えば、質量か剛性が約 9 倍違う" caption={`高さ ${PER.h} m の鉄筋コンクリート造の建物(例題)。正しい入力で解けば簡易式どおり ${PER.T0} s になるとした模式。`}>
+    <Fig n="B3.7-2" title="固有周期を簡易式と比べる: 3 倍違えば、質量か剛性が約 9 倍違う" caption={`高さ ${PER.h} m の鉄筋コンクリート造の建物(例題)。正しい入力で解けば簡易式どおり ${PER.T0} s になるとした模式。`}>
       <p className="text-[13px] text-ink-dim">下の軸の ○ をつかんで左右に動かすと、モデルの質量の倍率が変わる(対数の軸)。ボタンで剛性の倍率を切り替える。</p>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
         <span>剛性の倍率</span>
@@ -95,7 +95,7 @@ export function PeriodFig() {
 }
 
 // ======================================================================
-/** 図B3.7-2: モードの数と有効質量の累計(モードの数の ○ を左右に動かす。形はボタン) */
+/** 図B3.7-3: モードの数と有効質量の累計(モードの数の ○ を左右に動かす。形はボタン) */
 export function ModalFig() {
   const [n, setN] = useState(1);
   const [kind, setKind] = useState<Beam>('bend');
@@ -124,7 +124,7 @@ export function ModalFig() {
     note: 'そのモードで揺れるとき、地震の力を受け持つ質量の割合。高次のモードほど周期が短い。',
   });
   return (
-    <Fig n="B3.7-2" title="モードの数: 有効質量の累計が 90% 程度になるまで重ね合わせる" caption="一様な片持ちの棒(高い建物・橋脚の模式)の、モードごとの有効質量の割合。">
+    <Fig n="B3.7-3" title="モードの数: 有効質量の累計が 90% 程度になるまで重ね合わせる" caption="一様な片持ちの棒(高い建物・橋脚の模式)の、モードごとの有効質量の割合。">
       <p className="text-[13px] text-ink-dim">下の ○ をつかんで左右に動かすと、重ね合わせるモードの数が変わる。ボタンで変形の形を切り替える。</p>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
         <Seg value={kind} options={[['bend', '曲げ型(細長い)'], ['shear', 'せん断型(低い)']]} onChange={setKind} />

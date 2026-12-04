@@ -8,6 +8,7 @@ import { SEE_B33 } from "../units/caseB33.tsx";
 import { SEE_B34 } from "../units/caseB34.tsx";
 import { SEE_B35 } from "../units/caseB35.tsx";
 import { SEE_B36 } from "../units/caseB36.tsx";
+import { SEE_B37 } from "../units/caseB37.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -400,7 +401,8 @@ const ROWS: Row[] = [
     point: "地震の時の照査の方法(応答変位法)と、入力の地盤の条件。",
     open: ["fem"],
     cmp: ["survey", "spec"],
-    see: "地盤の変位を、柱状図と違う層の厚さで求めている。",
+    see: SEE_B37,
+    ready: true,
     f: {
       extra: { quake: "both", boring: "both" },
       view: "oblique",
@@ -409,7 +411,7 @@ const ROWS: Row[] = [
       tags: [
         {
           at: [SEC.xR + 2.6, -1.4, 0.1],
-          text: "地震時の地盤の変位(層の厚さ)",
+          text: "箱の上と下の変位の差は?",
           tone: "amber",
         },
       ],

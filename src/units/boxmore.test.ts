@@ -125,6 +125,14 @@ test('切梁: 固有値の倍率は要る値を超えるが、設計曲線では
   assert.ok(b.perryAt((l * 1000) / 10000).f > e.f);
 });
 
+test('地震の時: 離れた柱状図(基盤が深い)では地表の変位は大きいが、箱の上と下の差は小さい(B3-7)', () => {
+  const r = groundMotion(STRATA_RECV);
+  const f = groundMotion(STRATA);
+  assert.ok(r.Ts > f.Ts && r.u0 > f.u0);
+  assert.ok(r.du < f.du);
+  near(r.du, r.uT - r.uB, 1e-12);
+});
+
 test('配筋図の @250 で造ると、受け取った計算書の底版の中の曲げで σs が許容値を超える(B2-5)', () => {
   const bot = boxFrame(RECEIVED).members[0];
   let M = -Infinity;

@@ -133,10 +133,10 @@ export function perry(e0: number, p = PERRY, sy = COL.sy) {
 
 // ======================================================================
 // B3-7 動的・耐震解析
-/** 図B3.7-1: 固有周期は √(質量/剛性) に比例。正しい入力で簡易式どおり 0.6 s とした例 */
+/** 図B3.7-2: 固有周期は √(質量/剛性) に比例。正しい入力で簡易式どおり 0.6 s とした例 */
 export const PER = { T0: 0.6, h: 30 };
 export const period = (mf: number, kf: number) => PER.T0 * Math.sqrt(mf / kf);
-/** 図B3.7-2: 一様な片持ちの棒の、モードごとの有効質量比(せん断型は 8/((2n−1)²π²)、曲げ型は既知の値) */
+/** 図B3.7-3: 一様な片持ちの棒の、モードごとの有効質量比(せん断型は 8/((2n−1)²π²)、曲げ型は既知の値) */
 export type Beam = 'shear' | 'bend';
 export function effMass(kind: Beam) {
   if (kind === 'shear') return Array.from({ length: 6 }, (_, i) => 8 / ((2 * i + 1) ** 2 * Math.PI ** 2));

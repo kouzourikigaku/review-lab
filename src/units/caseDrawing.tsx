@@ -1690,7 +1690,7 @@ function DrawExtra({ ex }: { ex: Extra }) {
         {ex.quake !== "recv" && prof(STRATA, 20, "#0f766e")}
         {ex.quake !== "survey" &&
           prof(STRATA_RECV, ex.quake === "both" ? 112 : 20, "#e11d48")}
-        {txt(22, GLY + 18, "地盤の変位(mm)", "#334155", "start", 13)}
+        {txt(22, GLY - 8, "地盤の変位(mm)", "#334155", "start", 13)}
       </g>,
     );
   }
@@ -1802,7 +1802,7 @@ function BoringPanel({ which }: { which: "survey" | "recv" | "both" }) {
           STRATA_RECV,
           x0 + (which === "both" ? 150 : 32),
           which === "both" ? 92 : 140,
-          "報告書の地層",
+          "報告書の地層(No.2)",
           "#e11d48",
         )}
       <path
