@@ -150,7 +150,7 @@ export function periodRatio(kind: Beam) {
 
 // ======================================================================
 // B3-8 地盤・水・構造の連成
-/** 図B3.8-1: ウェスターガードの動水圧(例題: 水深 20 m、kh 0.2) */
+/** 図B3.8-2: ウェスターガードの動水圧(例題: 水深 20 m、kh 0.2) */
 export const GWAT = 9.8;
 export function westergaard(H: number, kh: number, y = H) {
   const p = (7 / 8) * kh * GWAT * Math.sqrt(H * y);
@@ -158,7 +158,7 @@ export function westergaard(H: number, kh: number, y = H) {
   const Ps = 0.5 * GWAT * H * H;
   return { p, P, Ps, ratio: P / Ps, ys: GWAT * y };
 }
-/** 図B3.8-2: 水の影響の入れ方(付加質量・荷重)。壁を剛として、慣性力 = 付加質量 × 加速度 = 動水圧の合力 */
+/** 図B3.8-3: 水の影響の入れ方(付加質量・荷重)。壁を剛として、慣性力 = 付加質量 × 加速度 = 動水圧の合力 */
 export const DAM = { H: 20, kh: 0.2, Wst: 3000 }; // 壁の重さ(kN/m、例の値)
 export function waterWays(mass: boolean, load: boolean, c = DAM) {
   const P = westergaard(c.H, c.kh).P;

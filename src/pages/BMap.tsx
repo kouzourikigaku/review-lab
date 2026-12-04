@@ -9,6 +9,7 @@ import { SEE_B34 } from "../units/caseB34.tsx";
 import { SEE_B35 } from "../units/caseB35.tsx";
 import { SEE_B36 } from "../units/caseB36.tsx";
 import { SEE_B37 } from "../units/caseB37.tsx";
+import { SEE_B38 } from "../units/caseB38.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -422,7 +423,8 @@ const ROWS: Row[] = [
     point: "地盤・地下水と構造の関わり(浮き上がり・水圧)。",
     open: ["c2", "fem"],
     cmp: ["survey"],
-    see: "浮き上がりの照査を、内空に水がある重い状態でしている。内空が空の、軽い状態で照査させる。",
+    see: SEE_B38,
+    ready: true,
     f: {
       extra: { innerWater: true },
       view: "oblique",

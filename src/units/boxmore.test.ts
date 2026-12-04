@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOX, RECEIVED, SITE, SPAN, boxFrame } from './boxcase.ts';
-import { ALLOW, FEM_MESH, KV, asOf, crackWidth, effI, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutBuckle, strutCheck, STRUT_NEED, uplift } from './boxmore.ts';
+import { ALLOW, FEM_MESH, KV, asOf, crackWidth, effI, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, FS_UPLIFT, upliftBackfill, strutBuckle, strutCheck, STRUT_NEED, uplift } from './boxmore.ts';
 
 const near = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
@@ -131,6 +131,16 @@ test('地震の時: 離れた柱状図(基盤が深い)では地表の変位は�
   assert.ok(r.Ts > f.Ts && r.u0 > f.u0);
   assert.ok(r.du < f.du);
   near(r.du, r.uT - r.uB, 1e-12);
+});
+
+test('浮き上がり: 内空の水を数えると重く出る。埋め戻しの前は 1 を下回り、要る厚さまで埋め戻すと目安に届く(B3-8)', () => {
+  assert.ok(uplift(true, true).Fs > uplift(true, false).Fs);
+  assert.ok(uplift(true, false).Fs >= FS_UPLIFT);
+  assert.ok(uplift(false, false).Fs < 1);
+  near(uplift(true, false).Fs, uplift(2, false).Fs, 1e-12);
+  const h = upliftBackfill();
+  assert.ok(h > 0 && h < 2);
+  near(uplift(h, false).Fs, FS_UPLIFT, 1e-9);
 });
 
 test('配筋図の @250 で造ると、受け取った計算書の底版の中の曲げで σs が許容値を超える(B2-5)', () => {

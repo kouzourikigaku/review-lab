@@ -22,7 +22,7 @@ import {
 } from "../units/boxcase.ts";
 import type { BarFace, MemberResult } from "../units/boxcase.ts";
 import { f1, f2 } from "../units/caseDerive.ts";
-import { OPEN, STRATA, STRATA_RECV, boxSupport, groundMotion } from "../units/boxmore.ts";
+import { OPEN, STRATA, STRATA_RECV, TEMP, boxSupport, groundMotion } from "../units/boxmore.ts";
 import type { Focus, Layers, Part, ViewName } from "../units/structTypes.ts";
 
 const L = SITE.length;
@@ -296,8 +296,11 @@ export class BoxScene {
   private concMat: THREE.MeshStandardMaterial;
   private soilMats: THREE.MeshStandardMaterial[] = [];
   private soilGroup = new THREE.Group();
+  /** 頂版の上の土(埋め戻しの前は無いので隠す) */
+  private soilTop: THREE.Object3D | null = null;
   /** 道路(舗装・歩道)。土留めの中を掘っている間は無いので隠す */
   private roadGroup = new THREE.Group();
+  private coverGroup = new THREE.Group();
   private concGroup = new THREE.Group();
   private rebarGroup = new THREE.Group();
   private waterGroup = new THREE.Group();
@@ -488,6 +491,7 @@ export class BoxScene {
       box(xL, xR, YB, yB, -L, 0, mk(xR - xL, yB - YB)),
     ];
     parts.forEach((p) => this.soilGroup.add(p));
+    this.soilTop = parts[2];
   }
 
   private buildRoad() {
@@ -774,18 +778,14 @@ export class BoxScene {
       ]),
       "always",
     );
-    add(
-      label(
-        `土被り ${BOX.cover.toFixed(1)} m`,
-        [xR + 0.25, (yT + gl) / 2, ZF],
-        "",
-        [0, 0.5],
-      ),
-      "always",
-    );
-    this.roadGroup.add(
-      label("道路(車道)", [X0 + 0.6, gl + 0.1, -6], "lbl-dim", [0, 1]),
-    );
+    // 土被り・道路の札は、埋め戻しの前(open)には隠す(親の組を隠す。名前の表示の切り替えは札そのもの)
+    const cover = label(`土被り ${BOX.cover.toFixed(1)} m`, [xR + 0.25, (yT + gl) / 2, ZF], "", [0, 0.5]);
+    this.layerLabels.push({ o: cover, layer: "always" });
+    this.coverGroup.add(cover);
+    this.scene.add(this.coverGroup);
+    const road = label("道路(車道)", [SEC.xR + 1.2, gl + 0.1, -6], "lbl-dim", [0, 1]);
+    this.layerLabels.push({ o: road, layer: "always" });
+    this.roadGroup.add(road);
     add(
       label(
         `地下水位 GL−${SITE.gwlDepth.toFixed(1)} m`,
@@ -1290,6 +1290,8 @@ export class BoxScene {
   private buildExtra(f: Focus) {
     const ex = f.extra;
     this.roadGroup.visible = !ex?.open;
+    if (this.soilTop) this.soilTop.visible = !ex?.open;
+    this.coverGroup.visible = !ex?.open;
     if (!ex) return;
     const g = this.dynGroup;
     const { xL, xR, yB, yT, gl, xiL, xiR, yiB, yiT } = SEC;
@@ -1305,6 +1307,15 @@ export class BoxScene {
     if (ex.innerWater) {
       g.add(box(xiL + 0.01, xiR - 0.01, yiB + 0.01, yiT - 0.01, -L + 0.01, -0.01, basic(COL.water, 0.32)));
       this.val("内空に水(満水)", SEC.cx, yiT - 0.3, "blue");
+    }
+    if (ex.open === "flooded" && ex.shoring) {
+      // 排水を止めた後: 土留めの中(箱の外)に、地下水位まで水が戻る
+      const xa = xL - ex.shoring.gap;
+      const xb = xR + ex.shoring.gap;
+      const yb = gl - TEMP.depth;
+      const wm = basic(COL.water, 0.35);
+      g.add(box(xa, xL, yb, GWL, -L, 0, wm), box(xR, xb, yb, GWL, -L, 0, wm.clone()));
+      if (GWL > yT) g.add(box(xL, xR, yT, GWL, -L, 0, wm.clone()));
     }
     if (ex.shoring) {
       const s = ex.shoring;
@@ -1358,7 +1369,7 @@ export class BoxScene {
         // 座屈のモードを見る時は、離れの札・帯は出さない(B1-4 の話)。札は奥の切梁の上に置く
         const zl = -4.5 + s.bow;
         g.add(label(s.bowText ?? "切梁の 1 次の座屈モード(形は誇張)", [SEC.cx, y1 + 0.3, zl], `lbl-val lbl-${s.strutTone ?? "navy"}`, [0.5, 1]));
-      } else {
+      } else if (!s.quiet) {
         this.val(`切梁 1 段目 GL−1.0`, SEC.cx, y1 + 0.32, s.strutTone ?? "navy");
         this.val(`離れ ${gap.toFixed(2)} m`, xR + gap / 2, yT - 0.5, s.tone ?? "navy");
         this.val(`離れ ${gap.toFixed(2)} m`, xL - gap / 2, yT - 0.5, s.tone ?? "navy");

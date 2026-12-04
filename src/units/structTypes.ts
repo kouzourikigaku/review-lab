@@ -61,6 +61,8 @@ export type Extra = {
     bowText?: string;
     /** 図面の切梁の札の部材名(省くと施工計画書の H-200) */
     secName?: string;
+    /** 切梁・離れの札と離れの帯を出さない(土留めを背景として見せる時) */
+    quiet?: boolean;
   };
   boring?: "survey" | "recv" | "both";
   springs?: "spring" | "fixed";

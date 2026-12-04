@@ -179,19 +179,20 @@ export function CaseDrawing({
             strokeDasharray="7 4"
             strokeWidth={pHi("gwl") ? 2.6 : 1.3}
           />
+          {/* 土留めがある時は、壁の外(左)に札を出す(掘った中は白く塗るので) */}
           <path
-            d={`M${W0 - 70},${gwlY - 10}h12l-6,9z`}
+            d={`M${focus?.extra?.shoring ? 132 : W0 - 70},${gwlY - 10}h12l-6,9z`}
             fill="none"
             stroke={WATER}
             strokeWidth={1.3}
           />
           <text
-            x={W0 - 76}
+            x={focus?.extra?.shoring ? 12 : W0 - 76}
             y={gwlY - 4}
             fontSize={14}
             fontWeight={pHi("gwl") ? 700 : 400}
             fill={WATER}
-            textAnchor="end"
+            textAnchor={focus?.extra?.shoring ? "start" : "end"}
             style={halo}
           >
             地下水位 GL−{SITE.gwlDepth.toFixed(1)}

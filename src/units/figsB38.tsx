@@ -8,7 +8,7 @@ import { DAM, GWAT, waterWays, westergaard } from './b3calc.ts';
 import { GRAY, GREEN, I, Is, NAVY, SVG_STYLE, Status, given, halo, tn } from './figKit.tsx';
 
 // ======================================================================
-/** 図B3.8-1: ウェスターガードの動水圧(水面の ○ を上下に動かす。震度はボタン) */
+/** 図B3.8-2: ウェスターガードの動水圧(水面の ○ を上下に動かす。震度はボタン) */
 const HLO = 5;
 const HHI = 40;
 export function WesterFig() {
@@ -44,7 +44,7 @@ export function WesterFig() {
   };
   const dH = given(`水深 H = ${H} m`, String.raw`H = ${H}\ \mathrm{m}\ \ (\text{つかんで動かした値})`, '例題は 20 m。');
   return (
-    <Fig n="B3.8-1" title="動水圧: 地震のとき、壁には静水圧に加えて、震度に比例する水圧がかかる" caption="剛な鉛直の壁(幅 1 m あたり)。青の放物線が動水圧、薄い三角が静水圧(同じ縮尺)。初めは例題の水深 20 m・水平震度 0.2。">
+    <Fig n="B3.8-2" title="動水圧: 地震のとき、壁には静水圧に加えて、震度に比例する水圧がかかる" caption="剛な鉛直の壁(幅 1 m あたり)。青の放物線が動水圧、薄い三角が静水圧(同じ縮尺)。初めは例題の水深 20 m・水平震度 0.2。">
       <p className="text-[13px] text-ink-dim">水面の ○ をつかんで上下に動かすと、水深が変わる。ボタンで水平震度を切り替える。</p>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
         <span>水平震度</span>
@@ -91,7 +91,7 @@ export function WesterFig() {
 }
 
 // ======================================================================
-/** 図B3.8-2: 水の影響の入れ方(付加質量・荷重のボタン) */
+/** 図B3.8-3: 水の影響の入れ方(付加質量・荷重のボタン) */
 export function WaterWayFig() {
   const [mass, setMass] = useState(true);
   const [load, setLoad] = useState(true);
@@ -122,7 +122,7 @@ export function WaterWayFig() {
   let acc = 0;
   const ok = !r.double && !r.none;
   return (
-    <Fig n="B3.8-2" title="二重計上: 水の影響は、付加質量か荷重のどちらか一方で入れる" caption={`図B3.8-1 の例題(水深 ${DAM.H} m・震度 ${DAM.kh})の壁に、壁の重さ ${DAM.Wst.toLocaleString()} kN/m(例の値)の慣性力を加えた、幅 1 m あたりの水平力。`}>
+    <Fig n="B3.8-3" title="二重計上: 水の影響は、付加質量か荷重のどちらか一方で入れる" caption={`図B3.8-2 の例題(水深 ${DAM.H} m・震度 ${DAM.kh})の壁に、壁の重さ ${DAM.Wst.toLocaleString()} kN/m(例の値)の慣性力を加えた、幅 1 m あたりの水平力。`}>
       <p className="text-[13px] text-ink-dim">ボタンを押して、水の影響の入れ方を切り替える。初めは両方入っている(二重計上)。</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {[
