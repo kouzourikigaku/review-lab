@@ -55,7 +55,7 @@ export type Extra = {
   shoring?: { gap: number; tone?: "red" | "teal"; strutTone?: "red" | "teal" };
   boring?: "survey" | "recv" | "both";
   springs?: "spring" | "fixed";
-  fem?: { mesh?: "coarse" | "fine"; contour?: boolean; tone?: "red" | "teal" };
+  fem?: { mesh?: "coarse" | "fine"; contour?: boolean | "fixed"; tone?: "red" | "teal" };
   bars?: {
     face:
       | "topIn"

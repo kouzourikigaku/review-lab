@@ -70,7 +70,7 @@ export function mohr(sx: number, sy: number, txy: number) {
   const th = (0.5 * Math.atan2(2 * txy, sx - sy) * 180) / Math.PI;
   return { c, R, s1: c + R, s2: c - R, vm, th };
 }
-/** 図B3.4-2: 円孔のある板(一様な引張 σ0)の、孔の横の断面の応力(キルシュの解) */
+/** 図B3.4-3: 円孔のある板(一様な引張 σ0)の、孔の横の断面の応力(キルシュの解) */
 export const HOLE = { a: 50, s0: 100 }; // 孔の半径(mm)・遠くの応力(N/mm²)
 export const kirsch = (rho: number) => 1 + 1 / (2 * rho * rho) + 3 / (2 * rho ** 4);
 /** 孔の縁から長さ e の要素で平均した応力の比 */

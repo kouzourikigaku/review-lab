@@ -8,7 +8,7 @@ import { HOLE, kirsch, kirschAvg, mohr } from './b3calc.ts';
 import { GRAY, Is, NAVY, SVG_STYLE, Status, VIOLET, given, halo, tn } from './figKit.tsx';
 
 // ======================================================================
-/** 図B3.4-1: モールの円(σx・σy・τxy の ○ をそれぞれ左右に動かす) */
+/** 図B3.4-2: モールの円(σx・σy・τxy の ○ をそれぞれ左右に動かす) */
 type K = 'sx' | 'sy' | 'txy';
 const ROWS: { k: K; lo: number; hi: number; name: string; id: string; m: string; s: string; color: string }[] = [
   { k: 'sx', lo: -150, hi: 150, name: 'x 方向の垂直応力', id: 's_sx34', m: 'σ', s: 'x', color: C.teal },
@@ -46,7 +46,7 @@ export function MohrFig() {
   };
   const tens = m.s1 > 0 && m.s2 < 0;
   return (
-    <Fig n="B3.4-1" title="モールの円: 同じ応力の状態から、主応力もミーゼス応力も出る。照査式に合う量を選ぶ" caption="平面応力の状態(N/mm²)。初めは例題の σx = 120、σy = −40、τxy = 30。">
+    <Fig n="B3.4-2" title="モールの円: 同じ応力の状態から、主応力もミーゼス応力も出る。照査式に合う量を選ぶ" caption="平面応力の状態(N/mm²)。初めは例題の σx = 120、σy = −40、τxy = 30。">
       <p className="text-[13px] text-ink-dim">下の 3 本の軸の ○ をつかんで左右に動かすと、応力の成分が変わり、円と主応力・ミーゼス応力が変わる。</p>
       <svg ref={svg} viewBox="0 30 480 480" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="モールの円">
         <line x1={40} y1={cy} x2={460} y2={cy} stroke={C.axis} pointerEvents="none" />
@@ -121,7 +121,7 @@ export function MohrFig() {
 }
 
 // ======================================================================
-/** 図B3.4-2: 円孔の縁の応力集中と、要素で平均した値(要素の寸法の ○ を左右に動かす) */
+/** 図B3.4-3: 円孔の縁の応力集中と、要素で平均した値(要素の寸法の ○ を左右に動かす) */
 export function HoleFig() {
   const [e, setE] = useState(25);
   const svg = useRef<SVGSVGElement>(null);
@@ -156,7 +156,7 @@ export function HoleFig() {
   };
   const dE = given(`要素の寸法 e = ${e} mm`, String.raw`e = ${e}\ \mathrm{mm},\quad a = ${a}\ \mathrm{mm}\ \ (\text{つかんで動かした値・例の値})`, '孔の縁に接する 1 つ目の要素の、半径の方向の寸法。');
   return (
-    <Fig n="B3.4-2" title="応力集中と平均化: 同じ応力の分布でも、要素の大きさと取り出し方で読む値が変わる" caption={`半径 ${a} mm の円孔のある広い板を、遠くの応力 σ0 = ${HOLE.s0} N/mm² で引っ張った場合(キルシュの解。値は例)。`}>
+    <Fig n="B3.4-3" title="応力集中と平均化: 同じ応力の分布でも、要素の大きさと取り出し方で読む値が変わる" caption={`半径 ${a} mm の円孔のある広い板を、遠くの応力 σ0 = ${HOLE.s0} N/mm² で引っ張った場合(キルシュの解。値は例)。`}>
       <p className="text-[13px] text-ink-dim">横の軸の ○ をつかんで左右に動かすと、孔の縁の要素の寸法が変わる。</p>
       <svg ref={svg} viewBox="0 30 480 300" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="円孔の縁の応力と要素の平均">
         <rect x={20} y={70} width={60} height={200} fill="#e2e8f0" stroke={GRAY} pointerEvents="none" />

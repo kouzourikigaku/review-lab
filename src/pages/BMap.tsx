@@ -5,6 +5,7 @@ import { S_DRAW, SEE_B25 } from "../units/caseB25.tsx";
 import { SEE_B31 } from "../units/caseB31.tsx";
 import { SEE_B32 } from "../units/caseB32.tsx";
 import { SEE_B33 } from "../units/caseB33.tsx";
+import { SEE_B34 } from "../units/caseB34.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -336,7 +337,8 @@ const ROWS: Row[] = [
     point: "応力・変形・反力の図を、どう読み、どの値で照査するか。",
     open: ["fem"],
     cmp: ["c3", "c4"],
-    see: "開口の隅のピークの応力(特異点)で照査している。",
+    see: SEE_B34,
+    ready: true,
     f: {
       extra: { fem: { contour: true } },
       view: "side",

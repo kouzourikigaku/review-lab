@@ -166,15 +166,18 @@ function label(
   return o;
 }
 
-/** 開口の周りの、側壁の外面の応力の色(FEM の結果の模式。引張 = 橙、引張強度を超える所 = 赤、圧縮 = 青) */
-function contourTexture() {
+/**
+ * 開口の周りの、側壁の外面の応力の色(FEM の結果の模式。引張 = 橙、引張強度を超える所 = 赤、圧縮 = 青)。
+ * mode = 底版の下の支え方(受け取った報告書は "fixed")
+ */
+function contourTexture(mode: "spring" | "fixed" = "spring") {
   const W = 360;
   const H = 200;
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
   const g = c.getContext("2d")!;
-  const wall = boxSupport("spring").members[1];
+  const wall = boxSupport(mode).members[1];
   const t = BOX.tWall;
   const ft = 0.23 * BOX.fck ** (2 / 3);
   const z0 = OPEN.z + OPEN.seg / 2;
@@ -204,9 +207,13 @@ function contourTexture() {
         [oy1, oz0],
         [oy1, oz1],
       ]) {
+        // 入隅の特異点: 隅から r の所の値を、femOpen の隅の要素の値(寸法 h = r)と同じ式で出し、0.4 m までで地の値へつなぐ
         const r = Math.max(0.02, Math.hypot(y - cy, z - cz));
         const sc = (-6 * wall.at(Math.min(HGT, Math.max(0, cy))).M) / (t * t) / 1000;
-        s += sc * 0.35 * ((r / 0.1) ** -0.4555 - 1) * (r < 0.6 ? 1 : 0) * Math.max(0, 1 - r / 0.6);
+        if (r < 0.4) {
+          const w = 1 - r / 0.4;
+          s = Math.max(s, (1 - w) * s + w * sc * 1.65 * (r / 0.2) ** (0.5445 - 1));
+        }
       }
       let rgb: [number, number, number];
       if (s >= ft) rgb = [225, 29, 72];
@@ -1401,11 +1408,13 @@ export class BoxScene {
       const dark = basic(0x1e293b, 0.85);
       g.add(box(xR + 0.005, xR + 0.02, oy0, oy1, oz0, oz1, dark), box(xiR - 0.02, xiR - 0.005, oy0, oy1, oz0, oz1, dark.clone()));
       if (ex.fem.contour) {
-        const tex = contourTexture();
+        const tex = contourTexture(ex.fem.contour === "fixed" ? "fixed" : "spring");
         const pl = new THREE.Mesh(new THREE.PlaneGeometry(z0 - z1, yT - yB), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }));
         pl.rotation.y = Math.PI / 2;
         pl.position.set(xR + 0.025, (yB + yT) / 2, (z0 + z1) / 2);
         g.add(pl);
+        const ft = 0.23 * BOX.fck ** (2 / 3);
+        g.add(label(`外面の曲げ応力: 橙 = 引張、赤 = ft ${ft.toFixed(2)} N/mm² 超、青 = 圧縮`, [xR + 0.2, yB - 0.35, (z0 + z1) / 2], "lbl-tag lbl-navy", [0, 0]));
       }
       if (ex.fem.mesh) {
         const pts: THREE.Vector3[] = [];
