@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOX, RECEIVED, SITE, SPAN, boxFrame } from './boxcase.ts';
-import { ALLOW, FEM_MESH, KV, asOf, crackWidth, effI, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
+import { ALLOW, FEM_MESH, KV, asOf, crackWidth, effI, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutBuckle, strutCheck, STRUT_NEED, uplift } from './boxmore.ts';
 
 const near = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
@@ -112,6 +112,17 @@ test('ひび割れ: 底版の中央はケース 2 で Mcr を超え、剛性を�
   assert.ok(m1 < m0 && (m0 - m1) / m0 < 0.01);
   const w = crackWidth(bendStress(m1, asOf(19, 125), effDepthOf('botIn', BOX.tBot)).ss, 50, 125, 19);
   assert.ok(w.w < w.wa);
+});
+
+test('切梁: 固有値の倍率は要る値を超えるが、設計曲線では足りず、H-250 で足りる。L/1000 の初期のたわみでも残留応力なしの解析は危険側(B3-6)', () => {
+  const l = excWidth(TEMP.gapNeed);
+  const b = strutBuckle(l);
+  assert.ok(b.fEig > STRUT_NEED && b.fCurve < STRUT_NEED);
+  near(strutCheck(l).ratio, STRUT_NEED / b.fCurve, 1e-9);
+  assert.ok(strutCheck(l, TEMP.N, TEMP.secFix).ratio < 1);
+  const e = b.perryAt((l * 1000) / 1000);
+  assert.ok(e.f > b.fCurve && e.f < b.fEig);
+  assert.ok(b.perryAt((l * 1000) / 10000).f > e.f);
 });
 
 test('配筋図の @250 で造ると、受け取った計算書の底版の中の曲げで σs が許容値を超える(B2-5)', () => {

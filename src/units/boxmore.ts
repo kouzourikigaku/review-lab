@@ -3,7 +3,7 @@
 // 開口の周りの FEM の結果の模式、鉄筋の数量。値は説明のための例(基準の式の形は、原典での確認がまだ)。
 import { BOX, HGT, SITE, SPAN, boxLoads } from "./boxcase.ts";
 import type { BarFace, BoxOpt, MemberResult } from "./boxcase.ts";
-import { column } from "./steel.ts";
+import { SY, column } from "./steel.ts";
 
 // ---------------------------------------------------------------- 一般の骨組(節点 3 自由度、ばね・支点つき)
 export type GMem = {
@@ -302,7 +302,9 @@ export const TEMP = {
   spacing: 3.0, // 切梁の水平の間隔(箱の軸の向き、m)
   N: 580, // 切梁 1 本の軸力(kN、施工計画書の土留めの計算から。例の値)
   // H-200×200×8×12
-  sec: { name: "H-200×200×8×12", A: 6353, iy: 50.2, ix: 86.2 },
+  sec: { name: "H-200×200×8×12", A: 6353, iy: 50.2, ix: 86.2, b: 200 } as StrutSec,
+  /** 座屈の長さを全長にして足りなくなったので上げた部材(B1-4・B3-6) */
+  secFix: { name: "H-250×250×9×14", A: 9143, iy: 63.2, ix: 108, b: 250 } as StrutSec,
   lRecv: 2.0, // 受け取った計算の座屈の長さ(中間杭の間隔と仮定)
 };
 /** 掘削の幅(土留めの壁の内面の間)= 切梁の長さ */
@@ -311,11 +313,32 @@ export const excWidth = (gap: number) => SPAN + BOX.tWall + 2 * gap;
  * 切梁の照査(例): σ = N/A、許容 σca = 安全率 1.7 で割った基準耐荷力 × 仮設の割増し 1.5。
  * 柱の基準耐荷力曲線は A1-4 と同じ形(steel.ts)。
  */
-export function strutCheck(l: number, N = TEMP.N) {
-  const c = column(l * 1000, TEMP.sec.iy);
+export function strutCheck(l: number, N = TEMP.N, sec = TEMP.sec) {
+  const c = column(l * 1000, sec.iy);
   const sca = (c.scr / 1.7) * 1.5;
-  const s = (N * 1000) / TEMP.sec.A;
+  const s = (N * 1000) / sec.A;
   return { ...c, l, sca, s, ratio: s / sca, ok: s <= sca };
+}
+/** H 形の切梁の断面(A mm²、断面二次半径 iy 弱軸・ix 強軸 mm、フランジの幅 b mm) */
+export type StrutSec = { name: string; A: number; iy: number; ix: number; b: number };
+/** 許容応力度 σca = σcr/1.7 × 1.5 と同じ判定を、耐力の倍率 σcr/σ で書いたときに要る値 */
+export const STRUT_NEED = 1.7 / 1.5;
+/**
+ * 切梁の座屈の検討(B3-6): 両端ピン・長さ l の柱。
+ * 固有値の倍率 = σe/σ(弱軸・強軸)、設計曲線の倍率 = σcr/σ、
+ * 初期のたわみ e0(mm)を入れた弾塑性の目安の倍率 = σu/σ(エアトン・ペリーの式、縁 = フランジの先 b/2、残留応力なし)。
+ */
+export function strutBuckle(l: number, sec = TEMP.sec, N = TEMP.N) {
+  const s = (N * 1000) / sec.A;
+  const w = column(l * 1000, sec.iy);
+  const st = column(l * 1000, sec.ix);
+  const perryAt = (e0: number) => {
+    const eta = (e0 * (sec.b / 2)) / sec.iy ** 2;
+    const B = SY + w.se * (1 + eta);
+    const su = (B - Math.sqrt(B * B - 4 * SY * w.se)) / 2;
+    return { e0, eta, su, f: su / s };
+  };
+  return { l, sec, s, weak: w, strong: st, fEig: w.se / s, fEig2: st.se / s, fCurve: w.scr / s, perryAt };
 }
 
 // ---------------------------------------------------------------- 応答変位法(地盤の変位)

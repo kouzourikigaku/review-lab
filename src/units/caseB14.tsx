@@ -39,6 +39,7 @@ const shoring = (fx: boolean, strut = false) =>
         gap: gapOf(fx),
         tone: fx ? "teal" : "red",
         ...(strut ? { strutTone: fx ? "teal" : "red" } : {}),
+        ...(fx ? { secName: TEMP.secFix.name } : {}),
       },
     },
   }) as Partial<Focus>;
@@ -274,7 +275,7 @@ const step2: Step = {
                         loc={L.strut(fx)}
                       />,
                     ],
-                    ["部材", "H-250×250×9×14 に上げた(照査は B3-6)"],
+                    ["部材", `${TEMP.secFix.name} に上げた(照査は B3-6)`],
                   ]
                 : [
                     ["軸力 N", `${TEMP.N} kN`],
@@ -335,8 +336,9 @@ const step2: Step = {
       fixed: [
         "ok",
         <>
-          座屈の長さを切梁の全長 {f2(excWidth(TEMP.gapNeed))} m にし、部材を
-          H-250×250×9×14 に上げた。
+          座屈の長さを切梁の全長 {f2(excWidth(TEMP.gapNeed))} m にし、部材を{" "}
+          {TEMP.secFix.name} に上げた(σ/σca ={" "}
+          {f2(strutCheck(excWidth(TEMP.gapNeed), TEMP.N, TEMP.secFix).ratio)})。
         </>,
       ],
     },

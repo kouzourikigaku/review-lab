@@ -8,7 +8,7 @@ import { COL, PERRY, colAt, perry } from './b3calc.ts';
 import { GRAY, GREEN, I, Is, NAVY, SVG_STYLE, Status, VIOLET, given, halo, tn } from './figKit.tsx';
 
 // ======================================================================
-/** 図B3.6-1: 固有値(オイラー)と設計曲線(細長比の ○ を左右に動かす) */
+/** 図B3.6-2: 固有値(オイラー)と設計曲線(細長比の ○ を左右に動かす) */
 const LLO = 20;
 const LHI = 200;
 export function EigFig() {
@@ -45,7 +45,7 @@ export function EigFig() {
   };
   const dL = given(`細長比 λ = ${lam}`, String.raw`\lambda = \frac{L}{r} = \frac{${tn(lam * COL.r, 0)}}{${COL.r}} = ${lam}\ \ (\text{つかんで動かした値})`, `断面二次半径 r = ${COL.r} mm(A1-4 と同じ)。`);
   return (
-    <Fig n="B3.6-1" title="固有値は耐力ではない: 固有値座屈の応力は、設計曲線の耐力より大きい(中くらいの細長比で 2 倍以上)" caption={`SS400 相当(σy = ${COL.sy} N/mm²)の柱。設計荷重による応力 ${COL.sd} N/mm² に対する倍率を比べる(例題は λ = 80)。`}>
+    <Fig n="B3.6-2" title="固有値は耐力ではない: 固有値座屈の応力は、設計曲線の耐力より大きい(中くらいの細長比で 2 倍以上)" caption={`SS400 相当(σy = ${COL.sy} N/mm²)の柱。設計荷重による応力 ${COL.sd} N/mm² に対する倍率を比べる(例題は λ = 80)。`}>
       <p className="text-[13px] text-ink-dim">横の軸の ○ をつかんで左右に動かすと、細長比が変わる。</p>
       <svg ref={svg} viewBox="0 30 480 270" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="固有値座屈と設計曲線">
         <line x1={x0} y1={Y(0)} x2={x1} y2={Y(0)} stroke={C.axis} pointerEvents="none" />
@@ -104,7 +104,7 @@ export function EigFig() {
 }
 
 // ======================================================================
-/** 図B3.6-2: 初期のたわみの大きさと耐力(初期のたわみの ○ を左右に動かす) */
+/** 図B3.6-3: 初期のたわみの大きさと耐力(初期のたわみの ○ を左右に動かす) */
 const EMAX = 30;
 export function ImpFig() {
   const [e0, setE0] = useState(6);
@@ -129,11 +129,11 @@ export function ImpFig() {
   const dRef: Derivation = {
     title: `設計曲線の耐力 = ${tn(ref, 1)} N/mm²`,
     lines: [String.raw`\lambda = \frac{${PERRY.L}}{${PERRY.r}} = ${PERRY.L / PERRY.r} \Rightarrow \sigma_{cr} = ${tn(ref, 1)}\ \mathrm{N/mm^2}`],
-    note: '図B3.6-1 と同じ柱。実験にもとづき、初期不整と残留応力を含む。',
+    note: '図B3.6-2 と同じ柱。実験にもとづき、初期不整と残留応力を含む。',
   };
   const dE = given(`初期のたわみ e0 = ${e0} mm(L/${e0 ? tn(PERRY.L / e0, 0) : '∞'})`, String.raw`e_0 = ${e0}\ \mathrm{mm}\ \ (\text{つかんで動かした値})`, `長さ ${PERRY.L.toLocaleString()} mm の柱の、中央の初期のたわみ。L/1000 = 6 mm がよく使われる目安(製作の許容の値)。`);
   return (
-    <Fig n="B3.6-2" title="初期不整: 入れる大きさしだいで耐力が変わる。形と大きさの根拠を確かめる" caption={`図B3.6-1 の λ = ${PERRY.L / PERRY.r} の柱に、中央の初期のたわみを入れた場合の耐力の目安。`}>
+    <Fig n="B3.6-3" title="初期不整: 入れる大きさしだいで耐力が変わる。形と大きさの根拠を確かめる" caption={`図B3.6-2 の λ = ${PERRY.L / PERRY.r} の柱に、中央の初期のたわみを入れた場合の耐力の目安。`}>
       <p className="text-[13px] text-ink-dim">横の軸の ○ をつかんで左右に動かすと、初期のたわみの大きさが変わる。</p>
       <svg ref={svg} viewBox="0 30 480 270" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="初期のたわみと耐力">
         <line x1={x0} y1={Y(0)} x2={x1} y2={Y(0)} stroke={C.axis} pointerEvents="none" />

@@ -7,6 +7,7 @@ import { SEE_B32 } from "../units/caseB32.tsx";
 import { SEE_B33 } from "../units/caseB33.tsx";
 import { SEE_B34 } from "../units/caseB34.tsx";
 import { SEE_B35 } from "../units/caseB35.tsx";
+import { SEE_B36 } from "../units/caseB36.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -379,16 +380,17 @@ const ROWS: Row[] = [
     point: "座屈を考える必要がある部材があるか。",
     open: ["cons"],
     cmp: ["gen"],
-    see: "ボックスカルバートの本体は厚い RC の部材で、座屈はふつう問題にならない。この案件では、仮設の土留めの切梁(鋼材)が対象になる。",
+    see: SEE_B36,
+    ready: true,
     f: {
-      extra: { shoring: { gap: 1.0, strutTone: "red" } },
+      extra: { shoring: { gap: 1.0, strutTone: "red", bow: 0.45 } },
       view: "oblique",
       layers: { soil: "ghost", concrete: "solid", rebar: false },
       tags: [
         {
           at: [SEC.cx, SEC.gl + 2.6, -6],
-          text: "本体は厚い RC = 座屈はふつう問題にならない",
-          tone: "navy",
+          text: "切梁は設計曲線で足りる?",
+          tone: "amber",
         },
       ],
     },

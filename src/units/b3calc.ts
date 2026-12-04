@@ -115,13 +115,13 @@ export function factorPlace(gc: number) {
 
 // ======================================================================
 // B3-6 座屈解析・初期不整
-/** 図B3.6-1: 細長比を変えたときの、固有値(オイラー)と設計曲線(A1-4 と同じ r = 75 mm) */
+/** 図B3.6-2: 細長比を変えたときの、固有値(オイラー)と設計曲線(A1-4 と同じ r = 75 mm) */
 export const COL = { r: 75, sd: 120, sy: 235 };
 export function colAt(lam: number) {
   const c = column(lam * COL.r, COL.r);
   return { ...c, fEig: c.se / COL.sd, fCurve: c.scr / COL.sd };
 }
-/** 図B3.6-2: 初期のたわみ e0 を入れた弾塑性の耐力の目安(エアトン・ペリーの式)。cr = 縁までの距離 / 断面二次半径 */
+/** 図B3.6-3: 初期のたわみ e0 を入れた弾塑性の耐力の目安(エアトン・ペリーの式)。cr = 縁までの距離 / 断面二次半径 */
 export const PERRY = { L: 6000, r: 75, cr: 1.5 };
 export function perry(e0: number, p = PERRY, sy = COL.sy) {
   const se = column(p.L, p.r).se;

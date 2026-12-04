@@ -296,6 +296,8 @@ export class BoxScene {
   private concMat: THREE.MeshStandardMaterial;
   private soilMats: THREE.MeshStandardMaterial[] = [];
   private soilGroup = new THREE.Group();
+  /** 道路(舗装・歩道)。土留めの中を掘っている間は無いので隠す */
+  private roadGroup = new THREE.Group();
   private concGroup = new THREE.Group();
   private rebarGroup = new THREE.Group();
   private waterGroup = new THREE.Group();
@@ -528,6 +530,7 @@ export class BoxScene {
         yellow,
       ),
     );
+    this.roadGroup = g;
     this.scene.add(g);
   }
 
@@ -780,9 +783,8 @@ export class BoxScene {
       ),
       "always",
     );
-    add(
+    this.roadGroup.add(
       label("道路(車道)", [X0 + 0.6, gl + 0.1, -6], "lbl-dim", [0, 1]),
-      "always",
     );
     add(
       label(
@@ -1287,6 +1289,7 @@ export class BoxScene {
   /** 模型に足す物(土留め・切梁・柱状図の孔・地盤のばね・FEM の範囲とメッシュ・鉄筋の間隔・地盤の変位・内空の水) */
   private buildExtra(f: Focus) {
     const ex = f.extra;
+    this.roadGroup.visible = !ex?.open;
     if (!ex) return;
     const g = this.dynGroup;
     const { xL, xR, yB, yT, gl, xiL, xiR, yiB, yiT } = SEC;
@@ -1326,7 +1329,23 @@ export class BoxScene {
       // 1 段目の切梁(GL−1.0 m、全幅)と腹起し
       const y1 = gl - 1.0;
       g.add(box(xa, xa + 0.22, y1 - 0.11, y1 + 0.11, -L, 0, wale), box(xb - 0.22, xb, y1 - 0.11, y1 + 0.11, -L, 0, wale));
-      for (let z = -1.5; z > -L; z -= 3) g.add(box(xa + 0.22, xb - 0.22, y1 - 0.1, y1 + 0.1, z - 0.1, z + 0.1, steel));
+      for (let z = -1.5; z > -L; z -= 3) {
+        if (!s.bow) {
+          g.add(box(xa + 0.22, xb - 0.22, y1 - 0.1, y1 + 0.1, z - 0.1, z + 0.1, steel));
+          continue;
+        }
+        // 1 次の座屈モード(弱軸 = 水平の向きに、正弦の半波でふくらむ。形は誇張)
+        const pts: THREE.Vector3[] = [];
+        for (let k = 0; k <= 24; k++) {
+          const t = k / 24;
+          pts.push(new THREE.Vector3(xa + 0.22 + (xb - xa - 0.44) * t, y1, z + s.bow * Math.sin(Math.PI * t)));
+        }
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.1, 8, false), steel));
+        const ghost = new THREE.LineDashedMaterial({ color: 0x334155, dashSize: 0.15, gapSize: 0.1 });
+        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xa + 0.22, y1, z), new THREE.Vector3(xb - 0.22, y1, z)]), ghost);
+        ln.computeLineDistances();
+        g.add(ln);
+      }
       // 2 段目(GL−3.2 m)は、本体を打った後に、本体の外面との間の盛替え材にした
       const y2 = gl - 3.2;
       g.add(box(xa, xa + 0.14, y2 - 0.09, y2 + 0.09, -L, 0, wale), box(xb - 0.14, xb, y2 - 0.09, y2 + 0.09, -L, 0, wale));
@@ -1335,12 +1354,18 @@ export class BoxScene {
           box(xa + 0.14, xL, y2 - 0.07, y2 + 0.07, z - 0.07, z + 0.07, wale),
           box(xR, xb - 0.14, y2 - 0.07, y2 + 0.07, z - 0.07, z + 0.07, wale),
         );
-      this.val(`切梁 1 段目 GL−1.0`, SEC.cx, y1 + 0.32, s.strutTone ?? "navy");
-      this.val(`離れ ${gap.toFixed(2)} m`, xR + gap / 2, yT - 0.5, s.tone ?? "navy");
-      this.val(`離れ ${gap.toFixed(2)} m`, xL - gap / 2, yT - 0.5, s.tone ?? "navy");
-      // 離れの帯(色付き)
-      const band = basic(toneOf(s.tone), 0.35);
-      g.add(box(xL - gap, xL, yB, yT, -0.6, 0, band), box(xR, xR + gap, yB, yT, -0.6, 0, band.clone()));
+      if (s.bow) {
+        // 座屈のモードを見る時は、離れの札・帯は出さない(B1-4 の話)。札は奥の切梁の上に置く
+        const zl = -4.5 + s.bow;
+        g.add(label(s.bowText ?? "切梁の 1 次の座屈モード(形は誇張)", [SEC.cx, y1 + 0.3, zl], `lbl-val lbl-${s.strutTone ?? "navy"}`, [0.5, 1]));
+      } else {
+        this.val(`切梁 1 段目 GL−1.0`, SEC.cx, y1 + 0.32, s.strutTone ?? "navy");
+        this.val(`離れ ${gap.toFixed(2)} m`, xR + gap / 2, yT - 0.5, s.tone ?? "navy");
+        this.val(`離れ ${gap.toFixed(2)} m`, xL - gap / 2, yT - 0.5, s.tone ?? "navy");
+        // 離れの帯(色付き)
+        const band = basic(toneOf(s.tone), 0.35);
+        g.add(box(xL - gap, xL, yB, yT, -0.6, 0, band), box(xR, xR + gap, yB, yT, -0.6, 0, band.clone()));
+      }
     }
     if (ex.boring) {
       const x = X0 + 0.9;

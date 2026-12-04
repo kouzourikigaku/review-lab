@@ -1444,7 +1444,7 @@ function DrawExtra({ ex }: { ex: Extra }) {
         {txt(
           X(SEC.cx),
           Y(y1) - 11,
-          `切梁 1 段目 GL−1.0(${TEMP.sec.name})`,
+          `切梁 1 段目 GL−1.0(${s.secName ?? TEMP.sec.name})`,
           sCol,
           "middle",
           13,

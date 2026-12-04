@@ -52,7 +52,16 @@ export type Pt = { at: [number, number]; text?: string };
  * quake = 地震の時の地盤の変位、innerWater = 内空の水、open = 埋め戻しの前(頂版の上と土留めの中に土が無い。flooded = 排水を止めた後)
  */
 export type Extra = {
-  shoring?: { gap: number; tone?: "red" | "teal"; strutTone?: "red" | "teal" };
+  shoring?: {
+    gap: number;
+    tone?: "red" | "teal";
+    strutTone?: "red" | "teal";
+    /** 1 段目の切梁を、1 次の座屈モードの形(水平の向きの正弦の半波、振幅 m・誇張)で描く */
+    bow?: number;
+    bowText?: string;
+    /** 図面の切梁の札の部材名(省くと施工計画書の H-200) */
+    secName?: string;
+  };
   boring?: "survey" | "recv" | "both";
   springs?: "spring" | "fixed";
   fem?: { mesh?: "coarse" | "fine"; contour?: boolean | "fixed"; tone?: "red" | "teal" };
