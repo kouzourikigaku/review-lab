@@ -270,8 +270,7 @@ function withParam(f: Focus | null, p: ParamId | null): Focus | null {
 }
 
 /** 地下水を考えない計算(受け取った計算書)の数字の組か(札の組の名前で決める) */
-export const isDryOwner = (o?: string) =>
-  Boolean(o && o.endsWith("-dry"));
+export const isDryOwner = (o?: string) => Boolean(o && o.endsWith("-dry"));
 
 type Mode = "dock" | "sticky" | "inline";
 type Pane = "both" | "3d" | "dwg";

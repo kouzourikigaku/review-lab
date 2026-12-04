@@ -220,7 +220,8 @@ export class BoxScene {
       ((e.clientX - r.left) / r.width) * 2 - 1,
       -((e.clientY - r.top) / r.height) * 2 + 1,
     );
-    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    const dy =
+      e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
     const cur =
       this.zoomGoal ?? this.camera.position.distanceTo(this.controls.target);
     this.zoomGoal = THREE.MathUtils.clamp(
@@ -253,7 +254,9 @@ export class BoxScene {
       this.controls.target.sub(P).multiplyScalar(k).add(P);
     } else {
       const rel = this.camera.position.clone().sub(this.controls.target);
-      this.camera.position.copy(this.controls.target).add(rel.multiplyScalar(k));
+      this.camera.position
+        .copy(this.controls.target)
+        .add(rel.multiplyScalar(k));
     }
     this.dirty = true;
   }
