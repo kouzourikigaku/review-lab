@@ -23,6 +23,8 @@ import type { Focus, Layers, Part, ViewName } from "./structTypes.ts";
 const Viewer3D = lazy(() => import("../three/BoxViewer3D.tsx"));
 
 type ParamSel = { id: ParamId; owner: string };
+/** 計算書の数字が指す場所(押した数字の持ち主・名前と、模型・図面に足す物) */
+export type Pin = { owner: string; id: string; focus: Partial<Focus> };
 type Store = {
   focus: Focus | null;
   setFocus: (f: Focus) => void;
@@ -32,7 +34,12 @@ type Store = {
   setView: (v: ViewName) => void;
   param: ParamSel | null;
   setParam: (p: ParamSel | null) => void;
+  pin: Pin | null;
+  setPin: (p: Pin | null) => void;
 };
+/** 押した数字の持ち主の図が、いまの焦点か(持ち主の名前と焦点の key の、どちらかがもう一方で始まる) */
+const ownedBy = (owner: string, key: string) =>
+  owner.startsWith(key) || key.startsWith(owner);
 const Ctx = createContext<Store | null>(null);
 
 export function StructureProvider({
@@ -55,6 +62,8 @@ export function StructureProvider({
     n: 0,
   });
   const [param, setParamS] = useState<ParamSel | null>(null);
+  const [pin, setPinS] = useState<Pin | null>(null);
+  const curPin = useRef<Pin | null>(null);
   const cur = useRef<string | null>(initial?.key ?? null);
   const curParam = useRef<ParamSel | null>(null);
   const setView = useCallback(
@@ -65,9 +74,13 @@ export function StructureProvider({
     (f: Focus) => {
       if (cur.current === f.key) return;
       // 押した数字は、その数字の持ち主の図が画面にある間は残す
-      if (curParam.current && !curParam.current.owner.startsWith(f.key)) {
+      if (curParam.current && !ownedBy(curParam.current.owner, f.key)) {
         curParam.current = null;
         setParamS(null);
+      }
+      if (curPin.current && !ownedBy(curPin.current.owner, f.key)) {
+        curPin.current = null;
+        setPinS(null);
       }
       cur.current = f.key;
       setF(f);
@@ -80,7 +93,23 @@ export function StructureProvider({
     (p: ParamSel | null) => {
       curParam.current = p;
       setParamS(p);
+      if (p) {
+        curPin.current = null;
+        setPinS(null);
+      }
       if (p && COLUMN_PARAMS.has(p.id)) setView("front");
+    },
+    [setView],
+  );
+  const setPin = useCallback(
+    (p: Pin | null) => {
+      curPin.current = p;
+      setPinS(p);
+      if (p) {
+        curParam.current = null;
+        setParamS(null);
+        setView(p.focus.view ?? "front");
+      }
     },
     [setView],
   );
@@ -94,8 +123,10 @@ export function StructureProvider({
       setView,
       param,
       setParam,
+      pin,
+      setPin,
     }),
-    [focus, setFocus, layers, view, setView, param, setParam],
+    [focus, setFocus, layers, view, setView, param, setParam, pin, setPin],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -181,6 +212,24 @@ function Chip({
   );
 }
 
+/** 押した数字が指す場所を、焦点に足す */
+function withPin(f: Focus | null, p: Pin | null): Focus | null {
+  if (!p) return f;
+  const b: Focus = f ?? { key: "pin", caption: "" };
+  const q = p.focus;
+  return {
+    ...b,
+    key: `${b.key}|pin:${p.id}`,
+    view: q.view ?? b.view,
+    tags: [...(b.tags ?? []), ...(q.tags ?? [])],
+    dims: [...(b.dims ?? []), ...(q.dims ?? [])],
+    points: [...(b.points ?? []), ...(q.points ?? [])],
+    hi: q.hi ? [...(b.hi ?? []), ...q.hi] : b.hi,
+    hiTone: q.hiTone ?? b.hiTone,
+    loads: q.loads ? { ...(b.loads ?? {}), ...q.loads } : b.loads,
+  };
+}
+
 /** 押した数字を、3D の模型の注記・寸法に足す */
 function withParam(f: Focus | null, p: ParamId | null): Focus | null {
   if (!p) return f;
@@ -222,7 +271,7 @@ function withParam(f: Focus | null, p: ParamId | null): Focus | null {
 
 /** 地下水を考えない計算(受け取った計算書)の数字の組か(札の組の名前で決める) */
 export const isDryOwner = (o?: string) =>
-  Boolean(o && (o.endsWith("-dry") || o.startsWith("trace-")));
+  Boolean(o && o.endsWith("-dry"));
 
 type Mode = "dock" | "sticky" | "inline";
 type Pane = "both" | "3d" | "dwg";
@@ -243,7 +292,8 @@ export function StructurePanel({
   const [open, setOpen] = useState(true);
   const [full, setFull] = useState(false);
   const [zoom, setZoom] = useState({ f: 1, n: 0 });
-  const { layers, setLayers, focus, view, setView, param } = st;
+  const { layers, setLayers, view, setView, param, pin } = st;
+  const focus = useMemo(() => withPin(st.focus, pin), [st.focus, pin]);
   useEffect(() => {
     if (!full) return;
     document.body.style.overflow = "hidden";
@@ -404,7 +454,7 @@ export function StructurePanel({
       {!full && (
         <p className="pointer-events-none absolute top-1 left-2 text-[11px] text-slate-500">
           {mode === "dock"
-            ? "ドラッグ = 回す・Ctrl + ホイール = 拡大"
+            ? "ドラッグ = 回す・ホイール = 拡大"
             : "横になぞる = 回す・2 本指 = 拡大"}
         </p>
       )}
@@ -612,6 +662,39 @@ export function ParamTok({
       onClick={() => st?.setParam(on ? null : { id: p, owner })}
       className={`rounded px-1 font-bold underline decoration-dotted underline-offset-4 ${on ? "bg-violet-700 text-white decoration-white" : "bg-violet-50 text-violet-800 decoration-violet-400 hover:bg-violet-100"}`}
       data-param={p}
+    >
+      {v}
+    </button>
+  );
+}
+
+/** 計算書の数字(場所の札)。押すと、図面と模型でその数字の場所が紫の丸・強調で出る */
+export function LocTok({
+  v,
+  id,
+  owner,
+  loc,
+  title,
+  plain = false,
+}: {
+  v: ReactNode;
+  id: string;
+  owner: string;
+  loc: Partial<Focus>;
+  title?: string;
+  /** 下線だけ(表の数字を目立たせすぎない) */
+  plain?: boolean;
+}) {
+  const st = useContext(Ctx);
+  const on = st?.pin?.owner === owner && st.pin.id === id;
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      title={title ?? "押すと図面・模型で場所を示す"}
+      onClick={() => st?.setPin(on ? null : { id, owner, focus: loc })}
+      className={`rounded px-0.5 text-left underline decoration-dotted underline-offset-4 ${on ? "bg-violet-700 text-white decoration-white" : plain ? "decoration-violet-400 hover:bg-violet-100" : "bg-violet-50 font-bold text-violet-800 decoration-violet-400 hover:bg-violet-100"}`}
+      data-loc={id}
     >
       {v}
     </button>

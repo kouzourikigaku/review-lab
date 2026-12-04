@@ -38,6 +38,7 @@ const TAG_COL = {
   navy: NAVY,
   teal: "#0f766e",
   blue: "#2563eb",
+  violet: VI,
 } as const;
 
 export function CaseDrawing({
@@ -285,6 +286,32 @@ export function CaseDrawing({
         >
           {t.text}
         </text>
+      ))}
+      {focus?.points?.map((p, i) => (
+        <g key={i} pointerEvents="none">
+          <circle
+            cx={X(p.at[0])}
+            cy={Y(p.at[1])}
+            r={11}
+            fill="none"
+            stroke={VI}
+            strokeWidth={3}
+          />
+          <circle cx={X(p.at[0])} cy={Y(p.at[1])} r={3.5} fill={VI} />
+          {p.text && (
+            <text
+              x={X(p.at[0])}
+              y={Y(p.at[1]) - 17}
+              textAnchor="middle"
+              fontSize={14.5}
+              fontWeight={700}
+              fill={VI}
+              style={halo}
+            >
+              {p.text}
+            </text>
+          )}
+        </g>
       ))}
       {sheet && <CondTable param={param ?? null} />}
       {sheet && <TitleBlock />}

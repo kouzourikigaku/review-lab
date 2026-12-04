@@ -28,8 +28,11 @@ export type Loads = {
 export type Tag = {
   at: [number, number, number];
   text: string;
-  tone?: 'red' | 'amber' | 'navy' | 'teal' | 'blue';
+  tone?: 'red' | 'amber' | 'navy' | 'teal' | 'blue' | 'violet';
 };
+
+/** 計算書の数字が指す場所(骨組の座標 x・y、m)。図面と模型に紫の丸で出す */
+export type Pt = { at: [number, number]; text?: string };
 
 /** 図から 3D・図面へ渡す「いま見ている所」 */
 export type Focus = {
@@ -43,6 +46,8 @@ export type Focus = {
   tags?: Tag[];
   /** 寸法の線(骨組の座標 x・y、m) */
   dims?: Dim[];
+  /** 計算書の数字が指す場所 */
+  points?: Pt[];
 };
 
 export type Dim = { a: [number, number]; b: [number, number]; text: string; tone?: Tag['tone'] };

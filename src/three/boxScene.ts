@@ -209,10 +209,54 @@ export class BoxScene {
   private dynGroup = new THREE.Group(); // 焦点ごとに作り直す物(荷重・強調・注記)
   private layerLabels: { o: CSS2DObject; layer: keyof Layers | "always" }[] =
     [];
-  private wheelBlock = (e: WheelEvent) => {
-    if (!this.free && !e.ctrlKey) e.stopPropagation();
+  /** ホイールで拡大・縮小(Ctrl は不要)。目標の距離へ少しずつ近づけ、カーソルの所へ寄る */
+  private zoomGoal: number | null = null;
+  private zoomAt = new THREE.Vector2();
+  private wheelZoom = (e: WheelEvent) => {
+    e.preventDefault();
+    e.stopPropagation(); // OrbitControls の段のある拡大を使わない
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.zoomAt.set(
+      ((e.clientX - r.left) / r.width) * 2 - 1,
+      -((e.clientY - r.top) / r.height) * 2 + 1,
+    );
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    const cur =
+      this.zoomGoal ?? this.camera.position.distanceTo(this.controls.target);
+    this.zoomGoal = THREE.MathUtils.clamp(
+      cur * Math.exp(dy * 0.0016),
+      this.controls.minDistance,
+      this.controls.maxDistance,
+    );
+    this.anim = null;
   };
-  private free = false;
+  private stepZoom() {
+    if (this.zoomGoal === null) return;
+    const d = this.camera.position.distanceTo(this.controls.target);
+    const nd = d + (this.zoomGoal - d) * 0.22;
+    if (Math.abs(this.zoomGoal - d) < 0.002 * d) {
+      this.zoomGoal = null;
+      return;
+    }
+    // カーソルの下の点(注視点を通り、視線に垂直な面の上)へ向けて寄る
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(this.zoomAt, this.camera);
+    const n = this.camera.getWorldDirection(new THREE.Vector3());
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(
+      n,
+      this.controls.target,
+    );
+    const P = ray.ray.intersectPlane(plane, new THREE.Vector3());
+    const k = nd / d;
+    if (P) {
+      this.camera.position.sub(P).multiplyScalar(k).add(P);
+      this.controls.target.sub(P).multiplyScalar(k).add(P);
+    } else {
+      const rel = this.camera.position.clone().sub(this.controls.target);
+      this.camera.position.copy(this.controls.target).add(rel.multiplyScalar(k));
+    }
+    this.dirty = true;
+  }
 
   constructor(host: HTMLElement) {
     this.host = host;
@@ -235,8 +279,14 @@ export class BoxScene {
     this.controls.maxDistance = 48;
     this.controls.screenSpacePanning = true;
     this.controls.addEventListener("change", () => (this.dirty = true));
-    this.controls.addEventListener("start", () => (this.anim = null));
-    host.addEventListener("wheel", this.wheelBlock, { capture: true });
+    this.controls.addEventListener("start", () => {
+      this.anim = null;
+      this.zoomGoal = null;
+    });
+    host.addEventListener("wheel", this.wheelZoom, {
+      capture: true,
+      passive: false,
+    });
     this.setFree(false);
 
     this.scene.add(new THREE.HemisphereLight(0xf3f7ff, 0xb8a27c, 1.9));
@@ -710,6 +760,32 @@ export class BoxScene {
         ),
       );
       f.dims?.forEach((d) => this.buildDim(d.a, d.b, d.text, d.tone ?? "navy"));
+      f.points?.forEach((p) => {
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0x6d28d9,
+          depthTest: false,
+          transparent: true,
+        });
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), mat);
+        dot.position.set(p.at[0], p.at[1], ZF + 0.05);
+        dot.renderOrder = 10;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.17, 0.23, 32),
+          mat.clone(),
+        );
+        ring.position.copy(dot.position);
+        ring.renderOrder = 10;
+        this.dynGroup.add(dot, ring);
+        if (p.text)
+          this.dynGroup.add(
+            label(
+              p.text,
+              [p.at[0], p.at[1] + 0.32, ZF + 0.05],
+              "lbl-tag lbl-violet",
+              [0.5, 1],
+            ),
+          );
+      });
     }
     this.dirty = true;
   }
@@ -998,19 +1074,19 @@ export class BoxScene {
   }
 
   zoom(f: number) {
-    const rel = this.camera.position
-      .clone()
-      .sub(this.controls.target)
-      .multiplyScalar(f);
-    const d = rel.length();
-    if (d < this.controls.minDistance || d > this.controls.maxDistance) return;
-    this.camera.position.copy(this.controls.target).add(rel);
-    this.dirty = true;
+    const cur =
+      this.zoomGoal ?? this.camera.position.distanceTo(this.controls.target);
+    this.zoomAt.set(0, 0);
+    this.zoomGoal = THREE.MathUtils.clamp(
+      cur * f,
+      this.controls.minDistance,
+      this.controls.maxDistance,
+    );
+    this.anim = null;
   }
 
   /** 全画面のときは、指 1 本で自由に回す。ページの中では、縦の動きはページのスクロールに渡す */
   setFree(free: boolean) {
-    this.free = free;
     this.renderer.domElement.style.touchAction = free ? "none" : "pan-y";
   }
 
@@ -1040,6 +1116,7 @@ export class BoxScene {
       if (k >= 1) this.anim = null;
       this.dirty = true;
     }
+    this.stepZoom();
     this.controls.update();
     if (this.dirty) {
       this.dirty = false;
@@ -1050,7 +1127,7 @@ export class BoxScene {
 
   dispose() {
     cancelAnimationFrame(this.raf);
-    this.host.removeEventListener("wheel", this.wheelBlock, { capture: true });
+    this.host.removeEventListener("wheel", this.wheelZoom, { capture: true });
     this.controls.dispose();
     disposeTree(this.scene);
     this.renderer.dispose();

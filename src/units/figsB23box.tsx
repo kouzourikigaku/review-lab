@@ -12,6 +12,7 @@ import {
   SPAN,
   boxFrame,
   boxLoads,
+  soilOnTop,
 } from "./boxcase.ts";
 import { ModelDiagram } from "./figsB23sheet.tsx";
 import {
@@ -28,6 +29,7 @@ import type { ParamId } from "./caseParams.ts";
 import { given, halo } from "./figKit.tsx";
 import {
   CalcExpr,
+  LocTok,
   ParamCardFor,
   ParamTok,
   isDryOwner,
@@ -37,7 +39,7 @@ import {
 } from "./structure.tsx";
 import type { Tok } from "./structure.tsx";
 import { DEFAULT_LAYERS } from "./structTypes.ts";
-import type { Focus } from "./structTypes.ts";
+import type { Focus, Part } from "./structTypes.ts";
 
 const SOLID = {
   soil: "solid",
@@ -677,7 +679,37 @@ export function TraceFig() {
   const ldR = recv.ld;
   const ldG = boxLoads({ dry: true }); // 計算書の考え方(地下水なし)のまま、誤りだけ直した値
   const ldW = good.ld; // 地下水も入れて直した値
-  const own = `trace-${st}-${open[st]}-${fixed}-tab`;
+  // 札の組の名前: -dry で終わると、土の柱を地下水なしで描く
+  const own = `trace-${st}-${open[st]}-${fixed}-${fixed ? "wet" : "dry"}`;
+  const lo = `trace-${st}`; // 場所の札の持ち主
+  const soW = soilOnTop(false);
+  const r2 = (v: number) => (Math.round(v * 100 + 1e-9) / 100).toFixed(2); // 8.575 → 8.58
+  const s1 = ldW.sTop;
+  const s2 = ldW.sBot;
+  const NXY: [number, number][] = [
+    [0, 0],
+    [SPAN, 0],
+    [SPAN, HGT],
+    [0, HGT],
+  ];
+  const posTok = (v: string, at: [number, number]) => (
+    <LocTok
+      v={v}
+      id={`p-${v}`}
+      owner={lo}
+      plain
+      loc={{ points: [{ at, text: v }] }}
+    />
+  );
+  const nodeTok = (n: number) => (
+    <LocTok
+      v={`節点 ${n + 1}`}
+      id={`n${n}`}
+      owner={lo}
+      plain
+      loc={{ points: [{ at: NXY[n], text: `節点 ${n + 1}` }] }}
+    />
+  );
   const T2 = (v: string, p: ParamId) => <ParamTok v={v} p={p} owner={own} />;
   const R = fixed ? good.R : recv.R;
   const Hs = ((ldG.pTop + ldG.pBot) / 2) * HGT;
@@ -728,24 +760,37 @@ export function TraceFig() {
           <DocPage chap="3.2" title="節点と部材" page="3-2">
             <DocTable
               head={["節点", "X (m)", "Y (m)"]}
-              rows={[
-                ["1", "0.000", "0.000"],
-                ["2", "3.350", "0.000"],
-                ["3", "3.350", "2.875"],
-                ["4", "0.000", "2.875"],
-              ]}
+              rows={[0, 1, 2, 3].map((n) => [
+                nodeTok(n),
+                f3(NXY[n][0]),
+                f3(NXY[n][1]),
+              ])}
               mark={[2]}
             />
             <DocTable
               head={["部材", "名称", "節点", "厚さ t (m)"]}
-              rows={[
-                ["1", "底版", "1-2", "0.350"],
-                ["2", "右側壁", "2-3", "0.350"],
-                ["3", "頂版", "3-4", "0.350"],
-                ["4", "左側壁", "4-1", "0.350"],
-              ]}
+              rows={(
+                [
+                  ["底版", "bottom", fixed ? "0.400" : "0.350"],
+                  ["右側壁", "right", "0.350"],
+                  ["頂版", "top", "0.350"],
+                  ["左側壁", "left", "0.350"],
+                ] as [string, Part, string][]
+              ).map(([n, part, t], i) => [
+                String(i + 1),
+                <LocTok
+                  key="m"
+                  v={n}
+                  id={`m${i}`}
+                  owner={lo}
+                  plain
+                  loc={{ hi: [part], hiTone: "amber" }}
+                />,
+                ["1-2", "2-3", "3-4", "4-1"][i],
+                t,
+              ])}
               mark={[0, 1, 2, 3]}
-              bad={open[0] ? [0] : []}
+              bad={open[0] && !fixed ? [0] : []}
             />
           </DocPage>
           <div className="rounded-md border border-slate-300 bg-white p-2">
@@ -772,53 +817,151 @@ export function TraceFig() {
     {
       page: (
         <DocPage chap="3.3" title="荷重" page="3-3">
-          <DocTable
-            head={["部位", "内訳", "値"]}
-            rows={[
-              [
-                "頂版",
-                <>
-                  土 {T2("18", "gt")}×{T2("2.00", "cover")}
-                </>,
-                "36.00",
-              ],
-              [
-                "",
-                <>
-                  自重 {T2("24.5", "gc")}×{T2("0.35", "tTop")}
-                </>,
-                "8.58",
-              ],
-              ["", "計 (kN/m²)", f2(ldR.top)],
-              [
-                "側壁",
-                <>
-                  土圧 上端 {T2("0.5", "K0")}×({T2("10", "q")}+{T2("18", "gt")}×
-                  {T2("2.17", "zTop")})
-                </>,
-                f2(ldR.pTop),
-              ],
-              [
-                "",
-                <>
-                  土圧 下端 {T2("0.5", "K0")}×({T2("10", "q")}+{T2("18", "gt")}×
-                  {T2("5.05", "zBot")})
-                </>,
-                f2(ldR.pBot),
-              ],
-              [
-                "",
-                <>
-                  自重 {T2("24.5", "gc")}×{T2("0.35", "tWall")} (kN/m)
-                </>,
-                f2(ldR.selfWall),
-              ],
-              ["底版", <>自重 {T2("24.5", "gc")}×0.35</>, f2(ldR.selfBot)],
-              ["", "地盤反力 (kN/m²)", f2(ldR.react)],
-            ]}
-            mark={[0, 1, 2, 3, 4]}
-            bad={open[1] ? [2, 3, 4] : []}
-          />
+          {fixed ? (
+            <DocTable
+              head={["部位", "内訳", "値"]}
+              rows={[
+                [
+                  "頂版",
+                  <>
+                    土(水位より上) {T2("18", "gt")}×{T2(f2(soW.h1), "gwl")}
+                  </>,
+                  f2(BOX.gSoil * soW.h1),
+                ],
+                [
+                  "",
+                  <>
+                    土(水位より下、浮力を引く) {T2("9.2", "gE")}×{f2(soW.h2)}
+                  </>,
+                  f2((BOX.gSat - BOX.gW) * soW.h2),
+                ],
+                [
+                  "",
+                  <>
+                    水圧 {T2("9.8", "gw")}×{f2(soW.h2)}
+                  </>,
+                  f2(BOX.gW * soW.h2),
+                ],
+                ["", <>活荷重 {T2("10", "q")}</>, f2(BOX.live)],
+                [
+                  "",
+                  <>
+                    自重 {T2("24.5", "gc")}×{T2("0.35", "tTop")}
+                  </>,
+                  r2(ldW.selfTop),
+                ],
+                ["", "計 (kN/m²)", f2(ldW.top)],
+                [
+                  "側壁",
+                  <>
+                    土圧 上端 {T2("0.5", "K0")}×({T2("10", "q")}+
+                    {T2("18", "gt")}×{f2(s1.h1)}+{T2("9.2", "gE")}×
+                    {T2(f3(s1.h2), "h2Top")})
+                  </>,
+                  f2(s1.pe),
+                ],
+                [
+                  "",
+                  <>
+                    水圧 上端 {T2("9.8", "gw")}×{T2(f3(s1.h2), "h2Top")}
+                  </>,
+                  f2(s1.u),
+                ],
+                [
+                  "",
+                  <>
+                    土圧 下端 {T2("0.5", "K0")}×({T2("10", "q")}+
+                    {T2("18", "gt")}×{f2(s2.h1)}+{T2("9.2", "gE")}×
+                    {T2(f3(s2.h2), "h2Bot")})
+                  </>,
+                  f2(s2.pe),
+                ],
+                [
+                  "",
+                  <>
+                    水圧 下端 {T2("9.8", "gw")}×{T2(f3(s2.h2), "h2Bot")}
+                  </>,
+                  f2(s2.u),
+                ],
+                [
+                  "",
+                  "横の圧力 計 上端 / 下端 (kN/m²)",
+                  `${f2(s1.p)} / ${f2(s2.p)}`,
+                ],
+                [
+                  "",
+                  <>
+                    自重 {T2("24.5", "gc")}×{T2("0.35", "tWall")} (kN/m)
+                  </>,
+                  r2(ldW.selfWall),
+                ],
+                [
+                  "底版",
+                  <>
+                    自重 {T2("24.5", "gc")}×{T2("0.40", "tBot")}
+                  </>,
+                  f2(ldW.selfBot),
+                ],
+                [
+                  "",
+                  <>
+                    地盤反力 (kN/m²)。うち水圧 {T2("9.8", "gw")}×
+                    {f2(5.25 - BOX.gwl)} = {f2(ldW.uBot)}
+                  </>,
+                  f2(ldW.react),
+                ],
+              ]}
+              mark={[0, 1, 2, 5, 6, 7, 8, 9]}
+            />
+          ) : (
+            <DocTable
+              head={["部位", "内訳", "値"]}
+              rows={[
+                [
+                  "頂版",
+                  <>
+                    土 {T2("18", "gt")}×{T2("2.00", "cover")}
+                  </>,
+                  "36.00",
+                ],
+                [
+                  "",
+                  <>
+                    自重 {T2("24.5", "gc")}×{T2("0.35", "tTop")}
+                  </>,
+                  "8.58",
+                ],
+                ["", "計 (kN/m²)", f2(ldR.top)],
+                [
+                  "側壁",
+                  <>
+                    土圧 上端 {T2("0.5", "K0")}×({T2("10", "q")}+
+                    {T2("18", "gt")}×{T2("2.17", "zTop")})
+                  </>,
+                  f2(ldR.pTop),
+                ],
+                [
+                  "",
+                  <>
+                    土圧 下端 {T2("0.5", "K0")}×({T2("10", "q")}+
+                    {T2("18", "gt")}×{T2("5.05", "zBot")})
+                  </>,
+                  f2(ldR.pBot),
+                ],
+                [
+                  "",
+                  <>
+                    自重 {T2("24.5", "gc")}×{T2("0.35", "tWall")} (kN/m)
+                  </>,
+                  f2(ldR.selfWall),
+                ],
+                ["底版", <>自重 {T2("24.5", "gc")}×0.35</>, f2(ldR.selfBot)],
+                ["", "地盤反力 (kN/m²)", f2(ldR.react)],
+              ]}
+              mark={[0, 1, 2, 3, 4]}
+              bad={open[1] ? [0, 2, 3, 4, 6] : []}
+            />
+          )}
           <p className="mt-1.5 text-[11.5px] text-slate-500">
             紫の下線の数字は、押すと意味と出どころが出る(計算書の実物には無い、この教材の印)。
           </p>
@@ -842,10 +985,17 @@ export function TraceFig() {
           が入っているので、入れ忘れと分かる。底版の自重も 0.35 m
           で数えている(手順 1 と同じ誤り)。
           <br />
-          <Mark n="!" tone="red" /> 側壁の土圧の式に<b>地下水が無い</b>
-          。土を全部 18 kN/m³ で数え、水圧も足していない。柱状図の地下水位は
-          GL−1.5 m で、箱は水の中にある。直すと上端 {f2(ldW.pTop)}・下端{" "}
-          {f2(ldW.pBot)} kN/m²(図B2.3-1 ⑤)。
+          <Mark n="!" tone="red" /> 頂版の上の土にも、側壁の土圧の式にも
+          <b>地下水が無い</b>
+          。頂版の上の土は、水位(GL−1.5 m)より下の {f2(soW.h2)} m
+          を、浮力を引いた 9.2 kN/m³ で数え、水圧 9.8 × {f2(soW.h2)} を足す(18 ×{" "}
+          {f2(soW.h1)} + 9.2 × {f2(soW.h2)} + 9.8 × {f2(soW.h2)} = {f2(soW.w)}
+          。受け取った計算書は 18 × 2.00 =
+          36.00)。縦の重さは土と水の合計なので、頂版では差が小さい。側壁は、土を全部
+          18 kN/m³ で数え、水圧も足していない(水圧には K0
+          を掛けないので、差が大きい)。柱状図の地下水位は GL−1.5 m
+          で、箱は水の中にある。直すと上端 {f2(ldW.pTop)}・下端 {f2(ldW.pBot)}{" "}
+          kN/m²(図B2.3-1 ⑤)。
           釣り合いでは見えない(左右とも同じだけ抜けている)ので、設計条件との照合でしか見つからない(
           <a href="#B1-3" className="font-bold text-comp underline">
             B1-3
@@ -868,18 +1018,61 @@ export function TraceFig() {
           <DocTable
             head={["支点", "水平 H (kN)", "鉛直 V (kN)"]}
             rows={[
-              ["節点 1", f2(R.H0 + 0), f2(R.V0 + 0)],
-              ["節点 2", "—", f2(R.V1 + 0)],
+              [nodeTok(0), `H1 = ${f2(R.H0 + 0)}`, `V1 = ${f2(R.V0 + 0)}`],
+              [nodeTok(1), "—", `V2 = ${f2(R.V1 + 0)}`],
               ["合計", f2(R.H0 + 0), f2(R.V0 + R.V1 + 0)],
             ]}
-            mark={[2]}
-            bad={open[2] && !fixed ? [2] : []}
+            mark={[0, 1, 2]}
+            bad={open[2] && !fixed ? [0, 1, 2] : []}
           />
+          <div className="mt-2 rounded-md border border-sky-300 bg-sky-50 px-2.5 py-2 text-[13px] leading-relaxed text-slate-800">
+            <p className="font-bold text-sky-900">
+              なぜ 3 つとも 0 になるはずか(合計だけでなく、1 つずつ)
+            </p>
+            <p className="mt-0.5">
+              この骨組は、上からの荷重も、底版を下から押し返す地盤反力も、左右の土圧・水圧も、全部を「荷重」として入れてある。仮の支点は、計算のために骨組が動き出さないよう止めているだけで、荷重を受け持つ役ではない。反力は
+              3 つ(H1・V1・V2)だけなので、骨組全体の釣り合いの 3 本の式で 1
+              つずつ決まる(いま表示中の計算書の値):
+            </p>
+            <ul className="mt-1 space-y-0.5 pl-1 font-mono text-[12.5px] tabular-nums">
+              <li>
+                水平: H1 + ΣPx = 0 → ΣPx = {f2(-R.H0 + 0)} なので H1 ={" "}
+                {f2(R.H0 + 0)}
+              </li>
+              <li>
+                回転(節点 1 の回り): V2 × L + ΣM1 = 0 → ΣM1 ={" "}
+                {f2(-R.V1 * SPAN + 0)} kN·m なので V2 = {f2(R.V1 + 0)}
+              </li>
+              <li>
+                鉛直: V1 + V2 + ΣPy = 0 → ΣPy = {f2(-(R.V0 + R.V1) + 0)} なので
+                V1 = {f2(R.V0 + 0)}
+              </li>
+            </ul>
+            <p className="mt-1">
+              ΣPx・ΣPy・ΣM1 は、入れた荷重の水平の合計・鉛直の合計・節点 1
+              の回りの回す力の合計。荷重が左右・上下・回転の 3
+              つとも釣り合っていれば、右辺が全部 0 なので、反力も 1 つずつ
+              0。合計だけ 0 で、V1 = +50・V2 = −50
+              のようになるのは、上下は釣り合っても、箱を回そうとする荷重が残っているとき。
+            </p>
+            <p className="mt-1 text-slate-600">
+              地盤をばねで支える計算(
+              <a href="#B3-3" className="font-bold text-comp underline">
+                B3-3
+              </a>
+              )や、梁を支点で支える計算(図B2.3-7)では、支点が荷重を受け持つので、反力は
+              1 つずつは 0
+              にならず、合計が荷重の合計になる。どちらの考え方かは、3.1
+              のモデル図で分かる(図B2.3-3)。
+            </p>
+          </div>
         </DocPage>
       ),
-      look: look(["仮の支点の反力の合計(水平・鉛直)"]),
+      look: look([
+        "仮の支点の反力を 1 つずつ(節点 1 の H1・V1、節点 2 の V2)と、合計",
+      ]),
       compare: look([
-        "0(荷重が釣り合っていれば、仮の支点は何も支えない)",
+        "3 つとも 0(合計だけでなく 1 つずつ。理由は表の下の青い枠)",
         "図B2.3-1 の荷重の合計・土圧の合力",
       ]),
       find: (
@@ -891,7 +1084,8 @@ export function TraceFig() {
           kN のちょうど 2 倍で、<b>右の側壁の土圧の向きが逆</b>
           に入っている。荷重の表(手順
           2)は正しく見えても、入力が違えば、ここで分かる。「直した計算書」に切り替えると、すべて
-          0 になる。
+          0 になる。V1・V2 も 1 つずつ 0
+          でないのは、回転も釣り合っていないから(左右の土圧が同じ向きに押すので、箱を回す向きの力も残る)。
         </>
       ),
     },
@@ -920,15 +1114,23 @@ export function TraceFig() {
           <DocTable
             head={["位置", "計算書", "直した値"]}
             rows={[
-              ["頂版 中央", f1(mr.topMax), f1(mg.topMax)],
-              ["頂版 左の隅", f1(mr.tl), f1(mg.tl)],
-              ["頂版 右の隅", f1(mr.tr), f1(mg.tr)],
-              ["底版 中央", f1(mr.botMax), f1(mg.botMax)],
-              ["底版 左の隅", f1(mr.bl), f1(mg.bl)],
-              ["底版 右の隅", f1(mr.br), f1(mg.br)],
+              [
+                posTok("頂版 中央", [SPAN / 2, HGT]),
+                f1(mr.topMax),
+                f1(mg.topMax),
+              ],
+              [posTok("頂版 左の隅", [0, HGT]), f1(mr.tl), f1(mg.tl)],
+              [posTok("頂版 右の隅", [SPAN, HGT]), f1(mr.tr), f1(mg.tr)],
+              [
+                posTok("底版 中央", [SPAN / 2, 0]),
+                f1(mr.botMax),
+                f1(mg.botMax),
+              ],
+              [posTok("底版 左の隅", [0, 0]), f1(mr.bl), f1(mg.bl)],
+              [posTok("底版 右の隅", [SPAN, 0]), f1(mr.br), f1(mg.br)],
             ]}
-            mark={[0, 3]}
-            bad={open[4] ? [1, 5] : []}
+            mark={[0, 1, 2, 3, 4, 5]}
+            bad={open[4] && !fixed ? [1, 5] : []}
           />
         </DocPage>
       ),
@@ -978,8 +1180,11 @@ export function TraceFig() {
             </button>
           ))}
         </div>
-        {st >= 2 && (
+        {
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
+            <span className="text-[12.5px] font-bold text-ink-dim">
+              ページの表示:
+            </span>
             {[false, true].map((v) => (
               <button
                 key={String(v)}
@@ -992,7 +1197,7 @@ export function TraceFig() {
               </button>
             ))}
           </div>
-        )}
+        }
         <div className="mt-2 rounded-lg bg-slate-100 p-2">{cur.page}</div>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
