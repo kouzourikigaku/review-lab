@@ -13,6 +13,7 @@ import {
   boxFrame,
   boxLoads,
 } from "./boxcase.ts";
+import { ModelDiagram } from "./figsB23sheet.tsx";
 import {
   DocPage,
   DocTable,
@@ -509,7 +510,7 @@ export function FlowFig() {
         )}
         {wide && (
           <p className="mt-2 text-[12.5px] text-ink-dim">
-            図面と模型は右の列。段を進めると、右の列に荷重が 1 つずつ現れる。
+            図面と模型は左の列。段を進めると、左の列に荷重が 1 つずつ現れる。
           </p>
         )}
         <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-[14.5px] leading-relaxed">
@@ -857,9 +858,13 @@ export function TraceFig() {
       page: (
         <DocPage chap="3.5" title="支点の反力(仮の支点)" page="3-5">
           <p className="mt-1 text-[11.5px] text-slate-500">
-            底版の地盤反力は荷重として入れ、骨組が動かないよう、節点 1・2
-            に仮の支点を置いた。
+            底版の地盤反力は荷重として入れ、骨組が動かないよう、節点
+            1(ピン)・節点 2(ローラー) に仮の支点を置いた。図の ○ は節点、□
+            は部材の番号。
           </p>
+          <div className="mx-auto max-w-[540px]">
+            <ModelDiagram calc={fixed ? "fixed" : "recv"} react />
+          </div>
           <DocTable
             head={["支点", "水平 H (kN)", "鉛直 V (kN)"]}
             rows={[

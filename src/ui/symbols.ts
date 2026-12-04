@@ -528,8 +528,8 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   // --- B2-3 電算の計算書・出力の照査 ---
   s_Pin: { title: 'P(入力した荷重)', short: '計算の入力の、荷重の 1 つの項目(kN)。', body: '例題では、自重 3,200 kN と積載 800 kN の合計 4,000 kN。', see: ['equilibrium', 'equilCheck'] },
   s_Rsum: { title: 'R(鉛直反力)', short: '出力の、支点ごとの鉛直の反力(kN)。', body: '例題では合計 3,640 kN。荷重の合計と一致しなければ、モデルか入力のどこかがおかしい。', see: ['reaction', 'equilCheck'] },
-  s_vdef: { title: 'v(たわみ)', short: '梁の位置 x の点が、下向きに動いた量(mm)。', body: '図B2.3-4 では、一端固定・他端ピンの梁で最大 wL⁴/(185EI) 程度、単純梁で 5wL⁴/(384EI)。', see: ['deformShape'] },
-  s_Lb23: { title: 'L(支間)', short: '梁の支点の間の長さ(m)。', body: '図B2.3-4 では 10 m(例の値)。', see: ['sectionForce'] },
+  s_vdef: { title: 'v(たわみ)', short: '梁の位置 x の点が、下向きに動いた量(mm)。', body: '図B2.3-8 では、一端固定・他端ピンの梁で最大 wL⁴/(185EI) 程度、単純梁で 5wL⁴/(384EI)。', see: ['deformShape'] },
+  s_Lb23: { title: 'L(支間)', short: '梁の支点の間の長さ(m)。', body: '図B2.3-8 では 10 m(例の値)。', see: ['sectionForce'] },
   // --- B2-4 照査式・判定基準・照査漏れの確認 ---
   s_Mltb: { title: 'Mcr(弾性の横ねじれ座屈モーメント)', short: '曲げを受ける梁が、横にずれながらねじれて座屈するときの曲げモーメント(kN·m)。', sym: 'Mcr = (π/Lb)√(E Iy G J + (πE/Lb)² Iy Iw)', body: '両端で横のずれとねじれを止め、一様な曲げを受ける場合の式。固定点の間隔 Lb が長いほど小さい。設計の式は、これと降伏モーメントから曲げの耐力(許容値)を決める。', see: ['ltb'] },
   s_Lbltb: { title: 'Lb(固定点の間隔)', short: '圧縮側のフランジの横のずれを止める点(横つなぎ・小梁など)の間隔(m)。', body: '図B2.4-2 ではつかんで動かせる。横つなぎを省いた・位置を変えた、といった図面の変更で長くなることがある。', see: ['ltb'] },

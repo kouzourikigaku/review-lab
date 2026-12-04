@@ -262,3 +262,38 @@ export function barLines() {
   };
   return L;
 }
+
+/**
+ * 変形の形(部材ごとに、部材の中心線の点の変位、m)。節点の変位を直線でつなぎ、部材の中のたわみ w を
+ * w'' = −M/EI(内側引張が正の曲げで、部材は内側へたわむ)、w(0) = w(L) = 0 を数値で積分して足す。
+ */
+export function deformShape(r: ReturnType<typeof frame>, n = 40) {
+  const ends: [number, number][] = [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 0],
+  ];
+  return r.members.map((m, k) => {
+    const [i, j] = ends[k];
+    const c = (r.X[j] - r.X[i]) / m.len;
+    const s = (r.Y[j] - r.Y[i]) / m.len;
+    const EI = (BOX.Ec * m.t ** 3) / 12;
+    const h = m.len / n;
+    // 曲率を 2 回積分(台形則)して、両端が 0 になるよう直線を引く
+    const kap = Array.from({ length: n + 1 }, (_, q) => -m.at(q * h).M / EI);
+    const slope = [0];
+    for (let q = 1; q <= n; q++) slope.push(slope[q - 1] + ((kap[q - 1] + kap[q]) / 2) * h);
+    const w0 = [0];
+    for (let q = 1; q <= n; q++) w0.push(w0[q - 1] + ((slope[q - 1] + slope[q]) / 2) * h);
+    const corr = w0[n] / m.len;
+    return Array.from({ length: n + 1 }, (_, q) => {
+      const t = q / n;
+      const x = q * h;
+      const ux = r.u[3 * i] * (1 - t) + r.u[3 * j] * t;
+      const uy = r.u[3 * i + 1] * (1 - t) + r.u[3 * j + 1] * t;
+      const w = w0[q] - corr * x; // 局所の y(内側)へのたわみ
+      return { x0: r.X[i] + c * x, y0: r.Y[i] + s * x, dx: ux - s * w, dy: uy + c * w, w };
+    });
+  });
+}

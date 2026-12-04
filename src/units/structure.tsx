@@ -227,7 +227,7 @@ export const isDryOwner = (o?: string) =>
 type Mode = "dock" | "sticky" | "inline";
 type Pane = "both" | "3d" | "dwg";
 
-/** 構造物のパネル(3D と図面)。dock = PC の右の列、sticky = スマホで画面の上に残る、inline = ページの中に置く */
+/** 構造物のパネル(3D と図面)。dock = PC の左の列、sticky = スマホで画面の上に残る、inline = ページの中に置く */
 export function StructurePanel({
   mode = "inline",
   title = "構造物",
@@ -577,14 +577,14 @@ export function Workspace({
       </>
     );
   return (
-    <div className="grid grid-cols-[minmax(0,640px)_minmax(0,1fr)] gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,680px)] gap-6">
+      <aside className="sticky top-[58px] h-[calc(100dvh-70px)] self-start">
+        <StructurePanel mode="dock" title={title} />
+      </aside>
       <div className="min-w-0">
         {head}
         {children}
       </div>
-      <aside className="sticky top-[58px] h-[calc(100dvh-70px)] self-start">
-        <StructurePanel mode="dock" title={title} />
-      </aside>
     </div>
   );
 }
@@ -688,7 +688,7 @@ function ParamCard({ id }: { id: ParamId }) {
         <dt className="font-bold text-violet-900">図・模型</dt>
         <dd>
           {P.where}
-          {wide ? "(右の列で紫・赤で示す)" : "(上のパネルの図面・3D で示す)"}
+          {wide ? "(左の列で紫・赤で示す)" : "(上のパネルの図面・3D で示す)"}
         </dd>
         <dt className="font-bold text-violet-900">解説</dt>
         <dd className="flex flex-wrap gap-1.5">
