@@ -8,7 +8,7 @@ import { CUT, cutNeed, decay } from './b3calc.ts';
 import { GRAY, GREEN, I, NAVY, SVG_STYLE, Status, given, halo, tn } from './figKit.tsx';
 
 // ======================================================================
-/** 図B3.1-1: 問いから手法を選ぶ(問いの答えを押して切り替える) */
+/** 図B3.1-2: 問いから手法を選ぶ(問いの答えを押して切り替える) */
 const QS = [
   { k: 'local', q: '局所の応力・板の曲がり方を見たいか', yes: '部材の中の分布が要る', no: '断面力(曲げ・軸力)で足りる' },
   { k: 'buck', q: '板・部材の座屈で耐力が決まりそうか', yes: '座屈の形と耐力が要る', no: '降伏・断面の強さで決まる' },
@@ -38,7 +38,7 @@ export function MethodFig() {
   const [a, setA] = useState<Record<QK, boolean>>({ local: true, buck: true, nonlin: true, code: false });
   const r = recommend(a);
   return (
-    <Fig n="B3.1-1" title="問いから手法を選ぶ: FEM が要るのは、手計算・骨組解析で答えられない問いがあるとき" caption="問いと手法の対応は、考え方を示すための簡略な例。初めは例題(鋼箱桁の支点部の補剛)の答え。">
+    <Fig n="B3.1-2" title="問いから手法を選ぶ: FEM が要るのは、手計算・骨組解析で答えられない問いがあるとき" caption="問いと手法の対応は、考え方を示すための簡略な例。初めは例題(鋼箱桁の支点部の補剛)の答え。">
       <p className="text-[13px] text-ink-dim">問いごとに「はい」「いいえ」を押して切り替えると、手法と、求める成果物が変わる。</p>
       <div className="mt-2 space-y-1.5">
         {QS.map((q) => (
@@ -76,7 +76,7 @@ export function MethodFig() {
 }
 
 // ======================================================================
-/** 図B3.1-2: 切り出す範囲と境界の乱れ(切る位置の ○ を左右に動かす) */
+/** 図B3.1-3: 切り出す範囲と境界の乱れ(切る位置の ○ を左右に動かす) */
 export function CutFig() {
   const [Lc, setLc] = useState(1.5);
   const svg = useRef<SVGSVGElement>(null);
@@ -111,7 +111,7 @@ export function CutFig() {
   const dh = given(`桁高 h = ${h} m`, String.raw`h = ${h}\ \mathrm{m}\ \ (\text{与えた値})`, '例の値。');
   const dL = given(`切り出しの長さ x = ${tn(Lc, 1)} m`, String.raw`x = ${tn(Lc, 1)}\ \mathrm{m}\ \ (\text{つかんで動かした値})`, '支点(見たい点)から、切った境界までの長さ。');
   return (
-    <Fig n="B3.1-2" title="切り出す範囲: 境界の乱れが、見たい点に残らない長さを取る" caption={`桁高 ${h} m の桁の支点部を切り出す模式(桁高は例の値)。下のグラフの曲線は減衰の目安で、形・荷重によって変わる。`}>
+    <Fig n="B3.1-3" title="切り出す範囲: 境界の乱れが、見たい点に残らない長さを取る" caption={`桁高 ${h} m の桁の支点部を切り出す模式(桁高は例の値)。下のグラフの曲線は減衰の目安で、形・荷重によって変わる。`}>
       <p className="text-[13px] text-ink-dim">上の図の、切る位置の ○ をつかんで左右に動かすと、切り出す長さが変わる。</p>
       <svg ref={svg} viewBox="0 30 480 300" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="切り出す範囲と境界の乱れ">
         <rect x={x0} y={yg0} width={x1 - x0} height={yg1 - yg0} fill="#e2e8f0" stroke={GRAY} strokeDasharray="4 3" pointerEvents="none" />

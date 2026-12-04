@@ -3,6 +3,8 @@ import { Term } from '../ui/glossary.tsx';
 import { OVER_B31 } from '../ui/symbols.ts';
 import { SymScope } from '../ui/Tex.tsx';
 import { Checklist, Example, Foot, H2, Pager, UnitHead, UnitLink, UnitTail, byId } from '../pages/parts.tsx';
+import { StructureProvider, Workspace } from './structure.tsx';
+import { FemPurposeFig, FIND_B31 } from './caseB31.tsx';
 import { CutFig, MethodFig } from './figsB31.tsx';
 
 const u = byId['B3-1'];
@@ -13,11 +15,13 @@ function Sub({ children }: { children: string }) {
 
 export default function LessonB31() {
   return (
+    <StructureProvider layers={{ surcharge: false, pipe: true }}>
+    <Workspace head={<UnitHead u={u} />}>
     <SymScope over={OVER_B31}>
-      <UnitHead u={u} />
       <Toc
         items={[
           ['why', 'なぜ大事か'],
+          ['case', '案件の FEM の目的'],
           ['s1', '解析の目的と評価の指標'],
           ['s2', '手計算・骨組解析・FEM の使い分け'],
           ['s3', '解析の範囲と省略する範囲'],
@@ -44,7 +48,21 @@ export default function LessonB31() {
         />
       </Section>
 
-      <Section id="s1" no="学習項目 1" title="解析の目的と評価の指標">
+      <Section id="case" no="学習項目 1" title="案件の FEM の報告書で、問いと答えを確かめる">
+        <Callout title="この単元の論点(3 行で)">
+          ① 目的が「何を・どの量で・どの基準で確かめる」の形か。仕様書の求めに合うか。② 骨組の計算では<b>足りない理由</b>と、FEM で解く<b>範囲</b>が書かれているか。③ 結果を<b>骨組・手計算の目安と並べ</b>、結論が判定(量・基準・OK/NG)になっているか。
+        </Callout>
+        <P>
+          B シリーズで通して使う案件(道路の下を横断する 1 連の RC ボックスカルバート、架空)では、右の側壁を管が貫き、0.8 × 0.8 m の箱抜きがある。その周りを FEM で解いた解析報告書を開く。比べる骨組は、B2 で直した計算書 3 章の物。
+        </P>
+        <FemPurposeFig />
+        <Table head={['手順', '開く物', '比べる物', 'この報告書で見つかったこと']} rows={FIND_B31} />
+        <P>
+          目的が決まらないまま解くと、どの値を取り出して何と比べるかも決まらず、誤ったモデルの小さな値が「問題ない」の根拠になってしまう。<b>FEM の前に、問い・判定の量・比べる目安を決めさせる</b>。要素の細かさ(<a href="#B3-2" className="font-bold text-comp underline">B3-2</a>)・支え方(<a href="#B3-3" className="font-bold text-comp underline">B3-3</a>)・取り出す値(<a href="#B3-4" className="font-bold text-comp underline">B3-4</a>)は、続く単元で同じ報告書を確かめる。学習項目 2 以降は、手法の選び方・切り出す範囲・精度・成果物を、一般の例で説明する。
+        </P>
+      </Section>
+
+      <Section id="s1" no="学習項目 2" title="解析の目的と評価の指標">
         <P>
           目的は「〜を確かめる」の形で、確かめる部位と現象(降伏・座屈・ひび割れ・変位)まで書かせる。評価の指標は、どの基準のどの照査に使う量か(局部の応力か、断面力か、耐力か、変位か)を決める。指標が決まれば、取り出す結果と、要素・メッシュに求める細かさも決まる。
         </P>
@@ -57,28 +75,34 @@ export default function LessonB31() {
         />
       </Section>
 
-      <Section id="s2" no="学習項目 2" title="手計算・骨組解析・FEM の使い分け">
+      <Section id="s2" no="学習項目 3" title="手計算・骨組解析・FEM の使い分け">
         <P>
           断面力で判定でき、基準の式がそのまま使えるなら、手計算・骨組解析で足りる。部材の中の応力の分布、板の座屈、接触・降伏の後の挙動を見るときに、シェル・ソリッド要素の FEM が要る。FEM を使う提案には、手計算・骨組解析では足りない理由を書かせる。
         </P>
-        <MethodFig />
+        <details className="mt-4 rounded-xl border border-studio-600 bg-white px-4 py-2">
+  <summary className="cursor-pointer text-[15px] font-bold">一般の例の図: 問いから手法を選ぶを開く</summary>
+  <MethodFig />
+</details>
         <P>
           FEM で求めた量も、判定は基準の式・設計曲線で行うことが多い。たとえば座屈は、固有値の倍率をそのまま耐力にせず、設計曲線か初期不整を入れた解析で判定する(<UnitLink id="B3-6" />)。
         </P>
       </Section>
 
-      <Section id="s3" no="学習項目 3" title="解析の範囲と省略する範囲">
+      <Section id="s3" no="学習項目 4" title="解析の範囲と省略する範囲">
         <P>
           構造全体を細かい要素で解くことは少なく、見たい部分を<Term id="cutRegion">切り出し</Term>、切った境界に骨組解析の断面力・変位を与える。切った境界の近くは、境界の与え方の影響で応力が乱れる。乱れは、境界から離れるほど小さくなる(サン・ブナンの原理)。
         </P>
         <Eq tex={String.raw`\frac{\Delta\sigma(x)}{\Delta\sigma(0)} \approx \exp\left(-\frac{\pi x}{h}\right)`} note="境界の乱れが、境界から x 離れた所に残る割合の目安(帯板の減衰を安全側に丸めた形)。h = 桁高。記号は押すと説明が出る。" />
-        <CutFig />
+        <details className="mt-4 rounded-xl border border-studio-600 bg-white px-4 py-2">
+  <summary className="cursor-pointer text-[15px] font-bold">一般の例の図: 切り出す範囲と境界の乱れを開く</summary>
+  <CutFig />
+</details>
         <P>
           切り出しの長さは、見たい点から桁高の 1 倍程度以上を目安とし、長さを変えた感度で、見たい量が変わらないことを確かめさせる。省略した部材(付属物・二次部材)の質量・剛性の扱いも、計画書に書かせる。
         </P>
       </Section>
 
-      <Section id="s4" no="学習項目 4" title="期待する精度">
+      <Section id="s4" no="学習項目 5" title="期待する精度">
         <P>
           精度は、判定の余裕との関係で決める。照査値が 0.5 なら 10% の誤差は結論を変えないが、0.95 なら変える。メッシュの収束(<UnitLink id="B3-2" />)、境界条件の感度(<UnitLink id="B3-3" />)、材料の値の幅(<UnitLink id="B3-9" />)を、どこまで確かめるかを、余裕に応じて決めておく。
         </P>
@@ -87,7 +111,7 @@ export default function LessonB31() {
         </Callout>
       </Section>
 
-      <Section id="s5" no="学習項目 5" title="発注時に成果物として求める物">
+      <Section id="s5" no="学習項目 6" title="発注時に成果物として求める物">
         <P>
           第三者が<Term id="reproduce">再現</Term>・検算できることを、成果物の条件にする。仕様書に書いていない物は、後から出してもらえないことが多い。
         </P>
@@ -116,7 +140,7 @@ export default function LessonB31() {
       <div id="ex" className="scroll-mt-6">
         <Example u={u} />
       </div>
-      <p className="mt-2 text-[14px] text-ink-dim">図B3.1-1 の初めの状態が例題の答え(局部・座屈・非線形を見る、基準の想定の外)。</p>
+      <p className="mt-2 text-[14px] text-ink-dim">図B3.1-2 の初めの状態が例題の答え(局部・座屈・非線形を見る、基準の想定の外)。</p>
       <div id="cl" className="scroll-mt-6">
         <Checklist u={u} />
       </div>
@@ -144,5 +168,7 @@ export default function LessonB31() {
       <Foot />
       <Pager u={u} />
     </SymScope>
+    </Workspace>
+    </StructureProvider>
   );
 }

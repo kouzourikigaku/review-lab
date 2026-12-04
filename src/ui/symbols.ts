@@ -550,9 +550,9 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_mbar: { title: 'm(単位質量)', short: '鉄筋 1 m あたりの質量(kg/m)。', body: 'D19 で 2.25、D22 で 3.04、D25 で 3.98 kg/m。', see: ['qtyCalc'] },
   s_Wqty: { title: 'W(鉄筋の質量)', short: '数量計算書に載る、鉄筋の質量(kg)。', sym: 'W = n l m', body: '図B2.5-3 の数量計算書の値は 909 kg(例の値)。', see: ['qtyCalc'] },
   // --- B3 解析・FEM の照査 ---
-  s_dsbd: { title: 'Δσ(境界の乱れ)', short: '切り出した境界で、実物と違う支え方・荷重の与え方をしたために生じる、応力のずれ(N/mm²)。', body: 'つり合った乱れは、境界から離れるほど急に小さくなる(サン・ブナンの原理)。図B3.1-2 の exp(−πx/h) は帯板の減衰を安全側に丸めた目安。', see: ['cutRegion'] },
+  s_dsbd: { title: 'Δσ(境界の乱れ)', short: '切り出した境界で、実物と違う支え方・荷重の与え方をしたために生じる、応力のずれ(N/mm²)。', body: 'つり合った乱れは、境界から離れるほど急に小さくなる(サン・ブナンの原理)。図B3.1-3 の exp(−πx/h) は帯板の減衰を安全側に丸めた目安。', see: ['cutRegion'] },
   s_xcut: { title: 'x(境界からの距離)', short: '切り出した境界から、見たい点までの距離(m)。', see: ['cutRegion'] },
-  s_hgir: { title: 'h(桁高)', short: '桁の高さ(m)。乱れが減衰する長さの目安になる。', body: '図B3.1-2 では 2.0 m(例の値)。', see: ['cutRegion'] },
+  s_hgir: { title: 'h(桁高)', short: '桁の高さ(m)。乱れが減衰する長さの目安になる。', body: '図B3.1-3 では 2.0 m(例の値)。', see: ['cutRegion'] },
   s_Ig: { title: 'Ig(鋼桁の断面二次モーメント)', short: '鋼桁だけの、自分の図心まわりの断面二次モーメント(mm⁴)。', body: '図B3.2-1 では 4.0×10⁹ mm⁴(例の値)。', see: ['offsetRigid'] },
   s_Ic: { title: 'Ic(床版の断面二次モーメント)', short: '床版だけの、自分の図心まわりの断面二次モーメント(鋼に換算、mm⁴)。', body: '幅 2,500・厚さ 250 mm をヤング係数比 7 で割った例。', see: ['offsetRigid'] },
   s_Ag: { title: 'Ag(鋼桁の断面積)', short: '鋼桁の断面積(mm²)。', body: '図B3.2-1 では 20,000 mm²(例の値)。', see: ['offsetRigid'] },

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOX, RECEIVED, SITE, SPAN, boxFrame } from './boxcase.ts';
-import { ALLOW, KV, asOf, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
+import { ALLOW, FEM_MESH, KV, asOf, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
 
 const near = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
@@ -72,6 +72,14 @@ test('鉄筋の数量: 間隔が倍なら本数は約半分', () => {
   const b = barWeight(250);
   assert.equal(a.n, 96);
   assert.equal(b.n, 48);
+});
+
+test('開口の帯の曲げ: 地盤のばねの FEM は骨組の目安に合い、底版の下を固定した FEM は目安よりずっと小さい(B3-1)', () => {
+  const est = Math.abs(boxFrame({}).members[1].at(femOpen().yEdge).M) * (1 + 0.8 / 2);
+  const ok = femOpen('spring').band(FEM_MESH.fixed);
+  const bad = femOpen('fixed').band(FEM_MESH.recv);
+  assert.ok(Math.abs(ok / est - 1) < 0.05);
+  assert.ok(bad / est < 0.2);
 });
 
 test('配筋図の @250 で造ると、受け取った計算書の底版の中の曲げで σs が許容値を超える(B2-5)', () => {

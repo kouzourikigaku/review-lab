@@ -2,6 +2,7 @@
 import { SEE_B22 } from "../units/caseB22.tsx";
 import { SEE_B24 } from "../units/caseB24.tsx";
 import { S_DRAW, SEE_B25 } from "../units/caseB25.tsx";
+import { SEE_B31 } from "../units/caseB31.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -269,11 +270,13 @@ const ROWS: Row[] = [
     point: "骨組の計算で足りない所だけ、FEM を使う理由と目的があるか。",
     open: ["fem"],
     cmp: ["spec", "c3"],
-    see: "側壁の管の貫通の開口の周りを FEM で解いたが、何を確かめるためか書かれず、骨組の結果とも比べていない。",
+    see: SEE_B31,
+    ready: true,
     f: {
       view: "side",
       layers: { pipe: true, soil: "ghost", concrete: "solid", rebar: false },
       hi: ["pipe"],
+      extra: { fem: { tone: "red" } },
       tags: [
         {
           at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],

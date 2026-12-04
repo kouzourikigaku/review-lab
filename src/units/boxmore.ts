@@ -353,8 +353,11 @@ export function groundMotion(st: Stratum[]) {
  * 断面が減った分だけ増え、要素を細かくすると一定の値に近づく(説明のための模式の式)。
  */
 export const OPEN = { w: 0.8, h: 0.8, y: SITE.pipe.y, z: SITE.pipe.z, seg: 6.0 };
-export function femOpen() {
-  const r = boxSupport("spring");
+/** 解析報告書の FEM の要素の寸法(開口の隅、mm)。受け取った報告書は粗い 200、直した報告書は 50(B3-2) */
+export const FEM_MESH = { recv: 200, fixed: 50 } as const;
+/** mode = 底版の下の支え方。受け取った報告書は "fixed"(B3-3 の誤り)、直した報告書は "spring" */
+export function femOpen(mode: Support = "spring", o: BoxOpt = {}) {
+  const r = boxSupport(mode, 1, o);
   const wall = r.members[1];
   const yEdge = OPEN.y - OPEN.h / 2; // 開口の下の縁の高さ(骨組の座標)
   const M = wall.at(yEdge).M; // 開口が無いときの、そこの曲げ(外側引張は負、kN·m/m)

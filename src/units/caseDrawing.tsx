@@ -346,7 +346,9 @@ export function CaseDrawing({
                 ? "仮設図(土留め・切梁)"
                 : focus?.extra?.bars
                   ? "配筋図(断面)"
-                  : "一般図(断面)・設計条件"
+                  : focus?.extra?.fem
+                    ? "一般図(断面)・FEM の範囲"
+                    : "一般図(断面)・設計条件"
           }
           no={
             focus?.extra?.shoring
@@ -1559,7 +1561,6 @@ function DrawExtra({ ex }: { ex: Extra }) {
     );
   }
   if (ex.fem) {
-    const oy0 = OPEN.y - OPEN.h / 2;
     const oy1 = OPEN.y + OPEN.h / 2;
     out.push(
       <g key="fem" pointerEvents="none">
@@ -1585,8 +1586,16 @@ function DrawExtra({ ex }: { ex: Extra }) {
         />
         {txt(
           X(xR) + 10,
-          Y(oy0) + 4,
-          `開口 ${OPEN.w.toFixed(1)}×${OPEN.h.toFixed(1)}(奥 ${(-OPEN.z).toFixed(1)} m)`,
+          Y(oy1) + 14,
+          `開口 ${OPEN.w.toFixed(1)}×${OPEN.h.toFixed(1)}`,
+          "#1e293b",
+          "start",
+          13,
+        )}
+        {txt(
+          X(xR) + 10,
+          Y(oy1) + 30,
+          `奥 ${(-OPEN.z).toFixed(1)} m`,
           "#1e293b",
           "start",
           13,
