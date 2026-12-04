@@ -33,7 +33,7 @@ const Is = ({ id, m, s }: { id: string; m: string; s: string }) => (
 );
 
 // ======================================================================
-/** 図B1.1-1: 要求の水準 → 照査の指標(変位)と制限値。応答の点をつかんで動かす */
+/** 図B1.1-2: 要求の水準 → 照査の指標(変位)と制限値。応答の点をつかんで動かす */
 export function PerfLevelFig() {
   const [d, setD] = useState(60);
   const [cs, setCs] = useState<Case>('L2hi');
@@ -69,7 +69,7 @@ export function PerfLevelFig() {
   };
   const pts = `${X(0)},${Y(0)} ${X(CAP.dy)},${Y(CAP.Py)} ${X(CAP.du)},${Y(CAP.Py)}`;
   return (
-    <Fig n="B1.1-1" title="要求の水準を、照査の指標(変位)と制限値に直してから比べる" caption="既設の橋脚の水平力と水平変位の関係(バイリニアの模式)。降伏の水平力・降伏変位・終局変位・安全係数は説明用の例の値で、水準の決め方は道路橋などの考え方に似せた例。実際の指標と制限値は、適用する基準で確かめること。">
+    <Fig n="B1.1-2" title="要求の水準を、照査の指標(変位)と制限値に直してから比べる" caption="既設の橋脚の水平力と水平変位の関係(バイリニアの模式)。降伏の水平力・降伏変位・終局変位・安全係数は説明用の例の値で、水準の決め方は道路橋などの考え方に似せた例。実際の指標と制限値は、適用する基準で確かめること。">
       <p className="text-[13px] text-ink-dim">曲線の上の ○ をつかんで左右に動かすと、応答の変位が変わる。設計の状況を選ぶと、求める水準(赤い線)が変わる。</p>
       <Seg value={cs} options={CASES.map((c) => [c.id, c.name] as [Case, string])} onChange={setCs} />
       <svg ref={svg} viewBox="0 30 480 270" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="要求の水準と応答の変位">
@@ -148,7 +148,7 @@ export function PerfLevelFig() {
 }
 
 // ======================================================================
-/** 図B1.1-2: 制約条件(止められる日数・予算)で、取れる案が絞られる。2 本の線をつかんで動かす */
+/** 図B1.1-3: 制約条件(止められる日数・予算)で、取れる案が絞られる。2 本の線をつかんで動かす */
 export function ConstraintFig() {
   const [Dmax, setDmax] = useState(45);
   const [Cmax, setCmax] = useState(1.5);
@@ -170,7 +170,7 @@ export function ConstraintFig() {
     note: '日数と工費の両方の条件を満たす案を数えた。案の日数と工費は架空の例の値。',
   };
   return (
-    <Fig n="B1.1-2" title="制約条件で、取れる案が絞られる" caption="既設の構造物の補強・更新の案の比較(日数と工費は架空の例の値。どの案も要求性能は満たすとした)。実際の比較では、維持管理のしやすさ・耐久性・施工の危険も比べる。">
+    <Fig n="B1.1-3" title="制約条件で、取れる案が絞られる" caption="既設の構造物の補強・更新の案の比較(日数と工費は架空の例の値。どの案も要求性能は満たすとした)。実際の比較では、維持管理のしやすさ・耐久性・施工の危険も比べる。">
       <p className="text-[13px] text-ink-dim">紫の 2 本の線の ○ をつかんで動かすと、止められる日数(縦の線)と予算(横の線)が変わる。案の名前を押すと、条件との比べ方が出る。</p>
       <svg ref={svg} viewBox="0 30 480 272" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="制約条件と取れる案">
         <rect x={x0} y={Y(Cmax)} width={X(Dmax) - x0} height={y0 - Y(Cmax)} fill={GREEN} fillOpacity={0.1} pointerEvents="none" />
@@ -248,7 +248,7 @@ export function ConstraintFig() {
 }
 
 // ======================================================================
-/** 図B1.1-3: レビューの項目表。要求事項ごとに、成果物のどこで確かめたかの状態を押して切り替える */
+/** 図B1.1-4: レビューの項目表。要求事項ごとに、成果物のどこで確かめたかの状態を押して切り替える */
 const ST_NAME: Record<St, string> = { done: '照査した', reason: 'しない(理由あり)', miss: '抜け(記載なし)' };
 const ST_NEXT: Record<St, St> = { done: 'reason', reason: 'miss', miss: 'done' };
 const ST_CLS: Record<St, string> = {
@@ -266,7 +266,7 @@ export function ReviewTableFig() {
   };
   const cnt = (k: St, n: number): Derivation => ({ title: `${ST_NAME[k]} = ${n} 項目`, lines: [String.raw`${n}\ \text{項目}\ \ (\text{表の状態を数えた値})`], note: `${REQS.filter((_, i) => sts[i] === k).map((r) => r.req).join('、') || 'なし'}。` });
   return (
-    <Fig n="B1.1-3" title="レビューの項目表: 要求事項ごとに、成果物のどこで確かめたかを埋める" caption="既設の橋梁の耐震照査の業務の例(例題と同じ)。項目と状態は説明用の例。">
+    <Fig n="B1.1-4" title="レビューの項目表: 要求事項ごとに、成果物のどこで確かめたかを埋める" caption="既設の橋梁の耐震照査の業務の例(例題と同じ)。項目と状態は説明用の例。">
       <p className="text-[13px] text-ink-dim">状態のボタンを押すと、照査した → しない(理由あり)→ 抜け、と切り替わる。下の数を押すと、数え方が出る。</p>
       <div className="tablewrap mt-1">
         <table>
@@ -309,7 +309,7 @@ export function ReviewTableFig() {
 }
 
 // ======================================================================
-/** 図B1.1-4: 設計の目的で、確かめる期間と性能が変わる。供用を終える予定の年をつかんで動かす */
+/** 図B1.1-5: 設計の目的で、確かめる期間と性能が変わる。供用を終える予定の年をつかんで動かす */
 export function PurposeFig() {
   const [p, setP] = useState<Purpose>('keep');
   const [te, setTe] = useState(70);
@@ -352,7 +352,7 @@ export function PurposeFig() {
     note: lc.ok ? '供用を終える予定の時まで、要求を下回らない。' : '供用を終える予定の時より前に、要求を下回る。',
   };
   return (
-    <Fig n="B1.1-4" title="設計の目的で、確かめる期間と性能が変わる" caption="既設の構造物の性能の比(当初の性能を 1 とする)の経年の模式。劣化の始まる時・速さ・要求される最小の比はすべて例の値で、劣化を直線とした。実際の推定は、調査の結果と劣化の予測(A1-8)による。">
+    <Fig n="B1.1-5" title="設計の目的で、確かめる期間と性能が変わる" caption="既設の構造物の性能の比(当初の性能を 1 とする)の経年の模式。劣化の始まる時・速さ・要求される最小の比はすべて例の値で、劣化を直線とした。実際の推定は、調査の結果と劣化の予測(A1-8)による。">
       <p className="text-[13px] text-ink-dim">目的を選び、下の軸の ○ をつかんで左右に動かすと、供用を終える予定の年が変わる。</p>
       <Seg value={p} options={(['keep', 'repair', 'renew'] as Purpose[]).map((k) => [k, PURPOSE_NAME[k]] as [Purpose, string])} onChange={setP} />
       <svg ref={svg} viewBox="0 30 480 275" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="設計の目的と性能の経年">

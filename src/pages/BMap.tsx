@@ -57,8 +57,10 @@ const ROWS: Row[] = [
       "何のための構造か。要求性能が仕様書に書かれ、成果品がそれを全部満たす範囲になっているか。",
     open: ["spec"],
     cmp: ["c1", "fem"],
-    see: "仕様書は「レベル 2 の地震での照査」を求めているのに、成果品の一覧に耐震の照査が無い。",
+    see: "仕様書は L2 地震の照査を求めるのに、計算書 1.2 の L2 の行は指標・制限値が空欄で「別途」。成果品の一覧にも L2 の章が無い(L1 だけ)。",
+    ready: true,
     f: {
+      extra: { quake: "survey" },
       view: "oblique",
       layers: {
         soil: "ghost",
@@ -70,7 +72,7 @@ const ROWS: Row[] = [
       tags: [
         {
           at: [SEC.cx, SEC.gl + 2.6, -6],
-          text: "要求: 内空・100 年・地震時も",
+          text: "要求: 100 年・L1 と L2 の地震",
           tone: "amber",
         },
       ],

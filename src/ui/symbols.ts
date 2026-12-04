@@ -1068,9 +1068,9 @@ export const OVER_ISO: SymOverride = { f: 's_fop', h: 's_hdamp', r: 's_rfreq' };
 /** A3-6: クレーンの走行梁(Pd = 割り増した車輪荷重、P = 静的な車輪荷重、L = スパン、a = 車輪の間隔、x = 車輪の位置) */
 export const OVER_RUNWAY: SymOverride = { Pd: 's_Pwheel', P: 's_Pwst', L: 's_Lrun', a: 's_awheel', x: 's_xcrane' };
 
-/** B1-1: δ = 応答の変位、α = 安全係数(図B1.1-1) */
+/** B1-1: δ = 応答の変位、α = 安全係数(図B1.1-2) */
 export const OVER_PERF: SymOverride = { delta: 's_dresp', alpha: 's_alphaPL' };
-/** B1-1: r = 性能の比、t = 経年、t0 = 劣化が始まる時、c = 劣化の速さ(図B1.1-4) */
+/** B1-1: r = 性能の比、t = 経年、t0 = 劣化が始まる時、c = 劣化の速さ(図B1.1-5) */
 export const OVER_LIFE: SymOverride = { r: 's_rperf', t: 's_tsvc', t0: 's_t0deg', c: 's_cdeg' };
 /** B1-2: β = 背面の地表面の傾き、H = 擁壁の高さ、Ka・Pa = 傾いた地表面の主働土圧(図B1.2-2) */
 export const OVER_B12: SymOverride = { beta1: 's_betaBf', H: 's_Hret', Ka: 's_KaBeta', Pa: 's_PaRet' };

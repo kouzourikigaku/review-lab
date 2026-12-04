@@ -122,7 +122,7 @@ export function DocTable({ head, rows, mark = [], bad = [] }: { head: string[]; 
         {rows.map((r, i) => (
           <tr key={i} className={bad.includes(i) ? 'bg-rose-100 outline outline-2 -outline-offset-2 outline-rose-500' : mark.includes(i) ? 'bg-amber-100' : ''}>
             {r.map((c, j) => (
-              <td key={j} className="border-b border-slate-200 px-1 py-0.5">
+              <td key={j} className={`border-b border-slate-200 px-1 py-0.5 ${j === 0 ? "whitespace-nowrap" : ""}`}>
                 {c}
               </td>
             ))}
