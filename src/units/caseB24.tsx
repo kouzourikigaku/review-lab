@@ -24,7 +24,7 @@ const IN: BarFace[] = ["botIn", "rightIn", "topIn", "leftIn"];
 const OUT: BarFace[] = ["botOut", "rightOut", "topOut", "leftOut"];
 const barName = (f: BarFace) => `D${SITE.bars[f].d}@${SITE.bars[f].s}`;
 
-type Row = {
+export type Row = {
   name: string;
   pos: string;
   k: number;
@@ -75,8 +75,8 @@ function rowsOf(
   });
 }
 const FR = boxFrame(RECEIVED);
-const RR = rowsOf([{ f: FR, cs: "" }]);
-const RF = rowsOf([
+export const RR = rowsOf([{ f: FR, cs: "" }]);
+export const RF = rowsOf([
   { f: boxFrame({}), cs: "1" },
   { f: boxFrame({ dry: true }), cs: "2" },
 ]);
@@ -84,7 +84,7 @@ const RF = rowsOf([
 const FLIP = RR.map((r, i) =>
   Math.sign(r.M) !== Math.sign(RF[i].M) ? i : -1,
 ).filter((i) => i >= 0);
-const MID = RR.map((r, i) => (r.pos === "正の最大" ? i : -1)).filter(
+export const MID = RR.map((r, i) => (r.pos === "正の最大" ? i : -1)).filter(
   (i) => i >= 0,
 );
 /** せん断の最大の行 */

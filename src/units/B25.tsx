@@ -3,6 +3,8 @@ import { Term } from '../ui/glossary.tsx';
 import { OVER_B25 } from '../ui/symbols.ts';
 import { SymScope } from '../ui/Tex.tsx';
 import { Checklist, Example, Foot, H2, Pager, UnitHead, UnitLink, UnitTail, byId } from '../pages/parts.tsx';
+import { StructureProvider, Workspace } from './structure.tsx';
+import { DrawingFig, FIND_B25 } from './caseB25.tsx';
 import { BarFig, QtyFig } from './figsB25.tsx';
 
 const u = byId['B2-5'];
@@ -13,11 +15,13 @@ function Sub({ children }: { children: string }) {
 
 export default function LessonB25() {
   return (
+    <StructureProvider layers={{ surcharge: false, pipe: false }}>
+    <Workspace head={<UnitHead u={u} />}>
     <SymScope over={OVER_B25}>
-      <UnitHead u={u} />
       <Toc
         items={[
           ['why', 'なぜ大事か'],
+          ['case', '案件の配筋図と数量'],
           ['s1', '構造寸法・断面・材料'],
           ['s2', '配筋・接合・定着・かぶり'],
           ['s3', '部材番号と計算断面'],
@@ -42,7 +46,21 @@ export default function LessonB25() {
         />
       </Section>
 
-      <Section id="s1" no="学習項目 1" title="構造寸法・断面・材料">
+      <Section id="case" no="学習項目 1" title="案件の配筋図と数量計算書で、照査した鉄筋を追う">
+        <Callout title="この単元の論点(3 行で)">
+          ① 計算書で照査した断面・鉄筋が、<b>1 行ずつ図面にあるか</b>(計算書 → 図面)。② 数量計算書の数量を、<b>拾い方の決まりで数え直して</b>再現できるか(図面 → 数量)。③ 食い違ったら、図面どおりに造ったときの照査を出し、どちらに揃えるかを設計者に決めさせる。
+        </Callout>
+        <P>
+          B シリーズで通して使う案件(道路の下を横断する 1 連の RC ボックスカルバート、架空)の、計算書 5 章の配筋の一覧を、配筋図 S-11 の鉄筋表と比べ、数量計算書まで追う。照査の値は 4.2(<a href="#B2-4" className="font-bold text-comp underline">B2-4</a>)の物を使う。
+        </P>
+        <DrawingFig />
+        <Table head={['手順', '開く物', '比べる物', 'この成果品で見つかったこと']} rows={FIND_B25} />
+        <P>
+          図面が直っても、数量・工事の費用・施工計画まで直らなければ、食い違いは残る。<b>1 か所の食い違いを見つけたら、その値を写した先(数量・図面の別の枚)をたどって</b>、全部を直させる。学習項目 2 以降は、1 m あたりの鉄筋量での比べ方、部材番号の対応、数量の再現を、一般の例で説明する。
+        </P>
+      </Section>
+
+      <Section id="s1" no="学習項目 2" title="構造寸法・断面・材料">
         <P>
           計算に使った寸法・断面・材料を、図面の値と照合する。図面の改定の履歴(いつ・何を変えたか)と、計算書の版を対応させる。改定が計算書に反映されていなければ、改定の影響を照査させる。
         </P>
@@ -55,18 +73,21 @@ export default function LessonB25() {
         />
       </Section>
 
-      <Section id="s2" no="学習項目 2" title="配筋・接合・定着・かぶり">
+      <Section id="s2" no="学習項目 3" title="配筋・接合・定着・かぶり">
         <P>
           配筋は、1 m あたりの鉄筋量に直して比べると、太さと間隔の違いをまとめて見られる。計算書と図面で太さ・間隔が違えば、どちらが正しいかを確かめ、図面を直すか、図面の配筋で再照査させる。
         </P>
         <Eq tex={String.raw`A_s = \frac{a \times 1000}{s} \ge A_{req}`} note="壁・床版の幅 1 m あたりの鉄筋量。a = 1 本の断面積、s = 間隔(mm)。記号は押すと説明が出る。" />
-        <BarFig />
+        <details className="mt-4 rounded-xl border border-studio-600 bg-white px-4 py-2">
+  <summary className="cursor-pointer text-[15px] font-bold">一般の例の図: 計算書と図面の配筋の食い違い(1 m あたりの鉄筋量)を開く</summary>
+  <BarFig />
+</details>
         <P>
           定着・継手の長さ、かぶり、鉄筋のあき(間隔の最小)は、構造細目として図面で確かめる(<UnitLink id="A1-3" />)。鋼構造では、ボルトの本数・径・配置、溶接の種類・寸法が、計算書の接合の照査と一致するかを見る。
         </P>
       </Section>
 
-      <Section id="s3" no="学習項目 3" title="部材番号と計算断面">
+      <Section id="s3" no="学習項目 4" title="部材番号と計算断面">
         <P>
           計算書の部材番号・断面の名前(C1・G2 など)と、図面の部材記号が対応しているかを確かめる。対応表がなければ作らせる。同じ記号の部材でも、位置によって断面力が違うので、どの位置の断面力で照査した断面かを追える必要がある。
         </P>
@@ -76,12 +97,15 @@ export default function LessonB25() {
         </Callout>
       </Section>
 
-      <Section id="s4" no="学習項目 4" title="数量・施工条件・注記">
+      <Section id="s4" no="学習項目 5" title="数量・施工条件・注記">
         <P>
           数量計算書の数量を、図面から再現できるかを確かめる。図面を直したのに数量計算書が古いままだと、工事の費用が合わない。逆に、数量が再現できない部材は、どの配筋(古い図面・別の案)で拾われたかを探すと、食い違いの出どころの手がかりになる。
         </P>
         <Eq tex={String.raw`n = \frac{L}{s} + 1,\qquad W = n\, l\, m`} note="壁の主鉄筋の本数(端数は切り捨て)と質量。L = 壁の長さ、l = 1 本の長さ、m = 単位質量。記号は押すと説明が出る。" />
-        <QtyFig />
+        <details className="mt-4 rounded-xl border border-studio-600 bg-white px-4 py-2">
+  <summary className="cursor-pointer text-[15px] font-bold">一般の例の図: 数量計算書がどの配筋で拾われたかを探すを開く</summary>
+  <QtyFig />
+</details>
         <P>
           施工の条件(施工の順序・仮設・打ち継ぎの位置)と注記(材料の指定・施工の注意)が、計算の前提と合っているかも確かめる(<UnitLink id="B1-4" />)。打ち継ぎの位置が計算の想定と違う、施工の順序で生じる応力が計算にない、といった食い違いが残りやすい。
         </P>
@@ -98,7 +122,7 @@ export default function LessonB25() {
       <div id="ex" className="scroll-mt-6">
         <Example u={u} />
       </div>
-      <p className="mt-2 text-[14px] text-ink-dim">図B2.5-1 の初めの状態が例題(計算書 D22@150、図面 D22@200)。</p>
+      <p className="mt-2 text-[14px] text-ink-dim">図B2.5-2 の初めの状態が例題(計算書 D22@150、図面 D22@200)。</p>
       <div id="cl" className="scroll-mt-6">
         <Checklist u={u} />
       </div>
@@ -126,5 +150,7 @@ export default function LessonB25() {
       <Foot />
       <Pager u={u} />
     </SymScope>
+    </Workspace>
+    </StructureProvider>
   );
 }

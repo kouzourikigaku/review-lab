@@ -189,7 +189,7 @@ export type BarName = keyof typeof REBAR;
 export const asPerM = (bar: BarName, s: number) => (REBAR[bar].a * 1000) / s;
 /** 計算書の配筋・必要な鉄筋量(例題の D22@150。必要量は例の値) */
 export const CALC = { bar: 'D22' as BarName, s: 150, Areq: 2200 };
-/** 図B2.5-2: 壁の主鉄筋の数量(長さ 12 m、1 本の長さ 4.9 m は例の値) */
+/** 図B2.5-3: 壁の主鉄筋の数量(長さ 12 m、1 本の長さ 4.9 m は例の値) */
 export const QWALL = { L: 12, len: 4.9, sheet: 909 };
 export function rebarQty(bar: BarName, s: number, q = QWALL) {
   const n = Math.floor((q.L * 1000) / s + 1e-9) + 1;

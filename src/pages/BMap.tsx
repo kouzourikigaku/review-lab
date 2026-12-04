@@ -1,6 +1,7 @@
 // B シリーズの地図: 通しの案件(ボックスカルバート)の成果品の、どこを各単元で見るか
 import { SEE_B22 } from "../units/caseB22.tsx";
 import { SEE_B24 } from "../units/caseB24.tsx";
+import { S_DRAW, SEE_B25 } from "../units/caseB25.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -243,22 +244,21 @@ const ROWS: Row[] = [
     point: "計算書の結果が、図面と数量に正しく移っているか。",
     open: ["rebar", "qty"],
     cmp: ["c4", "c5"],
-    see: "計算書は D19 を 125 mm 間隔、配筋図は 250 mm 間隔。数量は配筋図から数えているので、両方が違う。",
+    see: SEE_B25,
+    ready: true,
     f: {
-      extra: { bars: [{ face: "botIn", s: 250, tone: "red" }] },
+      extra: { bars: [{ face: "botIn", s: S_DRAW, tone: "red" }] },
       view: "oblique",
       layers: {
-        rebar: true,
+        rebar: false,
         concrete: "ghost",
         soil: "ghost",
         surcharge: false,
       },
-      hi: ["top"],
-      hiTone: "amber",
       tags: [
         {
-          at: [SEC.cx, SEC.yT + 1.0, 0.1],
-          text: "計算書 D19@125 ↔ 配筋図 @250",
+          at: [SEC.cx, SEC.yB - 0.55, 0.1],
+          text: `計算書 D19@125 ↔ 配筋図 @${S_DRAW}`,
           tone: "red",
         },
       ],

@@ -39,7 +39,7 @@ const dAs = (who: string, bar: BarName, s: number): Derivation => ({
 });
 
 // ======================================================================
-/** 図B2.5-1: 計算書と図面の配筋の食い違い(図面の 2 本目の鉄筋の ○ を左右に動かす) */
+/** 図B2.5-2: 計算書と図面の配筋の食い違い(図面の 2 本目の鉄筋の ○ を左右に動かす) */
 export function BarFig() {
   const [bar, setBar] = useState<BarName>('D22');
   const [s, setS] = useState(200);
@@ -68,7 +68,7 @@ export function BarFig() {
   };
   const r = bar === 'D19' ? 5 : bar === 'D22' ? 6 : 7;
   return (
-    <Fig n="B2.5-1" title="計算書と図面の配筋の食い違い: 1 m あたりの鉄筋量で比べる" caption={`壁の幅 1 m の断面の主鉄筋(上は計算書の ${CALC.bar}@${CALC.s}、下は図面)。必要な鉄筋量 ${t0(CALC.Areq)} mm²/m は例の値。`}>
+    <Fig n="B2.5-2" title="計算書と図面の配筋の食い違い: 1 m あたりの鉄筋量で比べる" caption={`壁の幅 1 m の断面の主鉄筋(上は計算書の ${CALC.bar}@${CALC.s}、下は図面)。必要な鉄筋量 ${t0(CALC.Areq)} mm²/m は例の値。`}>
       <p className="text-[13px] text-ink-dim">図面の鉄筋の太さを切り替える。図面の 2 本目の鉄筋の ○ をつかんで左右に動かすと、間隔が変わる。</p>
       <Seg value={bar} options={BARS.map((b) => [b, `図面 ${b}`] as [BarName, string])} onChange={setBar} />
       <svg ref={svg} viewBox="0 36 480 250" className="mt-1 w-full select-none" style={{ touchAction: 'pinch-zoom' }} role="group" aria-label="計算書と図面の配筋">
@@ -139,7 +139,7 @@ export function BarFig() {
 }
 
 // ======================================================================
-/** 図B2.5-2: 数量計算書の数量を図面から再現する(2 本目の鉄筋の ○ を左右に動かす) */
+/** 図B2.5-3: 数量計算書の数量を図面から再現する(2 本目の鉄筋の ○ を左右に動かす) */
 export function QtyFig() {
   const [s, setS] = useState(150);
   const svg = useRef<SVGSVGElement>(null);
@@ -166,7 +166,7 @@ export function QtyFig() {
   const dL = given(`壁の長さ L = ${QWALL.L} m`, String.raw`L = ${QWALL.L}\ \mathrm{m}\ \ (\text{与えた値})`, '例の値。');
   const dS = given(`間隔 s = ${s} mm`, String.raw`s = ${s}\ \mathrm{mm}\ \ (\text{つかんで動かした値})`, '数量を拾い直すときの鉄筋の間隔。');
   return (
-    <Fig n="B2.5-2" title="数量の再現: 数量計算書は、どの配筋で拾われているか" caption={`長さ ${QWALL.L} m の壁の主鉄筋 ${bar}(1 本 ${QWALL.len} m)。直した図面は ${bar}@${CALC.s}。数量計算書の ${QWALL.sheet} kg と 1 本の長さは例の値。立面の図の縦は縮めている。`}>
+    <Fig n="B2.5-3" title="数量の再現: 数量計算書は、どの配筋で拾われているか" caption={`長さ ${QWALL.L} m の壁の主鉄筋 ${bar}(1 本 ${QWALL.len} m)。直した図面は ${bar}@${CALC.s}。数量計算書の ${QWALL.sheet} kg と 1 本の長さは例の値。立面の図の縦は縮めている。`}>
       <p className="text-[13px] text-ink-dim">2 本目の鉄筋の ○ をつかんで左右に動かすと、間隔が変わり、拾い直した数量が変わる。数量計算書と一致する間隔を探す。</p>
       <svg ref={svg} viewBox="0 36 480 250" className="mt-1 w-full select-none" style={{ touchAction: 'pinch-zoom' }} role="group" aria-label="鉄筋の間隔と数量">
         <rect x={x0w} y={yt} width={x1w - x0w} height={yb2 - yt} fill="#f1f5f9" stroke={GRAY} pointerEvents="none" />

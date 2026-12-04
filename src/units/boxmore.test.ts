@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOX, RECEIVED, SITE, SPAN, boxFrame } from './boxcase.ts';
-import { ALLOW, KV, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
+import { ALLOW, KV, asOf, effDepthOf, shearStress, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
 
 const near = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
@@ -72,6 +72,17 @@ test('鉄筋の数量: 間隔が倍なら本数は約半分', () => {
   const b = barWeight(250);
   assert.equal(a.n, 96);
   assert.equal(b.n, 48);
+});
+
+test('配筋図の @250 で造ると、受け取った計算書の底版の中の曲げで σs が許容値を超える(B2-5)', () => {
+  const bot = boxFrame(RECEIVED).members[0];
+  let M = -Infinity;
+  for (let i = 0; i <= 400; i++) M = Math.max(M, bot.at((bot.len * i) / 400).M);
+  const d = effDepthOf('botIn', BOX.tBot);
+  assert.ok(bendStress(M, asOf(19, 125), d).ss <= ALLOW.ssa);
+  assert.ok(bendStress(M, asOf(19, 250), d).ss > ALLOW.ssa);
+  const fx = boxFrame({ dry: true }).members[0];
+  assert.ok(bendStress(fx.at(fx.len / 2).M, asOf(19, SITE.bars.botIn.s), d).ss <= ALLOW.ssa);
 });
 
 test('荷重のケース: 水位が低い時は、版の中央の曲げが大きく、隅の曲げが小さい(B2-1)', () => {
