@@ -467,7 +467,8 @@ export const T13 = (() => {
   const top = atWater(0);
   /** 想定の水位のまま、0.74 m 埋めた所で排水を止めたときの、見つかった水位での安全率 */
   const oldStop = uplift(plan.hb, false, found.gwl);
-  return { plan, found, top, oldStop };
+  const topStop = uplift(plan.hb, false, top.gwl);
+  return { plan, found, top, oldStop, topStop };
 })();
 
 // ---------------------------------------------------------------- T14 変更の計算書(第 3 回の提出)
