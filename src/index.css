@@ -197,3 +197,24 @@ a .katex [data-sym]:hover {
 .drop-in { animation: dropIn 0.6s ease-out both; }
 .rise-in { animation: riseIn 0.6s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .fade-in, .drop-in, .rise-in { animation: none; } }
+
+/* 3D の模型の名前(CSS2D) */
+.lbl3d {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #1f2a44;
+  background: rgba(255, 255, 255, 0.82);
+  border-radius: 4px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15);
+}
+.lbl3d.lbl-dim { color: #475569; font-weight: 600; }
+.lbl3d.lbl-blue { color: #1d4ed8; }
+.lbl3d.lbl-amber { color: #b45309; }
+.lbl3d.lbl-bar { color: #7c2d12; }
+.lbl3d.lbl-tag { white-space: normal; max-width: 200px; text-align: center; font-size: 12.5px; border: 1.5px solid currentColor; background: rgba(255, 255, 255, 0.93); }
+.lbl3d.lbl-red { color: #e11d48; }
+.lbl3d.lbl-navy { color: #1f2a44; }
+.lbl3d.lbl-teal { color: #0f766e; }

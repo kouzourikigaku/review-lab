@@ -170,3 +170,60 @@ export function memberPeaks(m: MemberResult, n = 200) {
   }
   return { Mi: m.at(0).M, Mj: m.at(m.len).M, max, xMax };
 }
+
+// ---------- 3D・図面のための、現場と配筋の値(説明のための例) ----------
+export type BarFace = 'topIn' | 'topOut' | 'botIn' | 'botOut' | 'leftIn' | 'leftOut' | 'rightIn' | 'rightOut';
+export const SITE = {
+  haunch: 0.15, // 内側の隅のハンチ(m)。骨組の計算では無視している
+  length: 12, // 模型に描くボックスの長さ(m、道路を横断する方向)
+  gwlDepth: 1.5, // 地下水位(地表からの深さ、m)
+  coverOut: 0.07, // 土に接する面のかぶり(m)
+  coverIn: 0.05, // 内空の側の面のかぶり(m)
+  bars: {
+    topIn: { d: 19, s: 125 },
+    topOut: { d: 16, s: 125 },
+    botIn: { d: 19, s: 125 },
+    botOut: { d: 19, s: 125 },
+    leftIn: { d: 16, s: 250 },
+    leftOut: { d: 19, s: 125 },
+    rightIn: { d: 16, s: 250 },
+    rightOut: { d: 19, s: 125 },
+  } as Record<BarFace, { d: number; s: number }>,
+  dist: { d: 13, s: 250 }, // 配力筋
+  pipe: { dia: 0.5, y: 1.2, z: -7.5 }, // 右の側壁を貫く管(中心の高さは骨組の座標、z は模型の奥行き)
+  road: { z0: -10, z1: -2 }, // 車道の範囲(z)。外は歩道
+} as const;
+/** 断面の外形と内空の座標(骨組の座標: 左下の節点が原点、m) */
+export const SEC = {
+  xL: -BOX.tWall / 2,
+  xR: SPAN + BOX.tWall / 2,
+  yB: -BOX.tBot / 2,
+  yT: HGT + BOX.tTop / 2,
+  xiL: BOX.tWall / 2,
+  xiR: SPAN - BOX.tWall / 2,
+  yiB: BOX.tBot / 2,
+  yiT: HGT - BOX.tTop / 2,
+  gl: HGT + BOX.tTop / 2 + BOX.cover, // 地表の高さ
+  cx: SPAN / 2,
+} as const;
+/** 主鉄筋の位置(断面の中の線分)。外側はかぶり、内側は内空の面からかぶりの位置 */
+export function barLines() {
+  const { xL, xR, yB, yT, xiL, xiR, yiB, yiT } = SEC;
+  const o = (f: BarFace) => SITE.coverOut + SITE.bars[f].d / 2000;
+  const i = (f: BarFace) => SITE.coverIn + SITE.bars[f].d / 2000;
+  const ox0 = xL + o('leftOut');
+  const ox1 = xR - o('rightOut');
+  const oy0 = yB + o('botOut');
+  const oy1 = yT - o('topOut');
+  const L: Record<BarFace, [number, number, number, number]> = {
+    topOut: [ox0, oy1, ox1, oy1],
+    botOut: [ox0, oy0, ox1, oy0],
+    leftOut: [ox0, oy0, ox0, oy1],
+    rightOut: [ox1, oy0, ox1, oy1],
+    topIn: [ox0 + 0.05, yiT + i('topIn'), ox1 - 0.05, yiT + i('topIn')],
+    botIn: [ox0 + 0.05, yiB - i('botIn'), ox1 - 0.05, yiB - i('botIn')],
+    leftIn: [xiL - i('leftIn'), oy0 + 0.05, xiL - i('leftIn'), oy1 - 0.05],
+    rightIn: [xiR + i('rightIn'), oy0 + 0.05, xiR + i('rightIn'), oy1 - 0.05],
+  };
+  return L;
+}

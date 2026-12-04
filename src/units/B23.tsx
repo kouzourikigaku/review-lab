@@ -5,6 +5,7 @@ import { SymScope } from '../ui/Tex.tsx';
 import { Checklist, Example, Foot, H2, Pager, UnitHead, UnitLink, UnitTail, byId } from '../pages/parts.tsx';
 import { BalanceFig, BeamFig } from './figsB23.tsx';
 import { FlowFig, TraceFig } from './figsB23box.tsx';
+import { StructurePanel, StructureProvider } from './structure.tsx';
 
 const u = byId['B2-3'];
 
@@ -15,7 +16,9 @@ function Sub({ children }: { children: string }) {
 export default function LessonB23() {
   return (
     <SymScope over={OVER_B23}>
+      <StructureProvider layers={{ surcharge: false, pipe: false }}>
       <UnitHead u={u} />
+      <StructurePanel sticky title="案件の構造物" />
       <Toc
         items={[
           ['why', 'なぜ大事か'],
@@ -169,6 +172,7 @@ export default function LessonB23() {
       <p className="mt-2 text-xs text-ink-dim">公式は一般の教科書の範囲。ボックスカルバートの案件・計算書・寸法・荷重(土圧係数・活荷重の置き換え)は説明のための架空の例で、実際の設計では適用する基準の荷重と組合せに従う。図B2.3-3・B2.3-4 の荷重の項目・反力・梁の寸法と剛性も架空の例。</p>
       <Foot />
       <Pager u={u} />
+      </StructureProvider>
     </SymScope>
   );
 }

@@ -1,5 +1,5 @@
 // B2-3 の図(通しの案件のボックスカルバート): 力の流れと、計算書の追い方
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { C, Fig } from '../doc/ui.tsx';
 import { Val, ValB } from '../ui/derive.tsx';
@@ -7,6 +7,108 @@ import type { Derivation } from '../ui/glossary.tsx';
 import { BOX, HGT, SPAN, boxFrame, boxLoads } from './boxcase.ts';
 import { BoxConcrete, DocPage, DocTable, FrameLine, MDiagram, Mark, SOIL, SOIL_LINE, mPoints } from './boxKit.tsx';
 import { NAVY, SVG_STYLE, Status, given, halo } from './figKit.tsx';
+import { useLinkFocus } from './structure.tsx';
+import type { Focus } from './structTypes.ts';
+import { SEC } from './boxcase.ts';
+
+const SOLID = {
+  soil: 'solid',
+  concrete: 'solid',
+  rebar: false,
+  water: false,
+} as const;
+const FLOW_FOCUS: Omit<Focus, 'key'>[] = [
+  {
+    caption: '図B2.3-1 ① 箱と骨組',
+    view: 'front',
+    layers: { ...SOLID, surcharge: false },
+    loads: { frame: true },
+  },
+  {
+    caption: '図B2.3-1 ② 頂版の上の重さ',
+    view: 'oblique',
+    layers: { ...SOLID, soil: 'ghost', surcharge: true },
+    hi: ['soilTop'],
+    loads: { soilTop: true, live: 'on' },
+  },
+  {
+    caption: '図B2.3-1 ③ 自重',
+    view: 'oblique',
+    layers: { ...SOLID, soil: 'ghost', surcharge: false },
+    loads: { self: true },
+  },
+  {
+    caption: '図B2.3-1 ④ 地盤の反力',
+    view: 'front',
+    layers: { ...SOLID, surcharge: false },
+    loads: { react: true },
+  },
+  {
+    caption: '図B2.3-1 ⑤ 横の土圧',
+    view: 'front',
+    layers: { ...SOLID, surcharge: false },
+    loads: { earth: 'on' },
+  },
+  {
+    caption: '図B2.3-1 ⑥ 曲げモーメント図',
+    view: 'front',
+    layers: { ...SOLID, surcharge: false },
+    loads: { moment: 'good' },
+  },
+];
+
+function traceFocus(st: number, open: boolean, fixed: boolean): Focus {
+  const key = `trace-${st}-${open}-${fixed}`;
+  const base = {
+    key,
+    view: 'front' as const,
+    layers: { ...SOLID, surcharge: false },
+  };
+  const red = (at: [number, number, number], text: string) => [{ at, text, tone: 'red' as const }];
+  if (st === 0)
+    return {
+      ...base,
+      caption: '図B2.3-2 手順 1 入力: 部材の厚さ',
+      hi: ['bottom'],
+      hiTone: open ? 'red' : 'amber',
+      tags: open ? red([SEC.cx, SEC.yB - 0.9, 0.1], '底版 図面 400 ↔ 計算書 350') : undefined,
+    };
+  if (st === 1)
+    return {
+      ...base,
+      caption: '図B2.3-2 手順 2 荷重: 頂版の上',
+      view: 'oblique',
+      layers: { ...SOLID, soil: 'ghost', surcharge: true },
+      hi: ['top'],
+      hiTone: 'amber',
+      loads: { live: open && !fixed ? 'missing' : 'on' },
+      tags: open && !fixed ? red([SEC.cx, SEC.gl + 2.4, -6], '活荷重 10 kN/m² が計算書の頂版の荷重に無い') : undefined,
+    };
+  if (st === 2)
+    return {
+      ...base,
+      caption: '図B2.3-2 手順 3 釣り合い',
+      loads: {
+        frame: true,
+        earth: open ? (fixed ? 'on' : 'reversed') : undefined,
+      },
+      tags: open && !fixed ? red([SEC.cx, SEC.yB - 0.9, 0.1], '右の側壁の土圧の向きが逆') : undefined,
+    };
+  if (st === 3)
+    return {
+      ...base,
+      caption: `図B2.3-2 手順 4 形(${fixed ? '直した' : '受け取った'}計算書)`,
+      loads: { moment: fixed ? 'good' : open ? 'both' : 'bad' },
+      tags: open && !fixed ? red([SEC.cx, SEC.yT + 1.1, 0.1], '左右で違う(灰色 = 正しい形)') : undefined,
+    };
+  return {
+    ...base,
+    caption: `図B2.3-2 手順 5 照査へ(${fixed ? '直した' : '受け取った'}計算書)`,
+    loads: { moment: fixed ? 'good' : 'bad' },
+    hi: open && !fixed ? ['cornerTL', 'cornerBR'] : undefined,
+    tags: open && !fixed ? red([SEC.cx, SEC.yT + 1.1, 0.1], '符号が逆の隅 = 外側の鉄筋の照査が無い') : undefined,
+  };
+}
 
 const f1 = (v: number) => v.toFixed(1);
 const f2 = (v: number) => v.toFixed(2);
@@ -17,6 +119,8 @@ const STAGES = ['箱と骨組', '頂版の上の重さ', '自重', '地盤の反
 export function FlowFig() {
   const [s, setS] = useState(0);
   const [auto, setAuto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useLinkFocus(ref, { key: `flow-${s}`, ...FLOW_FOCUS[s] });
   useEffect(() => {
     if (!auto) return;
     const id = setInterval(() => setS((v) => (v + 1) % STAGES.length), 2600);
@@ -39,7 +143,10 @@ export function FlowFig() {
   const Hs = ((ld.pTop + ld.pBot) / 2) * HGT;
   const dTop: Derivation = {
     title: `頂版にかかる荷重 = ${f1(ld.top)} kN/m² → ${f1(wTop)} kN`,
-    lines: [String.raw`\text{土} + \text{活荷重} + \text{自重} = ${BOX.gSoil} \times ${BOX.cover.toFixed(1)} + ${BOX.live} + ${BOX.gConc} \times ${BOX.tTop} = ${f2(ld.top)}\ \mathrm{kN/m^2}`, String.raw`${f2(ld.top)} \times ${SPAN} = ${f1(wTop)}\ \mathrm{kN}\ \ (\text{奥行き 1 m あたり})`],
+    lines: [
+      String.raw`\text{土} + \text{活荷重} + \text{自重} = ${BOX.gSoil} \times ${BOX.cover.toFixed(1)} + ${BOX.live} + ${BOX.gConc} \times ${BOX.tTop} = ${f2(ld.top)}\ \mathrm{kN/m^2}`,
+      String.raw`${f2(ld.top)} \times ${SPAN} = ${f1(wTop)}\ \mathrm{kN}\ \ (\text{奥行き 1 m あたり})`,
+    ],
     note: '土の単位体積重量 18 kN/m³・土被り 2.0 m・活荷重 10 kN/m²(地表の等分布に置き換えた値)・鉄筋コンクリート 24.5 kN/m³。値は説明のための例。',
   };
   const dWall: Derivation = {
@@ -47,7 +154,11 @@ export function FlowFig() {
     lines: [String.raw`${BOX.gConc} \times ${BOX.tWall} \times ${HGT} \times 2 = ${f1(wWall)}\ \mathrm{kN}`],
     note: '骨組の部材の長さ(中心線の高さ 2.875 m)で数えた。',
   };
-  const dBot: Derivation = { title: `底版の自重 = ${f1(wBot)} kN`, lines: [String.raw`${BOX.gConc} \times ${BOX.tBot} \times ${SPAN} = ${f1(wBot)}\ \mathrm{kN}`], note: '' };
+  const dBot: Derivation = {
+    title: `底版の自重 = ${f1(wBot)} kN`,
+    lines: [String.raw`${BOX.gConc} \times ${BOX.tBot} \times ${SPAN} = ${f1(wBot)}\ \mathrm{kN}`],
+    note: '',
+  };
   const dDown: Derivation = {
     title: `下向きの合計 = ${f1(ld.total)} kN`,
     lines: [String.raw`${f1(wTop)} + ${f1(wWall)} + ${f1(wBot)} = ${f1(ld.total)}\ \mathrm{kN}`],
@@ -60,7 +171,11 @@ export function FlowFig() {
   };
   const dP: Derivation = {
     title: `側壁の土圧の合力 = ${f1(Hs)} kN(片側)`,
-    lines: [String.raw`\text{上端}:\ ${BOX.K0} \times (${BOX.live} + ${BOX.gSoil} \times ${f2(ld.zTop)}) = ${f2(ld.pTop)}\ \mathrm{kN/m^2}`, String.raw`\text{下端}:\ ${BOX.K0} \times (${BOX.live} + ${BOX.gSoil} \times ${f2(ld.zBot)}) = ${f2(ld.pBot)}\ \mathrm{kN/m^2}`, String.raw`\frac{${f2(ld.pTop)} + ${f2(ld.pBot)}}{2} \times ${HGT} = ${f1(Hs)}\ \mathrm{kN}`],
+    lines: [
+      String.raw`\text{上端}:\ ${BOX.K0} \times (${BOX.live} + ${BOX.gSoil} \times ${f2(ld.zTop)}) = ${f2(ld.pTop)}\ \mathrm{kN/m^2}`,
+      String.raw`\text{下端}:\ ${BOX.K0} \times (${BOX.live} + ${BOX.gSoil} \times ${f2(ld.zBot)}) = ${f2(ld.pBot)}\ \mathrm{kN/m^2}`,
+      String.raw`\frac{${f2(ld.pTop)} + ${f2(ld.pBot)}}{2} \times ${HGT} = ${f1(Hs)}\ \mathrm{kN}`,
+    ],
     note: '土圧 = 静止土圧係数 0.5(例の値)×(活荷重 + 土の重さ × 深さ)。深さは、地表から骨組の頂版・底版の中心線まで。左右で同じ大きさ、向きが逆。',
   };
   const mv = (title: string, v: number, note: string) => given(`${title} = ${f1(v)} kN·m`, String.raw`M = ${f1(v)}\ \mathrm{kN\cdot m}\ \ (\text{骨組解析の結果、内側引張を正})`, note);
@@ -85,164 +200,215 @@ export function FlowFig() {
   };
   return (
     <Fig n="B2.3-1" title="力の流れ: 電算が何を解いているのかを、先に頭に入れる" caption="通しの案件(架空)。奥行き 1 m あたり。寸法・荷重は説明のための例。">
-      <p className="text-[13px] text-ink-dim">「次へ」を押すか、段の名前を押すと、荷重が 1 つずつ現れる。「自動で見る」で順に流れる。</p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {STAGES.map((name, i) => (
-          <button key={name} type="button" onClick={() => (setAuto(false), setS(i))} aria-pressed={s === i} className={`min-h-[32px] rounded-full border px-2.5 text-[12.5px] font-bold ${s === i ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}>
-            {i + 1}. {name}
+      <div ref={ref}>
+        <p className="text-[13px] text-ink-dim">「次へ」を押すか、段の名前を押すと、荷重が 1 つずつ現れる。「自動で見る」で順に流れる。</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {STAGES.map((name, i) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => (setAuto(false), setS(i))}
+              aria-pressed={s === i}
+              className={`min-h-[32px] rounded-full border px-2.5 text-[12.5px] font-bold ${s === i ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+            >
+              {i + 1}. {name}
+            </button>
+          ))}
+        </div>
+        <svg viewBox="0 0 360 356" className="mt-2 w-full select-none" style={SVG_STYLE} role="img" aria-label="ボックスカルバートの力の流れ">
+          <rect x={0} y={gy} width={360} height={356 - gy} fill={SOIL} pointerEvents="none" />
+          <line x1={0} y1={gy} x2={360} y2={gy} stroke={SOIL_LINE} strokeWidth={2} pointerEvents="none" />
+          <rect x={0} y={gy - 7} width={360} height={7} fill="#57534e" pointerEvents="none" />
+          <text x={6} y={gy - 11} fontSize={12} fill={C.dim}>
+            道路
+          </text>
+          <g opacity={s === 5 ? 0.35 : 1}>
+            <BoxConcrete ox={ox} oy={oy} k={k} />
+          </g>
+          <FrameLine ox={ox} oy={oy} k={k} dash color={s === 0 ? C.red : '#64748b'} />
+          {show(
+            0,
+            <>
+              <text x={cx} y={205} textAnchor="middle" fontSize={14} fontWeight={700} fill={NAVY} style={halo}>
+                内空 {BOX.bIn.toFixed(1)} × {BOX.hIn.toFixed(1)} m
+              </text>
+              <text x={cx} y={250} textAnchor="middle" fontSize={13.5} fill={C.red} style={halo}>
+                赤の点線 = 電算の骨組
+              </text>
+              <text x={cx} y={270} textAnchor="middle" fontSize={13.5} fill={C.red} style={halo}>
+                {SPAN} × {HGT} m
+              </text>
+              <text x={cx} y={288} textAnchor="middle" fontSize={12} fill={C.red} style={halo}>
+                (部材の中心線)
+              </text>
+              <path d={`M${cx},${gy + 2}V${topOut - 2}M${cx - 5},${gy + 2}h10M${cx - 5},${topOut - 2}h10`} stroke={NAVY} fill="none" pointerEvents="none" />
+              <text x={cx + 8} y={(gy + topOut) / 2 + 5} fontSize={14} fill={NAVY} style={halo}>
+                土被り {BOX.cover.toFixed(1)} m
+              </text>
+            </>,
+          )}
+          {show(
+            1,
+            <>
+              <rect x={X(0)} y={gy} width={SPAN * k} height={topOut - gy} fill="#f59e0b" fillOpacity={0.15} stroke="#f59e0b" strokeDasharray="5 3" pointerEvents="none" />
+              {arrowsDown.map((x) => (
+                <path key={x} d={`M${x},${gy + 4}V${topOut - 3}m-4,-6l4,6l4,-6`} fill="none" stroke={C.amber} strokeWidth={2} pointerEvents="none" className="drop-in" />
+              ))}
+              <text x={cx} y={200} textAnchor="middle" fontSize={13} fill={NAVY} style={halo}>
+                土 + 活荷重 + 頂版の自重
+              </text>
+              <Val how={dTop} x={cx} y={226} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={NAVY} style={halo}>
+                {f1(ld.top)} kN/m² × {SPAN} m
+              </Val>
+              <Val how={dTop} x={cx} y={250} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={NAVY} style={halo}>
+                = {f1(wTop)} kN
+              </Val>
+            </>,
+          )}
+          {show(
+            2,
+            <>
+              <rect x={X(-BOX.tWall / 2)} y={topOut} width={BOX.tWall * k} height={botOut - topOut} fill="#f59e0b" fillOpacity={0.4} pointerEvents="none" />
+              <rect x={X(SPAN - BOX.tWall / 2)} y={topOut} width={BOX.tWall * k} height={botOut - topOut} fill="#f59e0b" fillOpacity={0.4} pointerEvents="none" />
+              <rect x={X(-BOX.tWall / 2)} y={Y(BOX.tBot / 2)} width={(SPAN + BOX.tWall) * k} height={BOX.tBot * k} fill="#f59e0b" fillOpacity={0.4} pointerEvents="none" />
+              <Val how={dWall} x={cx} y={200} textAnchor="middle" fontSize={14} fontWeight={700} fill={NAVY} style={halo}>
+                側壁 {f1(wWall)} kN
+              </Val>
+              <Val how={dBot} x={cx} y={224} textAnchor="middle" fontSize={14} fontWeight={700} fill={NAVY} style={halo}>
+                底版 {f1(wBot)} kN
+              </Val>
+              <Val how={dDown} x={cx} y={262} textAnchor="middle" fontSize={13.5} fill={NAVY} style={halo}>
+                下向きの合計 {f1(ld.total)} kN
+              </Val>
+            </>,
+          )}
+          {show(
+            3,
+            <>
+              {arrowsDown.map((x) => (
+                <path key={x} d={`M${x},354V${botOut + 3}m-4,6l4,-6l4,6`} fill="none" stroke={C.teal} strokeWidth={2} pointerEvents="none" className="rise-in" />
+              ))}
+              <Val how={dDown} x={cx} y={205} textAnchor="middle" fontSize={14} fill={NAVY} style={halo}>
+                下向き {f1(ld.total)} kN
+              </Val>
+              <Val how={dUp} x={cx} y={230} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={C.teal} style={halo}>
+                上向き {f1(ld.react * SPAN)} kN
+              </Val>
+              <text x={cx} y={258} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
+                → 等しい(釣り合う)
+              </text>
+            </>,
+          )}
+          {show(
+            4,
+            <>
+              {side(1)}
+              {side(-1)}
+              <Val how={dP} x={cx} y={200} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.brown} style={halo}>
+                左 {f1(Hs)} kN →
+              </Val>
+              <Val how={dP} x={cx} y={224} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.brown} style={halo}>
+                ← 右 {f1(Hs)} kN
+              </Val>
+              <text x={cx} y={256} textAnchor="middle" fontSize={13.5} fill={C.brown} style={halo}>
+                同じ大きさ・逆向き
+              </text>
+              <text x={cx} y={276} textAnchor="middle" fontSize={13.5} fill={C.brown} style={halo}>
+                → 打ち消し合う
+              </text>
+            </>,
+          )}
+          {show(
+            5,
+            <>
+              <MDiagram members={r.members} ox={ox} oy={oy} k={k} s={MS} />
+              <Val how={mv('左上の隅', mp.tl, '外側が引張(負)。')} x={X(0) - 8} y={Y(HGT) - 10} textAnchor="end" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
+                {f1(mp.tl)}
+              </Val>
+              <Val how={mv('右上の隅', mp.tr, '外側が引張(負)。')} x={X(SPAN) + 8} y={Y(HGT) - 10} fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
+                {f1(mp.tr)}
+              </Val>
+              <Val how={mv('左下の隅', mp.bl, '外側が引張(負)。')} x={X(0) - 8} y={Y(0) + 24} textAnchor="end" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
+                {f1(mp.bl)}
+              </Val>
+              <Val how={mv('右下の隅', mp.br, '外側が引張(負)。')} x={X(SPAN) + 8} y={Y(0) + 24} fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
+                {f1(mp.br)}
+              </Val>
+              <Val how={mv('頂版の中央', mp.topMax, '内側が引張(正)。')} x={cx} y={Y(HGT) + mp.topMax * MS * k + 18} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
+                +{f1(mp.topMax)}
+              </Val>
+              <Val how={mv('底版の中央', mp.botMax, '内側が引張(正)。')} x={cx} y={Y(0) - mp.botMax * MS * k - 8} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
+                +{f1(mp.botMax)}
+              </Val>
+              <text x={cx} y={238} textAnchor="middle" fontSize={12.5} fill={C.dim} style={halo}>
+                曲げ(kN·m)
+              </text>
+            </>,
+          )}
+        </svg>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => (setAuto(false), setS((v) => (v + STAGES.length - 1) % STAGES.length))}
+            className="min-h-[34px] rounded-lg border border-studio-600 px-3 text-[13px] font-bold"
+          >
+            前へ
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => (setAuto(false), setS((v) => (v + 1) % STAGES.length))}
+            className="min-h-[34px] rounded-lg border border-comp bg-comp px-3 text-[13px] font-bold text-white"
+          >
+            次へ
+          </button>
+          <button
+            type="button"
+            onClick={() => setAuto(!auto)}
+            aria-pressed={auto}
+            className={`min-h-[34px] rounded-lg border px-3 text-[13px] font-bold ${auto ? 'border-comp text-comp' : 'border-studio-600 text-ink-dim'}`}
+          >
+            {auto ? '止める' : '自動で見る'}
+          </button>
+        </div>
+        <Status>
+          {s === 0 && (
+            <>
+              道路の下 {BOX.cover.toFixed(1)} m に埋まった、内空 {BOX.bIn.toFixed(1)} × {BOX.hIn.toFixed(1)} m
+              の箱。電算は、この箱を部材の中心線の四角い骨組(赤の点線)に置き換えて解く。骨組の寸法は、内空に部材の厚さの半分ずつを足した値になる。
+            </>
+          )}
+          {s === 1 && (
+            <>
+              頂版には、上の土の重さ・車の荷重(活荷重)・頂版の自重がかかる。合わせて <ValB how={dTop}>{f1(ld.top)} kN/m²</ValB>、幅 {SPAN} m で <ValB how={dTop}>{f1(wTop)} kN</ValB>。
+            </>
+          )}
+          {s === 2 && (
+            <>
+              側壁と底版の自重を足す。側壁 <ValB how={dWall}>{f1(wWall)}</ValB>
+              、底版 <ValB how={dBot}>{f1(wBot)}</ValB> kN。下向きの合計は <ValB how={dDown}>{f1(ld.total)} kN</ValB>。
+            </>
+          )}
+          {s === 3 && (
+            <>
+              下向きの合計を、底版の下の地盤が押し返す。反力は <ValB how={dUp}>{f1(ld.react)} kN/m²</ValB> で、合計は下向きと等しい。
+              <b>計算書でも、荷重の合計と反力の合計が等しいかを最初に見る。</b>
+            </>
+          )}
+          {s === 4 && (
+            <>
+              側壁には、深いほど大きい土圧がかかる。合力は片側 <ValB how={dP}>{f1(Hs)} kN</ValB>
+              。左右で同じ大きさ・逆向きなので、箱全体を横に動かす力にはならない。
+              <b>左右対称の構造と荷重なので、結果も左右対称になるはず。</b>
+            </>
+          )}
+          {s === 5 && (
+            <>
+              釣り合った荷重で骨組を解くと、隅は外側が引張(負)、版の中央は内側が引張(正)。頂版の隅と中央の曲げの和は、手で求めた <ValB how={dSum}>wL²/8 = {f1((ld.top * SPAN ** 2) / 8)}</ValB> kN·m
+              に等しい。この形と値を覚えておくと、計算書の誤りが見える(図B2.3-2)。
+            </>
+          )}
+        </Status>
       </div>
-      <svg viewBox="0 0 360 356" className="mt-2 w-full select-none" style={SVG_STYLE} role="img" aria-label="ボックスカルバートの力の流れ">
-        <rect x={0} y={gy} width={360} height={356 - gy} fill={SOIL} pointerEvents="none" />
-        <line x1={0} y1={gy} x2={360} y2={gy} stroke={SOIL_LINE} strokeWidth={2} pointerEvents="none" />
-        <rect x={0} y={gy - 7} width={360} height={7} fill="#57534e" pointerEvents="none" />
-        <text x={6} y={gy - 11} fontSize={12} fill={C.dim}>
-          道路
-        </text>
-        <g opacity={s === 5 ? 0.35 : 1}>
-          <BoxConcrete ox={ox} oy={oy} k={k} />
-        </g>
-        <FrameLine ox={ox} oy={oy} k={k} dash color={s === 0 ? C.red : '#64748b'} />
-        {show(
-          0,
-          <>
-            <text x={cx} y={205} textAnchor="middle" fontSize={14} fontWeight={700} fill={NAVY} style={halo}>
-              内空 {BOX.bIn.toFixed(1)} × {BOX.hIn.toFixed(1)} m
-            </text>
-            <text x={cx} y={250} textAnchor="middle" fontSize={13.5} fill={C.red} style={halo}>
-              赤の点線 = 電算の骨組
-            </text>
-            <text x={cx} y={270} textAnchor="middle" fontSize={13.5} fill={C.red} style={halo}>
-              {SPAN} × {HGT} m
-            </text>
-            <text x={cx} y={288} textAnchor="middle" fontSize={12} fill={C.red} style={halo}>
-              (部材の中心線)
-            </text>
-            <path d={`M${cx},${gy + 2}V${topOut - 2}M${cx - 5},${gy + 2}h10M${cx - 5},${topOut - 2}h10`} stroke={NAVY} fill="none" pointerEvents="none" />
-            <text x={cx + 8} y={(gy + topOut) / 2 + 5} fontSize={14} fill={NAVY} style={halo}>
-              土被り {BOX.cover.toFixed(1)} m
-            </text>
-          </>,
-        )}
-        {show(
-          1,
-          <>
-            <rect x={X(0)} y={gy} width={SPAN * k} height={topOut - gy} fill="#f59e0b" fillOpacity={0.15} stroke="#f59e0b" strokeDasharray="5 3" pointerEvents="none" />
-            {arrowsDown.map((x) => (
-              <path key={x} d={`M${x},${gy + 4}V${topOut - 3}m-4,-6l4,6l4,-6`} fill="none" stroke={C.amber} strokeWidth={2} pointerEvents="none" className="drop-in" />
-            ))}
-            <text x={cx} y={200} textAnchor="middle" fontSize={13} fill={NAVY} style={halo}>
-              土 + 活荷重 + 頂版の自重
-            </text>
-            <Val how={dTop} x={cx} y={226} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={NAVY} style={halo}>
-              {f1(ld.top)} kN/m² × {SPAN} m
-            </Val>
-            <Val how={dTop} x={cx} y={250} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={NAVY} style={halo}>
-              = {f1(wTop)} kN
-            </Val>
-          </>,
-        )}
-        {show(
-          2,
-          <>
-            <rect x={X(-BOX.tWall / 2)} y={topOut} width={BOX.tWall * k} height={botOut - topOut} fill="#f59e0b" fillOpacity={0.4} pointerEvents="none" />
-            <rect x={X(SPAN - BOX.tWall / 2)} y={topOut} width={BOX.tWall * k} height={botOut - topOut} fill="#f59e0b" fillOpacity={0.4} pointerEvents="none" />
-            <rect x={X(-BOX.tWall / 2)} y={Y(BOX.tBot / 2)} width={(SPAN + BOX.tWall) * k} height={BOX.tBot * k} fill="#f59e0b" fillOpacity={0.4} pointerEvents="none" />
-            <Val how={dWall} x={cx} y={200} textAnchor="middle" fontSize={14} fontWeight={700} fill={NAVY} style={halo}>
-              側壁 {f1(wWall)} kN
-            </Val>
-            <Val how={dBot} x={cx} y={224} textAnchor="middle" fontSize={14} fontWeight={700} fill={NAVY} style={halo}>
-              底版 {f1(wBot)} kN
-            </Val>
-            <Val how={dDown} x={cx} y={262} textAnchor="middle" fontSize={13.5} fill={NAVY} style={halo}>
-              下向きの合計 {f1(ld.total)} kN
-            </Val>
-          </>,
-        )}
-        {show(
-          3,
-          <>
-            {arrowsDown.map((x) => (
-              <path key={x} d={`M${x},354V${botOut + 3}m-4,6l4,-6l4,6`} fill="none" stroke={C.teal} strokeWidth={2} pointerEvents="none" className="rise-in" />
-            ))}
-            <Val how={dDown} x={cx} y={205} textAnchor="middle" fontSize={14} fill={NAVY} style={halo}>
-              下向き {f1(ld.total)} kN
-            </Val>
-            <Val how={dUp} x={cx} y={230} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={C.teal} style={halo}>
-              上向き {f1(ld.react * SPAN)} kN
-            </Val>
-            <text x={cx} y={258} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
-              → 等しい(釣り合う)
-            </text>
-          </>,
-        )}
-        {show(
-          4,
-          <>
-            {side(1)}
-            {side(-1)}
-            <Val how={dP} x={cx} y={200} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.brown} style={halo}>
-              左 {f1(Hs)} kN →
-            </Val>
-            <Val how={dP} x={cx} y={224} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.brown} style={halo}>
-              ← 右 {f1(Hs)} kN
-            </Val>
-            <text x={cx} y={256} textAnchor="middle" fontSize={13.5} fill={C.brown} style={halo}>
-              同じ大きさ・逆向き
-            </text>
-            <text x={cx} y={276} textAnchor="middle" fontSize={13.5} fill={C.brown} style={halo}>
-              → 打ち消し合う
-            </text>
-          </>,
-        )}
-        {show(
-          5,
-          <>
-            <MDiagram members={r.members} ox={ox} oy={oy} k={k} s={MS} />
-            <Val how={mv('左上の隅', mp.tl, '外側が引張(負)。')} x={X(0) - 8} y={Y(HGT) - 10} textAnchor="end" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
-              {f1(mp.tl)}
-            </Val>
-            <Val how={mv('右上の隅', mp.tr, '外側が引張(負)。')} x={X(SPAN) + 8} y={Y(HGT) - 10} fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
-              {f1(mp.tr)}
-            </Val>
-            <Val how={mv('左下の隅', mp.bl, '外側が引張(負)。')} x={X(0) - 8} y={Y(0) + 24} textAnchor="end" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
-              {f1(mp.bl)}
-            </Val>
-            <Val how={mv('右下の隅', mp.br, '外側が引張(負)。')} x={X(SPAN) + 8} y={Y(0) + 24} fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
-              {f1(mp.br)}
-            </Val>
-            <Val how={mv('頂版の中央', mp.topMax, '内側が引張(正)。')} x={cx} y={Y(HGT) + mp.topMax * MS * k + 18} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
-              +{f1(mp.topMax)}
-            </Val>
-            <Val how={mv('底版の中央', mp.botMax, '内側が引張(正)。')} x={cx} y={Y(0) - mp.botMax * MS * k - 8} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.teal} style={halo}>
-              +{f1(mp.botMax)}
-            </Val>
-            <text x={cx} y={238} textAnchor="middle" fontSize={12.5} fill={C.dim} style={halo}>
-              曲げ(kN·m)
-            </text>
-          </>,
-        )}
-      </svg>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => (setAuto(false), setS((v) => (v + STAGES.length - 1) % STAGES.length))} className="min-h-[34px] rounded-lg border border-studio-600 px-3 text-[13px] font-bold">
-          前へ
-        </button>
-        <button type="button" onClick={() => (setAuto(false), setS((v) => (v + 1) % STAGES.length))} className="min-h-[34px] rounded-lg border border-comp bg-comp px-3 text-[13px] font-bold text-white">
-          次へ
-        </button>
-        <button type="button" onClick={() => setAuto(!auto)} aria-pressed={auto} className={`min-h-[34px] rounded-lg border px-3 text-[13px] font-bold ${auto ? 'border-comp text-comp' : 'border-studio-600 text-ink-dim'}`}>
-          {auto ? '止める' : '自動で見る'}
-        </button>
-      </div>
-      <Status>
-        {s === 0 && <>道路の下 {BOX.cover.toFixed(1)} m に埋まった、内空 {BOX.bIn.toFixed(1)} × {BOX.hIn.toFixed(1)} m の箱。電算は、この箱を部材の中心線の四角い骨組(赤の点線)に置き換えて解く。骨組の寸法は、内空に部材の厚さの半分ずつを足した値になる。</>}
-        {s === 1 && <>頂版には、上の土の重さ・車の荷重(活荷重)・頂版の自重がかかる。合わせて <ValB how={dTop}>{f1(ld.top)} kN/m²</ValB>、幅 {SPAN} m で <ValB how={dTop}>{f1(wTop)} kN</ValB>。</>}
-        {s === 2 && <>側壁と底版の自重を足す。側壁 <ValB how={dWall}>{f1(wWall)}</ValB>、底版 <ValB how={dBot}>{f1(wBot)}</ValB> kN。下向きの合計は <ValB how={dDown}>{f1(ld.total)} kN</ValB>。</>}
-        {s === 3 && <>下向きの合計を、底版の下の地盤が押し返す。反力は <ValB how={dUp}>{f1(ld.react)} kN/m²</ValB> で、合計は下向きと等しい。<b>計算書でも、荷重の合計と反力の合計が等しいかを最初に見る。</b></>}
-        {s === 4 && <>側壁には、深いほど大きい土圧がかかる。合力は片側 <ValB how={dP}>{f1(Hs)} kN</ValB>。左右で同じ大きさ・逆向きなので、箱全体を横に動かす力にはならない。<b>左右対称の構造と荷重なので、結果も左右対称になるはず。</b></>}
-        {s === 5 && <>釣り合った荷重で骨組を解くと、隅は外側が引張(負)、版の中央は内側が引張(正)。頂版の隅と中央の曲げの和は、手で求めた <ValB how={dSum}>wL²/8 = {f1((ld.top * SPAN ** 2) / 8)}</ValB> kN·m に等しい。この形と値を覚えておくと、計算書の誤りが見える(図B2.3-2)。</>}
-      </Status>
     </Fig>
   );
 }
@@ -305,7 +471,11 @@ function MPage({ fixed, ghost }: { fixed: boolean; ghost: boolean }) {
   return (
     <svg viewBox="0 0 310 240" className="w-full" role="img" aria-label="曲げモーメント図">
       <FrameLine ox={ox} oy={oy} k={k} />
-      {!fixed && ghost && <g opacity={0.5}><MDiagram members={good.members} ox={ox} oy={oy} k={k} s={s} color="#94a3b8" /></g>}
+      {!fixed && ghost && (
+        <g opacity={0.5}>
+          <MDiagram members={good.members} ox={ox} oy={oy} k={k} s={s} color="#94a3b8" />
+        </g>
+      )}
       <MDiagram members={r.members} ox={ox} oy={oy} k={k} s={s} color={col} />
       {lab(X(0) - 8, Y(HGT) - 8, mp.tl, 'end')}
       {lab(X(SPAN) + 8, Y(HGT) - 8, mp.tr, 'start')}
@@ -324,6 +494,8 @@ export function TraceFig() {
   const [st, setSt] = useState(0);
   const [open, setOpen] = useState<boolean[]>(STEPS.map(() => false));
   const [fixed, setFixed] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useLinkFocus(ref, traceFocus(st, open[st], fixed));
   const recv = boxFrame({ thick: true, live: true, side: true });
   const good = boxFrame();
   const ldR = recv.ld;
@@ -339,12 +511,18 @@ export function TraceFig() {
   };
   const dV: Derivation = {
     title: `鉛直の反力の合計 = ${f1(recv.R.V0 + recv.R.V1)} kN`,
-    lines: [String.raw`${f2(recv.R.V0)} + ${f2(recv.R.V1)} = ${f2(recv.R.V0 + recv.R.V1)}\ \mathrm{kN}`, String.raw`\text{活荷重}\ ${BOX.live} \times ${SPAN} = ${f2(BOX.live * SPAN)}\ \mathrm{kN}\ \ \text{と一致}`],
+    lines: [
+      String.raw`${f2(recv.R.V0)} + ${f2(recv.R.V1)} = ${f2(recv.R.V0 + recv.R.V1)}\ \mathrm{kN}`,
+      String.raw`\text{活荷重}\ ${BOX.live} \times ${SPAN} = ${f2(BOX.live * SPAN)}\ \mathrm{kN}\ \ \text{と一致}`,
+    ],
     note: '地盤の反力は活荷重を含めて数えたのに、頂版の荷重に活荷重が無いので、差が仮の支点に出た。',
   };
   const dH: Derivation = {
     title: `水平の反力 = ${f1(recv.R.H0)} kN`,
-    lines: [String.raw`\text{片側の土圧の合力} = \frac{${f2(ldG.pTop)} + ${f2(ldG.pBot)}}{2} \times ${HGT} = ${f2(Hs)}`, String.raw`2 \times ${f2(Hs)} = ${f2(2 * Hs)}\ \mathrm{kN}\ \ (\text{反力の大きさと一致})`],
+    lines: [
+      String.raw`\text{片側の土圧の合力} = \frac{${f2(ldG.pTop)} + ${f2(ldG.pBot)}}{2} \times ${HGT} = ${f2(Hs)}`,
+      String.raw`2 \times ${f2(Hs)} = ${f2(2 * Hs)}\ \mathrm{kN}\ \ (\text{反力の大きさと一致})`,
+    ],
     note: '片側の土圧が 0 なら差は 1 倍、向きが逆なら 2 倍になる。2 倍なので、片側の土圧の向きが逆に入っている。',
   };
   const look = (items: ReactNode[]) => (
@@ -354,12 +532,26 @@ export function TraceFig() {
       ))}
     </ul>
   );
-  const steps: { page: ReactNode; look: ReactNode; compare: ReactNode; find: ReactNode }[] = [
+  const steps: {
+    page: ReactNode;
+    look: ReactNode;
+    compare: ReactNode;
+    find: ReactNode;
+  }[] = [
     {
       page: (
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
           <DocPage chap="3.2" title="節点と部材" page="3-2">
-            <DocTable head={['節点', 'X (m)', 'Y (m)']} rows={[['1', '0.000', '0.000'], ['2', '3.350', '0.000'], ['3', '3.350', '2.875'], ['4', '0.000', '2.875']]} mark={[2]} />
+            <DocTable
+              head={['節点', 'X (m)', 'Y (m)']}
+              rows={[
+                ['1', '0.000', '0.000'],
+                ['2', '3.350', '0.000'],
+                ['3', '3.350', '2.875'],
+                ['4', '0.000', '2.875'],
+              ]}
+              mark={[2]}
+            />
             <DocTable
               head={['部材', '名称', '節点', '厚さ t (m)']}
               rows={[
@@ -381,7 +573,8 @@ export function TraceFig() {
       compare: look([<>一般図の寸法。骨組の幅 = 内空 3.000 + 側壁 0.350 = 3.350、高さ = 内空 2.500 + 頂版 0.350/2 + 底版 0.400/2 = 2.875</>]),
       find: (
         <>
-          <Mark n="!" tone="red" /> 座標は合っているが、<b>底版の厚さが 0.350</b>(一般図は 400 mm)。高さ 2.875 は底版 400 mm で計算しているので、断面の表の入力の誤り。底版の曲げの剛さは (350/400)³ ≒ 0.67 倍になり、隅の曲げの分担が変わる。
+          <Mark n="!" tone="red" /> 座標は合っているが、
+          <b>底版の厚さが 0.350</b>(一般図は 400 mm)。高さ 2.875 は底版 400 mm で計算しているので、断面の表の入力の誤り。底版の曲げの剛さは (350/400)³ ≒ 0.67 倍になり、隅の曲げの分担が変わる。
         </>
       ),
     },
@@ -409,7 +602,9 @@ export function TraceFig() {
       compare: look(['自分で数えた荷重(土・活荷重・自重)', '同じ表のほかの欄(土圧の式に何が入っているか)']),
       find: (
         <>
-          <Mark n="!" tone="red" /> 頂版の計が 44.58 で、<b>活荷重 10 kN/m² が無い</b>。手で数えると <ValB how={dLive}>{f2(ldG.top)}</ValB>。側壁の土圧の式には活荷重 10 が入っているので、入れ忘れと分かる。底版の自重も 0.35 m で数えている(手順 1 と同じ誤り)。
+          <Mark n="!" tone="red" /> 頂版の計が 44.58 で、
+          <b>活荷重 10 kN/m² が無い</b>。手で数えると <ValB how={dLive}>{f2(ldG.top)}</ValB>。側壁の土圧の式には活荷重 10 が入っているので、入れ忘れと分かる。底版の自重も 0.35 m で数えている(手順 1
+          と同じ誤り)。
         </>
       ),
     },
@@ -433,7 +628,9 @@ export function TraceFig() {
       compare: look(['0(荷重が釣り合っていれば、仮の支点は何も支えない)', '図B2.3-1 の荷重の合計・土圧の合力']),
       find: (
         <>
-          <Mark n="!" tone="red" /> 0 にならない。鉛直の <ValB how={dV}>{f1(recv.R.V0 + recv.R.V1)} kN</ValB> は活荷重 10 × 3.35 = 33.5 kN と一致(手順 2 の誤り)。水平の <ValB how={dH}>{f1(recv.R.H0)} kN</ValB> は、片側の土圧の合力 {f1(Hs)} kN のちょうど 2 倍で、<b>右の側壁の土圧の向きが逆</b>に入っている。荷重の表(手順 2)は正しく見えても、入力が違えば、ここで分かる。「直した計算書」に切り替えると、すべて 0 になる。
+          <Mark n="!" tone="red" /> 0 にならない。鉛直の <ValB how={dV}>{f1(recv.R.V0 + recv.R.V1)} kN</ValB> は活荷重 10 × 3.35 = 33.5 kN と一致(手順 2 の誤り)。水平の{' '}
+          <ValB how={dH}>{f1(recv.R.H0)} kN</ValB> は、片側の土圧の合力 {f1(Hs)} kN のちょうど 2 倍で、<b>右の側壁の土圧の向きが逆</b>
+          に入っている。荷重の表(手順 2)は正しく見えても、入力が違えば、ここで分かる。「直した計算書」に切り替えると、すべて 0 になる。
         </>
       ),
     },
@@ -447,7 +644,9 @@ export function TraceFig() {
       compare: look(['図B2.3-1 の形(左右対称、隅は負・中央は正)']),
       find: (
         <>
-          <Mark n="!" tone="red" /> 左右対称の構造と荷重なのに、<b>図が左右で違う</b>。右下の隅は内側が引張(+{f1(mr.br)})、左上の隅も +{f1(mr.tl)} で、隅が負になる形と合わない。版の中の最大の位置も中央からずれている(頂版 {f2(mr.topX)} m、底版 {f2(mr.botX)} m。中央は {f2(SPAN / 2)} m)。数値を読む前に、形で誤りが分かる。
+          <Mark n="!" tone="red" /> 左右対称の構造と荷重なのに、
+          <b>図が左右で違う</b>。右下の隅は内側が引張(+{f1(mr.br)})、左上の隅も +{f1(mr.tl)} で、隅が負になる形と合わない。版の中の最大の位置も中央からずれている(頂版 {f2(mr.topX)} m、底版{' '}
+          {f2(mr.botX)} m。中央は {f2(SPAN / 2)} m)。数値を読む前に、形で誤りが分かる。
         </>
       ),
     },
@@ -473,68 +672,98 @@ export function TraceFig() {
       compare: look(['直した計算の値']),
       find: (
         <>
-          <Mark n="!" tone="red" /> 誤りで値が大きくなる所(頂版の中央 {f1(mr.topMax)}、底版の左の隅 {f1(mr.bl)})と、<b>符号が逆になる所(頂版の左の隅 {f1(mr.tl)}、底版の右の隅 {f1(mr.br)})</b>が混ざる。符号が逆の隅では、外側の鉄筋の引張を照査していないことになり、危険側。「大きめに出ているから安全」とは言えないので、直した計算で照査をやり直させる(<a href="#B2-4" className="font-bold text-comp underline">B2-4</a>)。
+          <Mark n="!" tone="red" /> 誤りで値が大きくなる所(頂版の中央 {f1(mr.topMax)}、底版の左の隅 {f1(mr.bl)})と、
+          <b>
+            符号が逆になる所(頂版の左の隅 {f1(mr.tl)}、底版の右の隅 {f1(mr.br)})
+          </b>
+          が混ざる。符号が逆の隅では、外側の鉄筋の引張を照査していないことになり、危険側。「大きめに出ているから安全」とは言えないので、直した計算で照査をやり直させる(
+          <a href="#B2-4" className="font-bold text-comp underline">
+            B2-4
+          </a>
+          )。
         </>
       ),
     },
   ];
   const cur = steps[st];
   return (
-    <Fig n="B2.3-2" title="計算書を追う: 入力 → 荷重 → 釣り合い → 形 → 照査、の順に見ると、仕込んだ 3 つの誤りが見つかる" caption="図B2.3-1 の案件の、架空の計算書の抜き出し。誤りを 3 つ仕込んである(底版の厚さ・頂版の活荷重・右の側壁の土圧の向き)。">
-      <p className="text-[13px] text-ink-dim">手順を押して計算書のページを開く。「見る所」と「比べる物」で自分で探してから、「見つけたこと」を押す。</p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {STEPS.map((name, i) => (
-          <button key={name} type="button" onClick={() => setSt(i)} aria-pressed={st === i} className={`min-h-[34px] rounded-lg border px-2.5 text-[13px] font-bold ${st === i ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}>
-            {i + 1}. {name}
-            {open[i] && <span className="ml-1">✓</span>}
-          </button>
-        ))}
-      </div>
-      {st >= 2 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
-          {[false, true].map((v) => (
-            <button key={String(v)} type="button" onClick={() => setFixed(v)} aria-pressed={fixed === v} className={`min-h-[32px] rounded-full border px-2.5 font-bold ${fixed === v ? (v ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-rose-600 bg-rose-600 text-white') : 'border-studio-600 text-ink-dim'}`}>
-              {v ? '直した計算書' : '受け取った計算書'}
+    <Fig
+      n="B2.3-2"
+      title="計算書を追う: 入力 → 荷重 → 釣り合い → 形 → 照査、の順に見ると、仕込んだ 3 つの誤りが見つかる"
+      caption="図B2.3-1 の案件の、架空の計算書の抜き出し。誤りを 3 つ仕込んである(底版の厚さ・頂版の活荷重・右の側壁の土圧の向き)。"
+    >
+      <div ref={ref}>
+        <p className="text-[13px] text-ink-dim">手順を押して計算書のページを開く。「見る所」と「比べる物」で自分で探してから、「見つけたこと」を押す。</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {STEPS.map((name, i) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => setSt(i)}
+              aria-pressed={st === i}
+              className={`min-h-[34px] rounded-lg border px-2.5 text-[13px] font-bold ${st === i ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+            >
+              {i + 1}. {name}
+              {open[i] && <span className="ml-1">✓</span>}
             </button>
           ))}
         </div>
-      )}
-      <div className="mt-2 rounded-lg bg-slate-100 p-2">{cur.page}</div>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
-          <p className="text-[12px] font-bold text-amber-800">見る所</p>
-          {cur.look}
+        {st >= 2 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
+            {[false, true].map((v) => (
+              <button
+                key={String(v)}
+                type="button"
+                onClick={() => setFixed(v)}
+                aria-pressed={fixed === v}
+                className={`min-h-[32px] rounded-full border px-2.5 font-bold ${fixed === v ? (v ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-rose-600 bg-rose-600 text-white') : 'border-studio-600 text-ink-dim'}`}
+              >
+                {v ? '直した計算書' : '受け取った計算書'}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="mt-2 rounded-lg bg-slate-100 p-2">{cur.page}</div>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
+            <p className="text-[12px] font-bold text-amber-800">見る所</p>
+            {cur.look}
+          </div>
+          <div className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-2">
+            <p className="text-[12px] font-bold text-sky-800">比べる物</p>
+            {cur.compare}
+          </div>
         </div>
-        <div className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-2">
-          <p className="text-[12px] font-bold text-sky-800">比べる物</p>
-          {cur.compare}
-        </div>
-      </div>
-      {open[st] ? (
-        <div className="mt-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-[14px] leading-relaxed" aria-live="polite">
-          <p className="text-[12px] font-bold text-rose-800">見つけたこと</p>
-          {cur.find}
-        </div>
-      ) : (
-        <button type="button" onClick={() => setOpen(open.map((v, i) => (i === st ? true : v)))} className="mt-2 min-h-[36px] w-full rounded-lg border border-rose-400 bg-white px-3 text-[13.5px] font-bold text-rose-700">
-          見つけたこと(答え合わせ)
-        </button>
-      )}
-      <div className="mt-2 flex gap-2">
-        {st > 0 && (
-          <button type="button" onClick={() => setSt(st - 1)} className="min-h-[34px] rounded-lg border border-studio-600 px-3 text-[13px] font-bold">
-            前の手順
+        {open[st] ? (
+          <div className="mt-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-[14px] leading-relaxed" aria-live="polite">
+            <p className="text-[12px] font-bold text-rose-800">見つけたこと</p>
+            {cur.find}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setOpen(open.map((v, i) => (i === st ? true : v)))}
+            className="mt-2 min-h-[36px] w-full rounded-lg border border-rose-400 bg-white px-3 text-[13.5px] font-bold text-rose-700"
+          >
+            見つけたこと(答え合わせ)
           </button>
         )}
-        {st < STEPS.length - 1 && (
-          <button type="button" onClick={() => setSt(st + 1)} className="ml-auto min-h-[34px] rounded-lg border border-comp bg-comp px-3 text-[13px] font-bold text-white">
-            次の手順
-          </button>
-        )}
+        <div className="mt-2 flex gap-2">
+          {st > 0 && (
+            <button type="button" onClick={() => setSt(st - 1)} className="min-h-[34px] rounded-lg border border-studio-600 px-3 text-[13px] font-bold">
+              前の手順
+            </button>
+          )}
+          {st < STEPS.length - 1 && (
+            <button type="button" onClick={() => setSt(st + 1)} className="ml-auto min-h-[34px] rounded-lg border border-comp bg-comp px-3 text-[13px] font-bold text-white">
+              次の手順
+            </button>
+          )}
+        </div>
+        <p className="mt-2 text-[12.5px] text-ink-dim">
+          <span className="text-amber-300">■</span> 黄色の行 = 見る所、赤い枠 = 誤り(答え合わせの後に出る)。
+        </p>
       </div>
-      <p className="mt-2 text-[12.5px] text-ink-dim">
-        <span className="text-amber-300">■</span> 黄色の行 = 見る所、赤い枠 = 誤り(答え合わせの後に出る)。
-      </p>
     </Fig>
   );
 }

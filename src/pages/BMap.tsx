@@ -1,7 +1,8 @@
 // B シリーズの地図: 通しの案件(ボックスカルバート)の成果品の、どこを各単元で見るか
-import { useState } from 'react';
-import { BOX, HGT, SPAN } from '../units/boxcase.ts';
-import { BoxConcrete, SOIL, SOIL_LINE } from '../units/boxKit.tsx';
+import { useEffect, useState } from 'react';
+import { BOX, SEC, SITE } from '../units/boxcase.ts';
+import { StructurePanel, StructureProvider, useStructure } from '../units/structure.tsx';
+import type { Focus } from '../units/structTypes.ts';
 import { H2, byId, partText, unitHref } from './parts.tsx';
 
 type Doc = 'spec' | 'std' | 'survey' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'gen' | 'rebar' | 'qty' | 'fem' | 'cons';
@@ -21,78 +22,390 @@ const DOCS: Record<Doc, [name: string, sub: string]> = {
   cons: ['施工計画・維持管理', '仮設・点検'],
 };
 
-type Row = { id: string; point: string; open: Doc[]; cmp: Doc[]; see: string; ready?: boolean };
+type Row = {
+  id: string;
+  point: string;
+  open: Doc[];
+  cmp: Doc[];
+  see: string;
+  ready?: boolean;
+  f: Omit<Focus, 'key' | 'caption'>;
+};
 const ROWS: Row[] = [
-  { id: 'B1-1', point: '何のための構造か。要求性能が仕様書に書かれ、成果品がそれを全部満たす範囲になっているか。', open: ['spec'], cmp: ['c1', 'fem'], see: '仕様書は「レベル 2 の地震での照査」を求めているのに、成果品の一覧に耐震の照査が無い。' },
-  { id: 'B1-2', point: '計算書が使った基準と版が、仕様書の指定と合っているか。', open: ['c1'], cmp: ['spec', 'std'], see: '計算書の 1 章の適用基準が旧い版のままで、活荷重の扱いが指定の版と違う。' },
-  { id: 'B1-3', point: '調査の結果(地盤・地下水)が、設計条件に正しく入っているか。', open: ['survey'], cmp: ['c1', 'c2'], see: '柱状図の地下水位は地表から 1.5 m なのに、設計条件は「地下水なし」。浮き上がりと水圧が抜ける。' },
-  { id: 'B1-4', point: '造れるか・点検できるか。仮設と本体の取り合い、点検の通路。', open: ['cons'], cmp: ['gen', 'rebar'], see: '土留めの壁と側壁の間が狭く、外側の型枠を外せない。' },
-  { id: 'B2-1', point: '設計条件・荷重・材料の値と、その出典。', open: ['c1', 'c2'], cmp: ['spec', 'std', 'survey', 'gen'], see: '土被り 2.0 m・土の重さ 18 kN/m³・活荷重を、一般図・調査資料・基準と 1 つずつ照合する。' },
-  { id: 'B2-2', point: '電算の答えの桁と大きさを、手の計算で確かめる。', open: ['c3'], cmp: ['c2'], see: '頂版の隅と中央の曲げの和は wL²/8 = 76.6 kN·m になるはず。合わなければ、荷重か剛性の入力を疑う。' },
-  { id: 'B2-3', point: '入力 → 荷重 → 釣り合い → 形 → 照査、の 1 本の筋で、電算の出力を追う。', open: ['c3'], cmp: ['gen', 'c2', 'c4'], see: '底版の厚さの入力・頂版の活荷重の入れ忘れ・右の側壁の土圧の向き。釣り合いと曲げの図の形で見える。', ready: true },
-  { id: 'B2-4', point: '照査式・判定の基準が正しく、照査すべき断面と項目が漏れていないか。', open: ['c4'], cmp: ['c3', 'std'], see: '隅の曲げの符号が逆に出た所で、外側の鉄筋の照査が無い(照査漏れ)。' },
-  { id: 'B2-5', point: '計算書の結果が、図面と数量に正しく移っているか。', open: ['rebar', 'qty'], cmp: ['c4', 'c5'], see: '計算書は D19 を 125 mm 間隔、配筋図は 250 mm 間隔。数量は配筋図から数えているので、両方が違う。' },
-  { id: 'B3-1', point: '骨組の計算で足りない所だけ、FEM を使う理由と目的があるか。', open: ['fem'], cmp: ['spec', 'c3'], see: '側壁の管の貫通の開口の周りを FEM で解いたが、何を確かめるためか書かれず、骨組の結果とも比べていない。' },
-  { id: 'B3-2', point: '要素・メッシュが、見たい挙動を表せるか。', open: ['fem'], cmp: ['gen'], see: '開口の隅の要素が粗く、メッシュを変えて収束を確かめていない。' },
-  { id: 'B3-3', point: '支えと荷重の入れ方が、実物と骨組の計算に合っているか。', open: ['fem'], cmp: ['c3', 'survey'], see: '底版の下を固定にして、地盤のばねにしていない。底版の曲げが小さく出る。' },
-  { id: 'B3-4', point: '応力・変形・反力の図を、どう読み、どの値で照査するか。', open: ['fem'], cmp: ['c3', 'c4'], see: '開口の隅のピークの応力(特異点)で照査している。' },
-  { id: 'B3-5', point: 'ひび割れ・降伏を考える必要があるか。線形の結果で足りるか。', open: ['fem'], cmp: ['c4'], see: 'ひび割れ後の剛性の低下を考えずに、開口の周りの変形を照査している。' },
-  { id: 'B3-6', point: '座屈を考える必要がある部材があるか。', open: ['cons'], cmp: ['gen'], see: 'ボックスカルバートの本体は厚い RC の部材で、座屈はふつう問題にならない。この案件では、仮設の土留めの切梁(鋼材)が対象になる。' },
-  { id: 'B3-7', point: '地震の時の照査の方法(応答変位法)と、入力の地盤の条件。', open: ['fem'], cmp: ['survey', 'spec'], see: '地盤の変位を、柱状図と違う層の厚さで求めている。' },
-  { id: 'B3-8', point: '地盤・地下水と構造の関わり(浮き上がり・水圧)。', open: ['c2', 'fem'], cmp: ['survey'], see: '浮き上がりの照査を、内空に水がある重い状態でしている。内空が空の、軽い状態で照査させる。' },
-  { id: 'B3-9', point: '解析の答えを、別の方法・手計算と比べたか。条件を振って結果がどう変わるか。', open: ['fem'], cmp: ['c3'], see: 'FEM の曲げと骨組の曲げを比べていない。地盤のばねを変えたときの感度も無い。' },
+  {
+    id: 'B1-1',
+    point: '何のための構造か。要求性能が仕様書に書かれ、成果品がそれを全部満たす範囲になっているか。',
+    open: ['spec'],
+    cmp: ['c1', 'fem'],
+    see: '仕様書は「レベル 2 の地震での照査」を求めているのに、成果品の一覧に耐震の照査が無い。',
+    f: {
+      view: 'oblique',
+      layers: {
+        soil: 'ghost',
+        surcharge: true,
+        water: false,
+        rebar: false,
+        concrete: 'solid',
+      },
+      tags: [
+        {
+          at: [SEC.cx, SEC.gl + 2.6, -6],
+          text: '要求: 内空・100 年・地震時も',
+          tone: 'amber',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B1-2',
+    point: '計算書が使った基準と版が、仕様書の指定と合っているか。',
+    open: ['c1'],
+    cmp: ['spec', 'std'],
+    see: '計算書の 1 章の適用基準が旧い版のままで、活荷重の扱いが指定の版と違う。',
+    f: {
+      view: 'oblique',
+      layers: {
+        surcharge: true,
+        soil: 'solid',
+        water: false,
+        rebar: false,
+        concrete: 'solid',
+      },
+      tags: [
+        {
+          at: [SEC.cx, SEC.gl + 2.6, -2],
+          text: '活荷重の扱いは、どの版?',
+          tone: 'amber',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B1-3',
+    point: '調査の結果(地盤・地下水)が、設計条件に正しく入っているか。',
+    open: ['survey'],
+    cmp: ['c1', 'c2'],
+    see: '柱状図の地下水位は地表から 1.5 m なのに、設計条件は「地下水なし」。浮き上がりと水圧が抜ける。',
+    f: {
+      view: 'front',
+      layers: { water: true, soil: 'ghost', rebar: false, concrete: 'solid' },
+      tags: [
+        {
+          at: [SEC.cx, SEC.gl - SITE.gwlDepth + 0.7, 0.1],
+          text: '柱状図は GL−1.5 m ↔ 設計条件は「地下水なし」',
+          tone: 'red',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B1-4',
+    point: '造れるか・点検できるか。仮設と本体の取り合い、点検の通路。',
+    open: ['cons'],
+    cmp: ['gen', 'rebar'],
+    see: '土留めの壁と側壁の間が狭く、外側の型枠を外せない。',
+    f: {
+      view: 'oblique',
+      layers: { soil: 'off', water: false, rebar: false, concrete: 'solid' },
+      hi: ['right'],
+      hiTone: 'amber',
+      tags: [
+        {
+          at: [SEC.xR + 1.4, 1.6, 0.1],
+          text: '土留めとの間で型枠を外せるか',
+          tone: 'amber',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B2-1',
+    point: '設計条件・荷重・材料の値と、その出典。',
+    open: ['c1', 'c2'],
+    cmp: ['spec', 'std', 'survey', 'gen'],
+    see: '土被り 2.0 m・土の重さ 18 kN/m³・活荷重を、一般図・調査資料・基準と 1 つずつ照合する。',
+    f: {
+      view: 'front',
+      layers: {
+        surcharge: true,
+        soil: 'solid',
+        water: false,
+        rebar: false,
+        concrete: 'solid',
+      },
+      hi: ['soilTop'],
+      loads: { soilTop: true },
+      tags: [
+        {
+          at: [SEC.cx, SEC.gl + 0.8, 0.1],
+          text: '土 18×2.0 + 活荷重 10 kN/m²',
+          tone: 'amber',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B2-2',
+    point: '電算の答えの桁と大きさを、手の計算で確かめる。',
+    open: ['c3'],
+    cmp: ['c2'],
+    see: '頂版の隅と中央の曲げの和は wL²/8 = 76.6 kN·m になるはず。合わなければ、荷重か剛性の入力を疑う。',
+    f: {
+      view: 'front',
+      layers: { rebar: false, concrete: 'solid', soil: 'solid' },
+      loads: { moment: 'good' },
+      tags: [
+        {
+          at: [SEC.cx, SEC.yT + 0.9, 0.1],
+          text: '隅 + 中央 = wL²/8 = 76.6',
+          tone: 'teal',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B2-3',
+    point: '入力 → 荷重 → 釣り合い → 形 → 照査、の 1 本の筋で、電算の出力を追う。',
+    open: ['c3'],
+    cmp: ['gen', 'c2', 'c4'],
+    see: '底版の厚さの入力・頂版の活荷重の入れ忘れ・右の側壁の土圧の向き。釣り合いと曲げの図の形で見える。',
+    ready: true,
+    f: {
+      view: 'front',
+      layers: { rebar: false, concrete: 'solid', soil: 'solid' },
+      hi: ['bottom'],
+      loads: { moment: 'both' },
+      tags: [
+        {
+          at: [SEC.cx, SEC.yB - 0.9, 0.1],
+          text: '底版 図面 400 ↔ 計算書 350',
+          tone: 'red',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B2-4',
+    point: '照査式・判定の基準が正しく、照査すべき断面と項目が漏れていないか。',
+    open: ['c4'],
+    cmp: ['c3', 'std'],
+    see: '隅の曲げの符号が逆に出た所で、外側の鉄筋の照査が無い(照査漏れ)。',
+    f: {
+      view: 'front',
+      layers: { rebar: false, concrete: 'solid', soil: 'solid' },
+      hi: ['cornerTL', 'cornerBR'],
+      loads: { moment: 'bad' },
+      tags: [
+        {
+          at: [SEC.cx, SEC.yT + 0.9, 0.1],
+          text: '符号が逆の隅 = 照査漏れ',
+          tone: 'red',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B2-5',
+    point: '計算書の結果が、図面と数量に正しく移っているか。',
+    open: ['rebar', 'qty'],
+    cmp: ['c4', 'c5'],
+    see: '計算書は D19 を 125 mm 間隔、配筋図は 250 mm 間隔。数量は配筋図から数えているので、両方が違う。',
+    f: {
+      view: 'oblique',
+      layers: {
+        rebar: true,
+        concrete: 'ghost',
+        soil: 'ghost',
+        surcharge: false,
+      },
+      hi: ['top'],
+      hiTone: 'amber',
+      tags: [
+        {
+          at: [SEC.cx, SEC.yT + 1.0, 0.1],
+          text: '計算書 D19@125 ↔ 配筋図 @250',
+          tone: 'red',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B3-1',
+    point: '骨組の計算で足りない所だけ、FEM を使う理由と目的があるか。',
+    open: ['fem'],
+    cmp: ['spec', 'c3'],
+    see: '側壁の管の貫通の開口の周りを FEM で解いたが、何を確かめるためか書かれず、骨組の結果とも比べていない。',
+    f: {
+      view: 'side',
+      layers: { pipe: true, soil: 'ghost', concrete: 'solid', rebar: false },
+      hi: ['pipe'],
+      tags: [
+        {
+          at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],
+          text: '開口の周りだけ FEM で見る理由',
+          tone: 'red',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B3-2',
+    point: '要素・メッシュが、見たい挙動を表せるか。',
+    open: ['fem'],
+    cmp: ['gen'],
+    see: '開口の隅の要素が粗く、メッシュを変えて収束を確かめていない。',
+    f: {
+      view: 'side',
+      layers: { pipe: true, soil: 'ghost', concrete: 'solid', rebar: false },
+      hi: ['pipe'],
+      tags: [
+        {
+          at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],
+          text: '開口の隅のメッシュは収束?',
+          tone: 'red',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B3-3',
+    point: '支えと荷重の入れ方が、実物と骨組の計算に合っているか。',
+    open: ['fem'],
+    cmp: ['c3', 'survey'],
+    see: '底版の下を固定にして、地盤のばねにしていない。底版の曲げが小さく出る。',
+    f: {
+      view: 'front',
+      layers: { soil: 'ghost', concrete: 'solid', rebar: false },
+      hi: ['bottom'],
+      loads: { react: true },
+      tags: [
+        {
+          at: [SEC.cx, SEC.yB - 2.0, 0.1],
+          text: '底版の下は固定? 地盤のばね?',
+          tone: 'red',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B3-4',
+    point: '応力・変形・反力の図を、どう読み、どの値で照査するか。',
+    open: ['fem'],
+    cmp: ['c3', 'c4'],
+    see: '開口の隅のピークの応力(特異点)で照査している。',
+    f: {
+      view: 'side',
+      layers: { pipe: true, soil: 'ghost', concrete: 'solid', rebar: false },
+      hi: ['pipe'],
+      tags: [
+        {
+          at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],
+          text: '隅のピークの応力で照査していないか',
+          tone: 'red',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B3-5',
+    point: 'ひび割れ・降伏を考える必要があるか。線形の結果で足りるか。',
+    open: ['fem'],
+    cmp: ['c4'],
+    see: 'ひび割れ後の剛性の低下を考えずに、開口の周りの変形を照査している。',
+    f: {
+      view: 'side',
+      layers: { pipe: true, soil: 'ghost', concrete: 'solid', rebar: false },
+      hi: ['pipe'],
+      tags: [
+        {
+          at: [SEC.xR + 2, SITE.pipe.y - 1.1, SITE.pipe.z],
+          text: 'ひび割れ後の剛性',
+          tone: 'amber',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B3-6',
+    point: '座屈を考える必要がある部材があるか。',
+    open: ['cons'],
+    cmp: ['gen'],
+    see: 'ボックスカルバートの本体は厚い RC の部材で、座屈はふつう問題にならない。この案件では、仮設の土留めの切梁(鋼材)が対象になる。',
+    f: {
+      view: 'oblique',
+      layers: { soil: 'ghost', concrete: 'solid', rebar: false },
+      tags: [
+        {
+          at: [SEC.cx, SEC.gl + 2.6, -6],
+          text: '本体は厚い RC = 座屈はふつう問題にならない',
+          tone: 'navy',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B3-7',
+    point: '地震の時の照査の方法(応答変位法)と、入力の地盤の条件。',
+    open: ['fem'],
+    cmp: ['survey', 'spec'],
+    see: '地盤の変位を、柱状図と違う層の厚さで求めている。',
+    f: {
+      view: 'front',
+      layers: { soil: 'ghost', concrete: 'solid', rebar: false },
+      loads: { earth: 'on' },
+      tags: [
+        {
+          at: [SEC.xR + 2.6, -1.4, 0.1],
+          text: '地震時の地盤の変位(層の厚さ)',
+          tone: 'amber',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B3-8',
+    point: '地盤・地下水と構造の関わり(浮き上がり・水圧)。',
+    open: ['c2', 'fem'],
+    cmp: ['survey'],
+    see: '浮き上がりの照査を、内空に水がある重い状態でしている。内空が空の、軽い状態で照査させる。',
+    f: {
+      view: 'front',
+      layers: { water: true, soil: 'ghost', concrete: 'solid', rebar: false },
+      loads: { uplift: true },
+      tags: [
+        {
+          at: [SEC.cx, SEC.yB - 2.0, 0.1],
+          text: '浮力 > 重さ? (内空が空の時)',
+          tone: 'blue',
+        },
+      ],
+    },
+  },
+  {
+    id: 'B3-9',
+    point: '解析の答えを、別の方法・手計算と比べたか。条件を振って結果がどう変わるか。',
+    open: ['fem'],
+    cmp: ['c3'],
+    see: 'FEM の曲げと骨組の曲げを比べていない。地盤のばねを変えたときの感度も無い。',
+    f: {
+      view: 'front',
+      layers: { soil: 'solid', concrete: 'solid', rebar: false },
+      loads: { moment: 'good' },
+      tags: [
+        {
+          at: [SEC.cx, SEC.yT + 0.9, 0.1],
+          text: 'FEM ↔ 骨組の曲げを比べる',
+          tone: 'teal',
+        },
+      ],
+    },
+  },
 ];
 const GROUPS: [string, string, string][] = [
   ['B-1', 'B1 準備', '何を・何で・どの条件で'],
   ['B-2', 'B2 計算書・図面', '入力から判定、図面へ'],
   ['B-3', 'B3 解析', 'FEM・耐震・地盤'],
 ];
-
-function CaseFig() {
-  const k = 46;
-  const ox = 110;
-  const oy = 232;
-  const X = (x: number) => ox + x * k;
-  const Y = (y: number) => oy - y * k;
-  const gy = Y(HGT + BOX.tTop / 2 + BOX.cover);
-  const topOut = Y(HGT + BOX.tTop / 2);
-  const xr = X(SPAN + BOX.tWall / 2);
-  return (
-    <svg viewBox="0 0 360 270" className="w-full" role="img" aria-label="案件の断面">
-      <rect x={0} y={gy} width={360} height={270 - gy} fill={SOIL} />
-      <line x1={0} y1={gy} x2={360} y2={gy} stroke={SOIL_LINE} strokeWidth={2} />
-      <rect x={0} y={gy - 7} width={360} height={7} fill="#57534e" />
-      <text x={8} y={gy - 12} fontSize={12} fill="#57534e">
-        道路
-      </text>
-      <BoxConcrete ox={ox} oy={oy} k={k} />
-      <g fontSize={12.5} fill="#1f2a44">
-        <text x={X(SPAN / 2)} y={Y(HGT / 2) - 4} textAnchor="middle">
-          内空
-        </text>
-        <text x={X(SPAN / 2)} y={Y(HGT / 2) + 14} textAnchor="middle">
-          {BOX.bIn.toFixed(1)} × {BOX.hIn.toFixed(1)} m
-        </text>
-        <line x1={xr + 14} y1={gy} x2={xr + 14} y2={topOut} stroke="#1f2a44" />
-        <text x={xr + 20} y={(gy + topOut) / 2 + 4}>
-          土被り {BOX.cover.toFixed(1)} m
-        </text>
-        <text x={xr + 10} y={Y(HGT) + 4}>
-          頂版 {BOX.tTop * 1000}
-        </text>
-        <text x={xr + 10} y={Y(HGT / 2) + 4}>
-          側壁 {BOX.tWall * 1000}
-        </text>
-        <text x={xr + 10} y={Y(0) + 4}>
-          底版 {BOX.tBot * 1000}
-        </text>
-        <text x={xr + 10} y={Y(0) + 20} fontSize={11} fill="#64748b">
-          (厚さ mm)
-        </text>
-      </g>
-    </svg>
-  );
-}
 
 function DocCard({ d, row, wide }: { d: Doc; row: Row; wide?: boolean }) {
   const isOpen = row.open.includes(d);
@@ -110,10 +423,29 @@ function DocCard({ d, row, wide }: { d: Doc; row: Row; wide?: boolean }) {
   );
 }
 
+const focusOf = (r: Row): Focus => ({
+  key: 'map-' + r.id,
+  caption: `${r.id} ${byId[r.id].t}`,
+  ...r.f,
+});
+
 export default function BMap() {
+  return (
+    <StructureProvider initial={focusOf(ROWS.find((r) => r.id === 'B2-3')!)}>
+      <MapBody />
+    </StructureProvider>
+  );
+}
+
+function MapBody() {
   const [sel, setSel] = useState('B2-3');
   const row = ROWS.find((r) => r.id === sel)!;
   const u = byId[sel];
+  const st = useStructure();
+  useEffect(() => {
+    st?.setFocus(focusOf(row));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel]);
   const chip = (d: Doc, tone: 'amber' | 'sky') => (
     <span key={d} className={`mr-1 mb-1 inline-block rounded px-1.5 py-0.5 text-[12.5px] font-bold ${tone === 'amber' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}`}>
       {DOCS[d][0]}
@@ -124,33 +456,9 @@ export default function BMap() {
       <p className={`text-sm font-bold ${partText.B}`}>第 2 部 B</p>
       <h1 className="mt-1 text-[24px] font-bold leading-snug">B シリーズの地図: 1 つの案件の成果品の、どこを見るか</h1>
       <p className="mt-3 text-[15px] leading-[1.8]">
-        B シリーズの単元は、同じ 1 つの案件の成果品を、それぞれ違う所から見る。案件は、道路の下を横断する 1 連の鉄筋コンクリートのボックスカルバート(架空)。単元を押すと、<b className="text-amber-700">開く物(●)</b>と<b className="text-sky-700">比べる物(◆)</b>が光る。
+        B シリーズの単元は、同じ 1 つの案件の成果品を、それぞれ違う所から見る。案件は、道路の下を横断する 1 連の鉄筋コンクリートのボックスカルバート(架空)。単元を押すと、
+        <b className="text-amber-700">開く物(●)</b>と<b className="text-sky-700">比べる物(◆)</b>が光る。下の現場の模型は、横になぞると回り、2 本指で拡大できる(⤢ で全画面)。鉄筋・地下水位・上載荷重は出し入れでき、コンクリートと土は半透明にできる。単元を押すと、模型もその単元で見る所を映す。
       </p>
-
-      <H2>案件</H2>
-      <div className="mt-3 grid gap-3 sm:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-lg border border-studio-600 bg-white p-2">
-          <CaseFig />
-        </div>
-        <table className="w-full self-start text-[13.5px]">
-          <tbody>
-            {[
-              ['名称', BOX.name],
-              ['形式', '1 連の RC ボックスカルバート(現場打ち)'],
-              ['内空', `幅 ${BOX.bIn.toFixed(1)} m × 高さ ${BOX.hIn.toFixed(1)} m`],
-              ['土被り', `${BOX.cover.toFixed(1)} m(上は道路)`],
-              ['材料', `コンクリート ${BOX.fck} N/mm²・鉄筋 SD345`],
-              ['付帯', '側壁に管の貫通の開口が 1 か所'],
-            ].map(([a, b]) => (
-              <tr key={a} className="border-b border-studio-700">
-                <th className="w-[4.5rem] py-1 pr-2 text-left align-top font-bold text-ink-dim">{a}</th>
-                <td className="py-1">{b}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-1 text-xs text-ink-dim">寸法・材料は説明のための例。</p>
 
       <H2>単元を選ぶ</H2>
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -163,7 +471,14 @@ export default function BMap() {
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {ROWS.filter((r) => byId[r.id].b === b).map((r) => (
-                <button key={r.id} type="button" onClick={() => setSel(r.id)} aria-pressed={sel === r.id} title={byId[r.id].t} className={`min-h-[32px] rounded-md border px-2 text-[13px] font-bold ${sel === r.id ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-studio-600 bg-white'}`}>
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setSel(r.id)}
+                  aria-pressed={sel === r.id}
+                  title={byId[r.id].t}
+                  className={`min-h-[32px] rounded-md border px-2 text-[13px] font-bold ${sel === r.id ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-studio-600 bg-white'}`}
+                >
                   {r.id}
                 </button>
               ))}
@@ -171,6 +486,8 @@ export default function BMap() {
           </div>
         ))}
       </div>
+
+      <StructurePanel title="現場の模型" />
 
       <div className="mt-3 rounded-xl border-2 border-emerald-600 bg-white px-3 py-3" aria-live="polite">
         <p className="text-[16px] font-bold">
@@ -222,7 +539,33 @@ export default function BMap() {
           {u.id} の解説へ →
         </a>
       </div>
-      <p className="mt-3 text-[13px] leading-relaxed text-ink-dim">誤りの例は、この案件の成果品に起こりうる誤りを、説明のために作ったもの。B2-3 では、計算書のページを開いて、仕込んだ誤りを実際に探せる。</p>
+      <H2>案件</H2>
+      <div className="mt-3">
+        <table className="w-full text-[13.5px]">
+          <tbody>
+            {[
+              ['名称', BOX.name],
+              ['形式', '1 連の RC ボックスカルバート(現場打ち)'],
+              ['内空', `幅 ${BOX.bIn.toFixed(1)} m × 高さ ${BOX.hIn.toFixed(1)} m`],
+              ['土被り', `${BOX.cover.toFixed(1)} m(上は道路)`],
+              ['材料', `コンクリート ${BOX.fck} N/mm²・鉄筋 SD345`],
+              ['付帯', '側壁に管の貫通の開口が 1 か所'],
+              ['地下水位', `地表から ${SITE.gwlDepth.toFixed(1)} m(調査の柱状図)`],
+              ['配筋', '主鉄筋 D16〜D19・配力筋 D13(模型の鉄筋は、見やすいよう少し太く描いた)'],
+            ].map(([a, b]) => (
+              <tr key={a} className="border-b border-studio-700">
+                <th className="w-[4.5rem] py-1 pr-2 text-left align-top font-bold text-ink-dim">{a}</th>
+                <td className="py-1">{b}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-1 text-xs text-ink-dim">寸法・材料・配筋・地下水位は説明のための例。</p>
+
+      <p className="mt-3 text-[13px] leading-relaxed text-ink-dim">
+        誤りの例は、この案件の成果品に起こりうる誤りを、説明のために作ったもの。B2-3 では、計算書のページを開いて、仕込んだ誤りを実際に探せる。
+      </p>
     </>
   );
 }
