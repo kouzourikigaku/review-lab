@@ -503,16 +503,16 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_KaBeta: { title: 'Ka(主働土圧係数)', short: '壁が土から離れる向きに少し動いたときの土圧係数。', body: 'ランキンの式で、背面の地表面が β で傾くとき Ka = cos β (cos β − √(cos²β − cos²φ))/(cos β + √(cos²β − cos²φ))。β = 0 で (1 − sin φ)/(1 + sin φ)。土圧は地表面に平行に働く。', see: ['earthPressure', 'applyCond'] },
   s_PaRet: { title: 'Pa(主働土圧の合力)', short: '擁壁の幅 1 m あたりに働く、背面の土の主働土圧の合計(kN/m)。', sym: 'Pa = ½ Ka γ H²', body: '働く高さは底から H/3。ランキンの式で地表面が傾くときは、地表面に平行に働く。', see: ['earthPressure'] },
   // --- B1-3 既設の現況・調査結果の反映 ---
-  s_fcore: { title: 'fi(コアの圧縮強度)', short: '既設のコンクリートから採ったコアの、1 本ずつの圧縮強度(N/mm²)。', body: '図B1.3-2 の初めの値は例題の 21.5・23.0・19.8。採取の位置・径・高さと直径の比で補正することがある。', see: ['coreTest'] },
+  s_fcore: { title: 'fi(コアの圧縮強度)', short: '既設のコンクリートから採ったコアの、1 本ずつの圧縮強度(N/mm²)。', body: '図B1.3-3 の初めの値は例題の 21.5・23.0・19.8。採取の位置・径・高さと直径の比で補正することがある。', see: ['coreTest'] },
   s_fbar: { title: 'f̄(コアの強度の平均)', short: 'コアの圧縮強度の平均(N/mm²)。', sym: 'f̄ = Σfi / n', see: ['coreTest'] },
   s_sdev: { title: 's(標準偏差)', short: 'コアの強度のばらつきの大きさ(N/mm²)。', sym: 's = √(Σ(fi − f̄)² / (n − 1))', body: '本数が少ないときは n − 1 で割る(不偏分散の平方根)。本数が少ないほど、s そのものも確かでない。', see: ['coreTest'] },
   s_ncore: { title: 'n(コアの本数)', short: '強度を調べたコアの本数。', body: '少ないと、平均・標準偏差の確からしさが低い。採取の本数と位置は、構造物の大きさ・打設の区分・劣化の分布から決める。', see: ['coreTest'] },
   s_fck: { title: "f'c(設計基準強度)", short: '設計で基準にしたコンクリートの圧縮強度(N/mm²)。竣工図に書かれた値。', body: '既設の構造物の実際の強度を表すとは限らない。実測の値と区別して扱う。', see: ['coreTest', 'adoptValue'] },
-  s_tpave: { title: 't(舗装の厚さ)', short: '床版の上の舗装の厚さ(m)。', body: '舗装の補修で打ち重ねると、竣工図より厚くなっていることがある。図B1.3-1 では竣工図 75 mm。', see: ['asBuilt'] },
-  s_bshare: { title: 'b(受け持つ幅)', short: '1 本の桁が受け持つ床版・舗装の幅(m)。', body: '図B1.3-1 では桁の間隔 3.0 m(例の値)。', see: ['asBuilt'] },
-  s_gpave: { title: 'γ(舗装の単位体積重量)', short: '舗装 1 m³ の重さ(kN/m³)。', body: '図B1.3-1 ではアスファルト舗装の例として 22.5 kN/m³。適用する基準の値で確かめる。', see: ['asBuilt'] },
-  s_w0g: { title: 'w0(舗装以外の死荷重)', short: '1 本の桁が受ける、桁・床版・高欄などの重さ(kN/m)。', body: '図B1.3-1 では 60 kN/m(例の値)。', see: ['deadLoad'] },
-  s_Lgir: { title: 'L(支間)', short: '単純桁の支点の間の長さ(m)。', body: '図B1.3-1 では 20 m(例の値)。', see: ['sectionForce'] },
+  s_tpave: { title: 't(舗装の厚さ)', short: '床版の上の舗装の厚さ(m)。', body: '舗装の補修で打ち重ねると、竣工図より厚くなっていることがある。図B1.3-2 では竣工図 75 mm。', see: ['asBuilt'] },
+  s_bshare: { title: 'b(受け持つ幅)', short: '1 本の桁が受け持つ床版・舗装の幅(m)。', body: '図B1.3-2 では桁の間隔 3.0 m(例の値)。', see: ['asBuilt'] },
+  s_gpave: { title: 'γ(舗装の単位体積重量)', short: '舗装 1 m³ の重さ(kN/m³)。', body: '図B1.3-2 ではアスファルト舗装の例として 22.5 kN/m³。適用する基準の値で確かめる。', see: ['asBuilt'] },
+  s_w0g: { title: 'w0(舗装以外の死荷重)', short: '1 本の桁が受ける、桁・床版・高欄などの重さ(kN/m)。', body: '図B1.3-2 では 60 kN/m(例の値)。', see: ['deadLoad'] },
+  s_Lgir: { title: 'L(支間)', short: '単純桁の支点の間の長さ(m)。', body: '図B1.3-2 では 20 m(例の値)。', see: ['sectionForce'] },
   // --- B2-1 設計条件・荷重・材料定数の照査 ---
   s_Hwb: { title: 'H(壁の深さ)', short: '土と水に接する壁の、地表から下端までの深さ(m)。', body: '例題では 4 m。土圧・水圧は、この深さの点の値を比べている。', see: ['earthPressure', 'hydro'] },
   s_pwall: { title: 'p(壁に働く圧力)', short: '壁の深さ H の点に働く、土圧と水圧の合計(kPa)。', body: '地下水位より下では、土の重さは水中単位体積重量 γ\' で数え、水の重さは水圧として別に足す。飽和単位体積重量で土圧を出して水圧も足すと、水を二度数える。', see: ['earthPressure', 'doubleCount'] },
@@ -1074,9 +1074,9 @@ export const OVER_PERF: SymOverride = { delta: 's_dresp', alpha: 's_alphaPL' };
 export const OVER_LIFE: SymOverride = { r: 's_rperf', t: 's_tsvc', t0: 's_t0deg', c: 's_cdeg' };
 /** B1-2: β = 背面の地表面の傾き、H = 擁壁の高さ、Ka・Pa = 傾いた地表面の主働土圧(図B1.2-3) */
 export const OVER_B12: SymOverride = { beta1: 's_betaBf', H: 's_Hret', Ka: 's_KaBeta', Pa: 's_PaRet' };
-/** B1-3: fi = コアの強度、s = 標準偏差、n = 本数、f'c = 設計基準強度(図B1.3-2) */
+/** B1-3: fi = コアの強度、s = 標準偏差、n = 本数、f'c = 設計基準強度(図B1.3-3) */
 export const OVER_CORE: SymOverride = { fi: 's_fcore', s: 's_sdev', n: 's_ncore', fc: 's_fck' };
-/** B1-3: t = 舗装の厚さ、b = 受け持つ幅、γ = 舗装の単位体積重量、L = 支間(図B1.3-1) */
+/** B1-3: t = 舗装の厚さ、b = 受け持つ幅、γ = 舗装の単位体積重量、L = 支間(図B1.3-2) */
 export const OVER_PAVE: SymOverride = { t: 's_tpave', b: 's_bshare', gs: 's_gpave', L: 's_Lgir' };
 /** B2-1: H = 壁の深さ、p = 壁に働く圧力、Wc = 中の水の重さ、q = 底面の地盤の反力 */
 export const OVER_B21: SymOverride = { H: 's_Hwb', p: 's_pwall', Wc: 's_Wcont', q: 's_qbox' };

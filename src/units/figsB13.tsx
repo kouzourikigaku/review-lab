@@ -45,7 +45,7 @@ function spread(ys: number[], gap: number) {
 }
 
 // ======================================================================
-/** 図B1.3-2: コアの圧縮強度と、採用する強度(コアの点をつかんで上下に動かす) */
+/** 図B1.3-3: コアの圧縮強度と、採用する強度(コアの点をつかんで上下に動かす) */
 export function CoreFig() {
   const [f, setF] = useState<number[]>([...CORE.f]);
   const [rule, setRule] = useState<Rule>('meanS');
@@ -80,7 +80,7 @@ export function CoreFig() {
   ];
   const ly = spread(lines.map((l) => Y(l.v) + 4), 15);
   return (
-    <Fig n="B1.3-2" title="コアの強度から、採用する強度を決める" caption="既設の鉄筋コンクリートから採ったコア 3 本の圧縮強度(初めは例題の値)。採用の決め方は例で、どれを使うかは適用する診断・照査の基準と、本数・採取の位置で確かめること。">
+    <Fig n="B1.3-3" title="コアの強度から、採用する強度を決める" caption="既設の鉄筋コンクリートから採ったコア 3 本の圧縮強度(初めは例題の値)。採用の決め方は例で、どれを使うかは適用する診断・照査の基準と、本数・採取の位置で確かめること。">
       <p className="text-[13px] text-ink-dim">コアの ○ をつかんで上下に動かすと、強度が変わる。採用の決め方を選ぶと、採用する線が太くなる。</p>
       <Seg value={rule} options={(['design', 'mean', 'meanS'] as Rule[]).map((k) => [k, RULE_NAME[k]] as [Rule, string])} onChange={setRule} />
       <svg ref={svg} viewBox="0 30 480 265" className="mt-1 w-full select-none" style={{ touchAction: 'pinch-zoom' }} role="group" aria-label="コアの強度と採用する強度">
@@ -141,7 +141,7 @@ export function CoreFig() {
 }
 
 // ======================================================================
-/** 図B1.3-1: 竣工図と現況の舗装の厚さの違い(舗装の上面をつかんで上下に動かす) */
+/** 図B1.3-2: 竣工図と現況の舗装の厚さの違い(舗装の上面をつかんで上下に動かす) */
 export function PaveFig() {
   const [tmm, setTmm] = useState(150);
   const svg = useRef<SVGSVGElement>(null);
@@ -175,7 +175,7 @@ export function PaveFig() {
     note: '死荷重の曲げだけの比。活荷重を足した全体の曲げでは、比は小さくなるが、余裕が少ない部材では効く。',
   };
   return (
-    <Fig n="B1.3-1" title="竣工図と現況の違い: 舗装の打ち重ねで、死荷重が増えている" caption={`単純桁の橋の 1 本の桁(支間 ${PAVE.L} m)の模式。舗装以外の死荷重・単位体積重量・幅は例の値。断面の図は、舗装の厚さを縦に誇張している。曲げの棒の長さは曲げに比例。`}>
+    <Fig n="B1.3-2" title="竣工図と現況の違い: 舗装の打ち重ねで、死荷重が増えている" caption={`単純桁の橋の 1 本の桁(支間 ${PAVE.L} m)の模式。舗装以外の死荷重・単位体積重量・幅は例の値。断面の図は、舗装の厚さを縦に誇張している。曲げの棒の長さは曲げに比例。`}>
       <p className="text-[13px] text-ink-dim">舗装の上面の ○ をつかんで上下に動かすと、現況の舗装の厚さが変わる。</p>
       <svg ref={svg} viewBox="0 30 480 290" className="mt-1 w-full select-none" style={{ touchAction: 'pinch-zoom' }} role="group" aria-label="舗装の厚さと死荷重の曲げ">
         {/* 幅 */}
