@@ -239,9 +239,9 @@ export function FlowFig() {
     <>
       <p>
         道路の下 {BOX.cover.toFixed(1)} m に埋まった、内空 {BOX.bIn.toFixed(1)}{" "}
-        × {BOX.hIn.toFixed(1)} m の箱。電算は、この箱を
-        <b>部材の中心線の四角い骨組</b>
-        (赤の点線)に置き換えて解く。骨組の寸法は、内空に部材の厚さの半分ずつを足した値。
+        × {BOX.hIn.toFixed(1)} m の箱。電算は、これを
+        <b>部材の中心線の骨組</b>
+        (赤の点線)に置き換えて解く。寸法は、内空 + 部材の厚さの半分ずつ。
       </p>
       <CalcExpr
         id={own("L")}
@@ -264,9 +264,9 @@ export function FlowFig() {
     </>,
     <>
       <p>
-        頂版には、上の土の重さ・車の荷重(活荷重)・頂版の自重がかかる。土は、
+        頂版には、上の土・車の荷重(活荷重)・頂版の自重がかかる。土は
         <b>
-          地下水位(GL−{BOX.gwl.toFixed(1)} m)より上は 18、下は水を含んだ 19
+          地下水位(GL−{BOX.gwl.toFixed(1)} m)より上を 18、下を水を含んだ 19
           kN/m³
         </b>{" "}
         で数える。
@@ -294,7 +294,8 @@ export function FlowFig() {
       />
       <p className="mt-1.5">
         幅 {SPAN} m で <ValB how={dv.top}>{f1(dv.wTop)} kN</ValB>(奥行き 1 m
-        あたり)。
+        あたり)。19 は、水の中の土 9.2 と水 9.8 の和(19 = 9.2 + 9.8)。図B2.3-2
+        の直した計算書のように、土 9.2 と水圧 9.8 に分けて書いても合計は同じ。
       </p>
     </>,
     <>
@@ -331,15 +332,16 @@ export function FlowFig() {
     </>,
     <>
       <p>
-        下向きの合計を、底版の下から押し返す。
+        下向きの合計を、底版の下から押し返す(地盤反力)。
         <ValB how={dv.up}>{f2(ld.react)} kN/m²</ValB> × {SPAN} m =
-        下向きの合計。この案件では箱が水の中にあるので、押し返す力の一部は
+        下向きの合計。箱は水の中にあるので、その一部は
         <b>水圧(浮力)</b>
         で、残りを地盤が受け持つ(図面の青い部分)。
       </p>
       <p className="mt-1.5">
-        <b>計算書でも、荷重の合計と反力の合計が等しいかを最初に見る。</b>
-        浮力が重さを超えないか(浮き上がり)は、別に照査する(
+        計算書では、この地盤反力も<b>荷重として入れる</b>
+        。だから荷重の合計は 0 になり、骨組を止める仮の支点の反力も 0
+        になるはず(図B2.3-2 の手順 3)。浮き上がりは別に照査する(
         <a href="#B3-8" className="font-bold text-comp underline">
           B3-8
         </a>
@@ -349,8 +351,8 @@ export function FlowFig() {
     <>
       <p>
         側壁を横から押す力は、<b>土が押す力(土圧)</b>と<b>水が押す力(水圧)</b>
-        の和。電算の骨組では、頂版の中心線から底版の中心線までの側壁に、台形の分布でかける。上端の値の求め方を、4
-        つの手順で追う(下端も同じ)。
+        の和。骨組では、頂版の中心線から底版の中心線までの側壁に、台形でかける。上端の値を
+        4 つの手順で求める(下端も同じ)。
       </p>
       <Sub n="1" title="深さ z を決める(骨組の端の高さ)">
         <CalcExpr
@@ -371,8 +373,8 @@ export function FlowFig() {
         title="深さ z の、土の縦の有効な重さ(断面 1 m² の土の柱の重さ)"
       >
         <p className="text-[13px] text-ink-dim">
-          地表の活荷重 + 水位より上の土 +
-          水位より下の土(水の中の土は浮力の分だけ軽い: 19 − 9.8 = 9.2)
+          活荷重 + 水位より上の土 + 水位より下の土(浮力の分だけ軽い: 19 − 9.8 =
+          9.2)
         </p>
         <CalcExpr
           id={own("sv")}
@@ -393,7 +395,7 @@ export function FlowFig() {
       <Sub n="3" title="横へ向け直す(静止土圧係数 K0 を掛ける)">
         <CalcExpr
           id={own("pe")}
-          toks={[T("0.5", "K0"), ` × ${f2(zT.sv)} = ${f2(zT.pe)} kN/m²`]}
+          toks={[T("0.5", "K0"), ` × ${f2(zT.sv)} = ${f3(zT.pe)} kN/m²`]}
         />
       </Sub>
       <Sub
@@ -406,11 +408,11 @@ export function FlowFig() {
             T("9.8", "gw"),
             " × ",
             T(f3(zT.h2), "h2Top"),
-            ` = ${f2(zT.u)} kN/m²`,
+            ` = ${f3(zT.u)} kN/m²`,
           ]}
         />
         <p className="mt-1">
-          横の圧力(上端)= {f2(zT.pe)} + {f2(zT.u)} ={" "}
+          横の圧力(上端)= {f3(zT.pe)} + {f3(zT.u)} ={" "}
           <ValB how={dv.side("top")}>{f2(zT.p)} kN/m²</ValB>。同じ手順で下端(z =
           5.050、水位から 3.550)は{" "}
           <ValB how={dv.side("bot")}>{f2(zB.p)} kN/m²</ValB>
@@ -432,13 +434,13 @@ export function FlowFig() {
             " + ",
             T("18", "gt"),
             " × ",
-            T("2.17", "zTop"),
+            T("2.175", "zTop"),
             ` ) = ${f2(dry.ld.pTop)}`,
           ]}
         />
         <p className="mt-1 text-[13.5px] leading-relaxed">
-          手順 2 で土を<b>全部 18 kN/m³</b> で数え、手順 4 の
-          <b>水圧を入れていない</b>(地下水を考えていない)。上端{" "}
+          土を<b>全部 18 kN/m³</b> で数え、
+          <b>水圧も入れていない</b>(地下水を考えていない)。上端{" "}
           {f2(dry.ld.pTop)}・下端 {f2(dry.ld.pBot)} は、正しくは {f2(zT.p)}・
           {f2(zB.p)}
           (下端で約 {(zB.p / dry.ld.pBot).toFixed(2)}{" "}
@@ -447,7 +449,7 @@ export function FlowFig() {
           <a href="#B1-3" className="font-bold text-comp underline">
             B1-3
           </a>{" "}
-          で照合する誤り。2.17 は 2.175 を丸めた値。
+          で照合する誤り。
         </p>
       </div>
     </>,
@@ -469,7 +471,7 @@ export function FlowFig() {
           +{f1(mp.botMax)}
         </ValB>{" "}
         kN·m。<b>左右対称の構造と荷重なので、図も左右対称になる。</b>
-        この形と値を覚えておくと、計算書の誤りが見える(図B2.3-2)。
+        この形と値が、計算書を見るときの比べる物になる(図B2.3-2)。
       </p>
     </>,
   ];
@@ -603,7 +605,7 @@ function MiniDrawing() {
 }
 
 function MPage({ fixed, ghost }: { fixed: boolean; ghost: boolean }) {
-  const r = boxFrame(fixed ? {} : { thick: true, live: true, side: true });
+  const r = boxFrame(fixed ? {} : RECEIVED);
   const good = boxFrame();
   const mp = mPoints(r.members);
   const k = 50;
@@ -683,7 +685,6 @@ export function TraceFig() {
   const own = `trace-${st}-${open[st]}-${fixed}-${fixed ? "wet" : "dry"}`;
   const lo = `trace-${st}`; // 場所の札の持ち主
   const soW = soilOnTop(false);
-  const r2 = (v: number) => (Math.round(v * 100 + 1e-9) / 100).toFixed(2); // 8.575 → 8.58
   const s1 = ldW.sTop;
   const s2 = ldW.sBot;
   const NXY: [number, number][] = [
@@ -725,6 +726,10 @@ export function TraceFig() {
       f2(ldW.top) +
       "(図B2.3-1 ②)。",
   };
+  const vSum = recv.R.V0 + recv.R.V1;
+  const vHalf = vSum / 2;
+  const vRot = recv.R.V1 - vHalf;
+  const arm = (vRot * SPAN) / -recv.R.H0;
   const dV: Derivation = {
     title: `鉛直の反力の合計 = ${f1(recv.R.V0 + recv.R.V1)} kN`,
     lines: [
@@ -741,6 +746,9 @@ export function TraceFig() {
     ],
     note: "片側の土圧が 0 なら差は 1 倍、向きが逆なら 2 倍になる。2 倍なので、片側の土圧の向きが逆に入っている。",
   };
+  // 4.1 の表で、符号が直した値と逆の数字(答え合わせの後に太字)
+  const sgn = (v: number) =>
+    open[4] && !fixed ? <b className="text-rose-700">{f1(v)}</b> : f1(v);
   const look = (items: ReactNode[]) => (
     <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13.5px] leading-relaxed">
       {items.map((x, i) => (
@@ -765,7 +773,7 @@ export function TraceFig() {
                 f3(NXY[n][0]),
                 f3(NXY[n][1]),
               ])}
-              mark={[2]}
+              mark={[0, 1, 2, 3]}
             />
             <DocTable
               head={["部材", "名称", "節点", "厚さ t (m)"]}
@@ -801,15 +809,15 @@ export function TraceFig() {
       look: look(["節点の座標(骨組の寸法)", "部材ごとの厚さ"]),
       compare: look([
         <>
-          一般図の寸法。骨組の幅 = 内空 3.000 + 側壁 0.350 = 3.350、高さ = 内空
-          2.500 + 頂版 0.350/2 + 底版 0.400/2 = 2.875
+          一般図の寸法。幅 = 内空 3.000 + 側壁 0.350 = 3.350、高さ = 内空 2.500
+          + 頂版 0.350/2 + 底版 0.400/2 = 2.875
         </>,
       ]),
       find: (
         <>
-          <Mark n="!" tone="red" /> 座標は合っているが、
-          <b>底版の厚さが 0.350</b>(一般図は 400 mm)。高さ 2.875 は底版 400 mm
-          で計算しているので、断面の表の入力の誤り。底版の曲げの剛さは
+          <Mark n="!" tone="red" /> 受け取った計算書では、座標は合っているが
+          <b>底版の厚さが 0.350</b>(一般図は 400 mm)。高さ 2.875 は 400 mm
+          で出しているので、部材の表だけの入力の誤り。底版の曲げの剛さが
           (350/400)³ ≒ 0.67 倍になり、隅の曲げの分担が変わる。
         </>
       ),
@@ -848,7 +856,7 @@ export function TraceFig() {
                   <>
                     自重 {T2("24.5", "gc")}×{T2("0.35", "tTop")}
                   </>,
-                  r2(ldW.selfTop),
+                  f2(ldW.selfTop),
                 ],
                 ["", "計 (kN/m²)", f2(ldW.top)],
                 [
@@ -858,14 +866,14 @@ export function TraceFig() {
                     {T2("18", "gt")}×{f2(s1.h1)}+{T2("9.2", "gE")}×
                     {T2(f3(s1.h2), "h2Top")})
                   </>,
-                  f2(s1.pe),
+                  f3(s1.pe),
                 ],
                 [
                   "",
                   <>
                     水圧 上端 {T2("9.8", "gw")}×{T2(f3(s1.h2), "h2Top")}
                   </>,
-                  f2(s1.u),
+                  f3(s1.u),
                 ],
                 [
                   "",
@@ -874,14 +882,14 @@ export function TraceFig() {
                     {T2("18", "gt")}×{f2(s2.h1)}+{T2("9.2", "gE")}×
                     {T2(f3(s2.h2), "h2Bot")})
                   </>,
-                  f2(s2.pe),
+                  f3(s2.pe),
                 ],
                 [
                   "",
                   <>
                     水圧 下端 {T2("9.8", "gw")}×{T2(f3(s2.h2), "h2Bot")}
                   </>,
-                  f2(s2.u),
+                  f3(s2.u),
                 ],
                 [
                   "",
@@ -893,7 +901,7 @@ export function TraceFig() {
                   <>
                     自重 {T2("24.5", "gc")}×{T2("0.35", "tWall")} (kN/m)
                   </>,
-                  r2(ldW.selfWall),
+                  f2(ldW.selfWall),
                 ],
                 [
                   "底版",
@@ -936,7 +944,7 @@ export function TraceFig() {
                   "側壁",
                   <>
                     土圧 上端 {T2("0.5", "K0")}×({T2("10", "q")}+
-                    {T2("18", "gt")}×{T2("2.17", "zTop")})
+                    {T2("18", "gt")}×{T2("2.175", "zTop")})
                   </>,
                   f2(ldR.pTop),
                 ],
@@ -944,7 +952,7 @@ export function TraceFig() {
                   "",
                   <>
                     土圧 下端 {T2("0.5", "K0")}×({T2("10", "q")}+
-                    {T2("18", "gt")}×{T2("5.05", "zBot")})
+                    {T2("18", "gt")}×{T2("5.050", "zBot")})
                   </>,
                   f2(ldR.pBot),
                 ],
@@ -958,49 +966,54 @@ export function TraceFig() {
                 ["底版", <>自重 {T2("24.5", "gc")}×0.35</>, f2(ldR.selfBot)],
                 ["", "地盤反力 (kN/m²)", f2(ldR.react)],
               ]}
-              mark={[0, 1, 2, 3, 4]}
-              bad={open[1] ? [0, 2, 3, 4, 6] : []}
+              mark={[0, 1, 2, 3, 4, 5, 6, 7]}
+              bad={open[1] ? [0, 2, 3, 4, 6, 7] : []}
             />
           )}
           <p className="mt-1.5 text-[11.5px] text-slate-500">
-            紫の下線の数字は、押すと意味と出どころが出る(計算書の実物には無い、この教材の印)。
+            紫の下線の数字は、押すと意味と出どころが出る(教材の印)。
           </p>
           <ParamCardFor owner={own} />
         </DocPage>
       ),
       look: look([
-        "頂版にかかる荷重の内訳と合計",
-        "側壁の土圧の式(どの数が、何から来ているか)",
+        "頂版の荷重の内訳と合計",
+        "側壁の土圧の式(どの数が何から来ているか)",
+        "底版の自重と地盤反力",
       ]),
       compare: look([
         "自分で数えた荷重(土・活荷重・自重)",
         "同じ表のほかの欄(土圧の式に何が入っているか)",
-        "設計条件書・調査の柱状図(地下水位 GL−1.5 m)",
+        "設計条件書・柱状図(地下水位 GL−1.5 m)",
       ]),
       find: (
         <>
-          <Mark n="!" tone="red" /> 頂版の計が 44.58 で、
-          <b>活荷重 10 kN/m² が無い</b>。手で数えると{" "}
-          <ValB how={dLive}>{f2(ldG.top)}</ValB>。側壁の土圧の式には活荷重 10
-          が入っているので、入れ忘れと分かる。底版の自重も 0.35 m
-          で数えている(手順 1 と同じ誤り)。
+          受け取った計算書では:
           <br />
-          <Mark n="!" tone="red" /> 頂版の上の土にも、側壁の土圧の式にも
-          <b>地下水が無い</b>
-          。頂版の上の土は、水位(GL−1.5 m)より下の {f2(soW.h2)} m
-          を、浮力を引いた 9.2 kN/m³ で数え、水圧 9.8 × {f2(soW.h2)} を足す(18 ×{" "}
-          {f2(soW.h1)} + 9.2 × {f2(soW.h2)} + 9.8 × {f2(soW.h2)} = {f2(soW.w)}
-          。受け取った計算書は 18 × 2.00 =
-          36.00)。縦の重さは土と水の合計なので、頂版では差が小さい。側壁は、土を全部
-          18 kN/m³ で数え、水圧も足していない(水圧には K0
-          を掛けないので、差が大きい)。柱状図の地下水位は GL−1.5 m
-          で、箱は水の中にある。直すと上端 {f2(ldW.pTop)}・下端 {f2(ldW.pBot)}{" "}
-          kN/m²(図B2.3-1 ⑤)。
-          釣り合いでは見えない(左右とも同じだけ抜けている)ので、設計条件との照合でしか見つからない(
+          <Mark n="!" tone="red" /> 頂版の計が {f2(ldR.top)} で、
+          <b>活荷重 10 kN/m² が無い</b>(手で数えると{" "}
+          <ValB how={dLive}>{f2(ldG.top)}</ValB>)。側壁の土圧の式には 10
+          が入っているので、入れ忘れと分かる。
+          <br />
+          <Mark n="!" tone="red" /> 底版の自重を <b>0.35 m</b> で数えている(手順
+          1 と同じ誤り)。
+          <br />
+          <Mark n="!" tone="red" /> 頂版の土にも側壁の土圧にも
+          <b>地下水が無い</b>。柱状図の水位は GL−1.5 m
+          で、箱は水の中にある。頂版の土は、水位より下の {f2(soW.h2)} m
+          を浮力を引いた 9.2 で数え、水圧 9.8 を足す(18 × {f2(soW.h1)} + 9.2 ×{" "}
+          {f2(soW.h2)} + 9.8 × {f2(soW.h2)} = {f2(soW.w)}。計算書は 18 × 2.00 =
+          36.00)。縦は土と水の合計なので差は小さいが、横は水圧に K0
+          を掛けないので差が大きい(直すと上端 {f2(ldW.pTop)}・下端{" "}
+          {f2(ldW.pBot)} kN/m²、図B2.3-1
+          ⑤)。左右とも同じだけ抜けているので釣り合いでは見えず、設計条件との照合で見つける(
           <a href="#B1-3" className="font-bold text-comp underline">
             B1-3
           </a>
           )。
+          <br />
+          <Mark n="!" tone="red" /> 地盤反力 {f2(ldR.react)}{" "}
+          も、底版の自重と地下水の誤りを引き継いでいる(直すと {f2(ldW.react)})。
         </>
       ),
     },
@@ -1008,9 +1021,8 @@ export function TraceFig() {
       page: (
         <DocPage chap="3.5" title="支点の反力(仮の支点)" page="3-5">
           <p className="mt-1 text-[11.5px] text-slate-500">
-            底版の地盤反力は荷重として入れ、骨組が動かないよう、節点
-            1(ピン)・節点 2(ローラー) に仮の支点を置いた。図の ○ は節点、□
-            は部材の番号。
+            地盤反力は荷重として入れ、節点 1(ピン)・節点 2(ローラー)
+            に仮の支点を置いた。○ = 節点、□ = 部材の番号。
           </p>
           <div className="mx-auto max-w-[540px]">
             <ModelDiagram calc={fixed ? "fixed" : "recv"} react />
@@ -1030,8 +1042,8 @@ export function TraceFig() {
               なぜ 3 つとも 0 になるはずか(合計だけでなく、1 つずつ)
             </p>
             <p className="mt-0.5">
-              この骨組は、上からの荷重も、底版を下から押し返す地盤反力も、左右の土圧・水圧も、全部を「荷重」として入れてある。仮の支点は、計算のために骨組が動き出さないよう止めているだけで、荷重を受け持つ役ではない。反力は
-              3 つ(H1・V1・V2)だけなので、骨組全体の釣り合いの 3 本の式で 1
+              上からの荷重も、地盤反力も、左右の土圧・水圧も、全部「荷重」として入れてある。仮の支点は、骨組が動き出さないよう止めているだけで、荷重を受け持たない。反力
+              3 つ(H1・V1・V2)は、釣り合いの 3 本の式で 1
               つずつ決まる(いま表示中の計算書の値):
             </p>
             <ul className="mt-1 space-y-0.5 pl-1 font-mono text-[12.5px] tabular-nums">
@@ -1049,43 +1061,47 @@ export function TraceFig() {
               </li>
             </ul>
             <p className="mt-1">
-              ΣPx・ΣPy・ΣM1 は、入れた荷重の水平の合計・鉛直の合計・節点 1
-              の回りの回す力の合計。荷重が左右・上下・回転の 3
-              つとも釣り合っていれば、右辺が全部 0 なので、反力も 1 つずつ
-              0。合計だけ 0 で、V1 = +50・V2 = −50
-              のようになるのは、上下は釣り合っても、箱を回そうとする荷重が残っているとき。
+              ΣPx・ΣPy・ΣM1 = 入れた荷重の水平の合計・鉛直の合計・節点 1
+              の回りの回す力の合計。3 つとも釣り合っていれば、反力も 1 つずつ
+              0。合計だけ 0 で V1 = +50・V2 = −50
+              のようになるのは、箱を回す荷重が残っているとき。
             </p>
             <p className="mt-1 text-slate-600">
               地盤をばねで支える計算(
               <a href="#B3-3" className="font-bold text-comp underline">
                 B3-3
               </a>
-              )や、梁を支点で支える計算(図B2.3-7)では、支点が荷重を受け持つので、反力は
-              1 つずつは 0
-              にならず、合計が荷重の合計になる。どちらの考え方かは、3.1
-              のモデル図で分かる(図B2.3-3)。
+              )や、梁を支点で支える計算(図B2.3-7)では、支点が荷重を受け持つので、反力の合計が荷重の合計になる。どちらの考え方かは
+              3.1 のモデル図で分かる(図B2.3-3)。
             </p>
           </div>
         </DocPage>
       ),
-      look: look([
-        "仮の支点の反力を 1 つずつ(節点 1 の H1・V1、節点 2 の V2)と、合計",
-      ]),
+      look: look(["仮の支点の反力 H1・V1・V2 を 1 つずつと、合計"]),
       compare: look([
-        "3 つとも 0(合計だけでなく 1 つずつ。理由は表の下の青い枠)",
-        "図B2.3-1 の荷重の合計・土圧の合力",
+        "3 つとも 0(理由は表の下の青い枠)",
+        "図B2.3-1 の荷重・土圧の合力",
       ]),
       find: (
         <>
-          <Mark n="!" tone="red" /> 0 にならない。鉛直の{" "}
-          <ValB how={dV}>{f1(recv.R.V0 + recv.R.V1)} kN</ValB> は活荷重 10 ×
-          3.35 = 33.5 kN と一致(手順 2 の誤り)。水平の{" "}
-          <ValB how={dH}>{f1(recv.R.H0)} kN</ValB> は、片側の土圧の合力 {f1(Hs)}{" "}
-          kN のちょうど 2 倍で、<b>右の側壁の土圧の向きが逆</b>
-          に入っている。荷重の表(手順
-          2)は正しく見えても、入力が違えば、ここで分かる。「直した計算書」に切り替えると、すべて
-          0 になる。V1・V2 も 1 つずつ 0
-          でないのは、回転も釣り合っていないから(左右の土圧が同じ向きに押すので、箱を回す向きの力も残る)。
+          <Mark n="!" tone="red" /> 受け取った計算書では 3 つとも 0 にならない。
+          <br />
+          水平の H1 = <ValB how={dH}>{f2(recv.R.H0)} kN</ValB>
+          は、片側の土圧の合力 {f2(Hs)} kN のちょうど 2 倍。
+          <b>右の側壁の土圧の向きが逆</b>で、左右が同じ向きに押している。
+          <br />
+          鉛直の合計 <ValB how={dV}>{f2(vSum)} kN</ValB> は、活荷重 10 × {SPAN}{" "}
+          = {f2(BOX.live * SPAN)} kN の抜け(手順 2)。
+          <br />
+          V1・V2 は 2 つの分の和: V1 = {f2(vHalf)} − {f2(vRot)} ={" "}
+          {f2(recv.R.V0)}、V2 = {f2(vHalf)} + {f2(vRot)} = {f2(recv.R.V1)}。
+          {f2(vHalf)} は活荷重の抜けの半分ずつ。±{f2(vRot)} は、同じ向きの土圧{" "}
+          {f2(-recv.R.H0)} kN(合力の高さは底版から約 {f2(arm)} m)が箱を回す力{" "}
+          {f2(vRot * SPAN)} kN·m を、{SPAN} m
+          離れた左右の支点が逆向きに受けた分(
+          {f2(vRot * SPAN)} ÷ {SPAN} = {f2(vRot)})。
+          <br />
+          「直した計算書」に切り替えると、3 つとも 0 になる。
         </>
       ),
     },
@@ -1096,15 +1112,15 @@ export function TraceFig() {
         </DocPage>
       ),
       look: look(["曲げモーメント図の形(左右対称か、隅と中央の符号)"]),
-      compare: look(["図B2.3-1 の形(左右対称、隅は負・中央は正)"]),
+      compare: look(["図B2.3-1 ⑥ の形(左右対称、隅は負・中央は正)"]),
       find: (
         <>
-          <Mark n="!" tone="red" /> 左右対称の構造と荷重なのに、
-          <b>図が左右で違う</b>。右下の隅は内側が引張(+{f1(mr.br)})、左上の隅も
-          +{f1(mr.tl)}{" "}
-          で、隅が負になる形と合わない。版の中の最大の位置も中央からずれている(頂版{" "}
-          {f2(mr.topX)} m、底版 {f2(mr.botX)} m。中央は {f2(SPAN / 2)}{" "}
-          m)。数値を読む前に、形で誤りが分かる。
+          <Mark n="!" tone="red" />{" "}
+          受け取った計算書では、左右対称の構造と荷重なのに
+          <b>図が左右で違う</b>。右下の隅 +{f1(mr.br)}・左上の隅 +{f1(mr.tl)}{" "}
+          は内側が引張で、隅が負になる形と合わない。版の正の最大の位置も、中央(左の隅から{" "}
+          {f3(SPAN / 2)} m)からずれている(頂版 {f3(mr.topX)} m・底版{" "}
+          {f3(mr.botX)} m)。数値を読む前に、形で分かる。
         </>
       ),
     },
@@ -1115,38 +1131,46 @@ export function TraceFig() {
             head={["位置", "計算書", "直した値"]}
             rows={[
               [
-                posTok("頂版 中央", [SPAN / 2, HGT]),
+                posTok("頂版 正の最大", [(fixed ? mg : mr).topX, HGT]),
                 f1(mr.topMax),
                 f1(mg.topMax),
               ],
-              [posTok("頂版 左の隅", [0, HGT]), f1(mr.tl), f1(mg.tl)],
+              [posTok("頂版 左の隅", [0, HGT]), sgn(mr.tl), f1(mg.tl)],
               [posTok("頂版 右の隅", [SPAN, HGT]), f1(mr.tr), f1(mg.tr)],
               [
-                posTok("底版 中央", [SPAN / 2, 0]),
+                posTok("底版 正の最大", [(fixed ? mg : mr).botX, 0]),
                 f1(mr.botMax),
                 f1(mg.botMax),
               ],
               [posTok("底版 左の隅", [0, 0]), f1(mr.bl), f1(mg.bl)],
-              [posTok("底版 右の隅", [SPAN, 0]), f1(mr.br), f1(mg.br)],
+              [posTok("底版 右の隅", [SPAN, 0]), sgn(mr.br), f1(mg.br)],
             ]}
             mark={[0, 1, 2, 3, 4, 5]}
-            bad={open[4] && !fixed ? [1, 5] : []}
+            bad={open[4] && !fixed ? [0, 1, 2, 3, 4, 5] : []}
           />
+          <p className="mt-1 text-[11.5px] text-slate-500">
+            正の最大の位置は、受け取った計算書 頂版 {f3(mr.topX)}・底版{" "}
+            {f3(mr.botX)} m、直した計算書 {f3(mg.topX)}・{f3(mg.botX)}{" "}
+            m(左の隅から)。
+          </p>
         </DocPage>
       ),
       look: look([
         "照査(4 章)に使った値が、3 章のどの出力から来たか",
         "値の大きさと符号",
       ]),
-      compare: look(["直した計算の値"]),
+      compare: look(["直した値の列"]),
       find: (
         <>
-          <Mark n="!" tone="red" /> 誤りで値が大きくなる所(頂版の中央{" "}
-          {f1(mr.topMax)}、底版の左の隅 {f1(mr.bl)})と、
+          <Mark n="!" tone="red" /> 受け取った計算書では、6
+          つとも直した値と違う。大きく出ている所(頂版の正の最大 {f1(mr.topMax)}
+          ・右の隅 {f1(mr.tr)}、底版の正の最大 {f1(mr.botMax)}
+          ・左の隅 {f1(mr.bl)})と、
           <b>
-            符号が逆になる所(頂版の左の隅 {f1(mr.tl)}、底版の右の隅 {f1(mr.br)})
+            符号が逆の所(頂版の左の隅 {f1(mr.tl)}、底版の右の隅 {f1(mr.br)}
+            。表の太字)
           </b>
-          が混ざる。符号が逆の隅では、外側の鉄筋の引張を照査していないことになり、危険側。「大きめに出ているから安全」とは言えないので、直した計算で照査をやり直させる(
+          が混ざる。符号が逆の隅は、外側の鉄筋の引張を照査していないことになり、危険側。「大きめだから安全」とは言えないので、直した計算で照査をやり直させる(
           <a href="#B2-4" className="font-bold text-comp underline">
             B2-4
           </a>
@@ -1159,12 +1183,12 @@ export function TraceFig() {
   return (
     <Fig
       n="B2.3-2"
-      title="計算書を追う: 入力 → 荷重 → 釣り合い → 形 → 照査、の順に見ると、仕込んだ 4 つの誤りが見つかる"
-      caption="図B2.3-1 の案件の、架空の計算書の抜き出し。誤りを 4 つ仕込んである(底版の厚さ・頂版の活荷重・地下水・右の側壁の土圧の向き)。"
+      title="計算書を追う: 入力 → 荷重 → 釣り合い → 形 → 照査の順に見て、仕込んだ 4 つの誤りを見つける"
+      caption="図B2.3-1 の案件の、架空の計算書の抜き出し。誤りは 4 つ(底版の厚さ・頂版の活荷重・地下水・右の側壁の土圧の向き)。"
     >
       <div ref={ref}>
         <p className="text-[13px] text-ink-dim">
-          手順を押して計算書のページを開く。「見る所」と「比べる物」で自分で探してから、「見つけたこと」を押す。
+          手順を押してページを開く。「見る所」と「比べる物」で探してから、答え合わせを押す。
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {STEPS.map((name, i) => (
@@ -1223,7 +1247,7 @@ export function TraceFig() {
             onClick={() => setOpen(open.map((v, i) => (i === st ? true : v)))}
             className="mt-2 min-h-[36px] w-full rounded-lg border border-rose-400 bg-white px-3 text-[13.5px] font-bold text-rose-700"
           >
-            見つけたこと(答え合わせ)
+            答え合わせ
           </button>
         )}
         <div className="mt-2 flex gap-2">

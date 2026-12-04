@@ -526,8 +526,8 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_Atrib: { title: 'A(負担面積)', short: '1 本の柱が受け持つ床の面積(m²)。', body: '隣の柱との中間の線で区切った面積。内側の柱は 1 スパン × 1 スパン、端の柱は半分、隅の柱は 4 分の 1。', see: ['tribArea'] },
   s_nfl: { title: 'n(層の数)', short: 'その柱が支える床の数。', body: '図B2.2-1 では 4(例の値)。', see: ['tribArea'] },
   // --- B2-3 電算の計算書・出力の照査 ---
-  s_Pin: { title: 'P(入力した荷重)', short: '計算の入力の、荷重の 1 つの項目(kN)。', body: '例題では、自重 3,200 kN と積載 800 kN の合計 4,000 kN。', see: ['equilibrium', 'equilCheck'] },
-  s_Rsum: { title: 'R(鉛直反力)', short: '出力の、支点ごとの鉛直の反力(kN)。', body: '例題では合計 3,640 kN。荷重の合計と一致しなければ、モデルか入力のどこかがおかしい。', see: ['reaction', 'equilCheck'] },
+  s_Pin: { title: 'P(数えた荷重)', short: '設計条件から自分で数えた、入れるべき荷重の 1 つの項目(kN)。', body: '例題では、自重 3,200 kN と積載 800 kN の合計 4,000 kN。地盤反力も荷重に入れる箱の計算では、合計は 0。', see: ['equilibrium', 'equilCheck'] },
+  s_Rsum: { title: 'R(鉛直反力)', short: '出力の、支点ごとの鉛直の反力(kN)。', body: '例題では合計 3,640 kN。数えた荷重の合計と一致しなければ、モデルか入力のどこかがおかしい。', see: ['reaction', 'equilCheck'] },
   s_vdef: { title: 'v(たわみ)', short: '梁の位置 x の点が、下向きに動いた量(mm)。', body: '図B2.3-8 では、一端固定・他端ピンの梁で最大 wL⁴/(185EI) 程度、単純梁で 5wL⁴/(384EI)。', see: ['deformShape'] },
   s_Lb23: { title: 'L(支間)', short: '梁の支点の間の長さ(m)。', body: '図B2.3-8 では 10 m(例の値)。', see: ['sectionForce'] },
   // --- B2-4 照査式・判定基準・照査漏れの確認 ---
@@ -1082,7 +1082,7 @@ export const OVER_PAVE: SymOverride = { t: 's_tpave', b: 's_bshare', gs: 's_gpav
 export const OVER_B21: SymOverride = { H: 's_Hwb', p: 's_pwall', Wc: 's_Wcont', q: 's_qbox' };
 /** B2-2: L = 連続桁の支間、MB = 左の中間支点の曲げ、q = 床の荷重、A = 負担面積、n = 層の数 */
 export const OVER_B22: SymOverride = { L: 's_Lb22', MB: 's_MBc', q: 's_qfloor', A: 's_Atrib', n: 's_nfl' };
-/** B2-3: P = 入力した荷重、R = 鉛直反力、v = たわみ、L = 支間 */
+/** B2-3: P = 数えた荷重、R = 鉛直反力、v = たわみ、L = 支間 */
 export const OVER_B23: SymOverride = { P: 's_Pin', Rr: 's_Rsum', v: 's_vdef', L: 's_Lb23' };
 /** B2-4: Mcr = 横ねじれ座屈モーメント(ひび割れ曲げモーメントではない)、Md = 設計の曲げ、Mu = 簡略の耐力 */
 export const OVER_B24: SymOverride = { Mcr: 's_Mltb', Md: 's_Mdb24', Mu: 's_Mub24' };

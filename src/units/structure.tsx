@@ -188,13 +188,25 @@ const VIEW_NAMES: [ViewName, string][] = [
   ["inside", "中"],
 ];
 
+type Show = "on" | "ghost" | "off";
+const SHOW_CLS: Record<Show, string> = {
+  on: "border-slate-800 bg-slate-800 text-white",
+  ghost: "border-slate-400 bg-slate-300 text-slate-800",
+  off: "border-studio-600 bg-white text-ink-dim",
+};
+const SHOW_NAME: Record<Show, string> = {
+  on: "表示中",
+  ghost: "半透明",
+  off: "非表示",
+};
+/** 表示の切り替え(黒 = 表示中・灰色 = 半透明・白 = 非表示) */
 function Chip({
-  on,
+  show,
   onClick,
   children,
   title,
 }: {
-  on?: boolean;
+  show: Show;
   onClick: () => void;
   children: ReactNode;
   title?: string;
@@ -203,14 +215,38 @@ function Chip({
     <button
       type="button"
       onClick={onClick}
-      aria-pressed={on}
-      title={title}
-      className={`min-h-[28px] shrink-0 rounded-full border px-2.5 text-[12.5px] font-bold whitespace-nowrap ${on ? "border-slate-700 bg-slate-700 text-white" : "border-studio-600 bg-white text-ink-dim"}`}
+      aria-pressed={show !== "off"}
+      aria-label={`${typeof children === "string" ? children : ""} ${SHOW_NAME[show]}`}
+      title={title ?? SHOW_NAME[show]}
+      className={`min-h-[28px] shrink-0 rounded-full border px-2.5 text-[12.5px] font-bold whitespace-nowrap ${SHOW_CLS[show]}`}
     >
       {children}
     </button>
   );
 }
+/** 視点の選択 */
+function ViewChip({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      title="視点"
+      className={`min-h-[28px] shrink-0 rounded-md border px-2 text-[12.5px] font-bold whitespace-nowrap ${on ? "border-comp bg-comp/10 text-comp" : "border-studio-600 bg-white text-ink-dim"}`}
+    >
+      {children}
+    </button>
+  );
+}
+const yes = (b: boolean): Show => (b ? "on" : "off");
 
 /** 押した数字が指す場所を、焦点に足す */
 function withPin(f: Focus | null, p: Pin | null): Focus | null {
@@ -319,30 +355,49 @@ export function StructurePanel({
   );
   const set = (p: Partial<Layers>) => setLayers((l) => ({ ...l, ...p }));
   const soilNext = { solid: "ghost", ghost: "off", off: "solid" } as const;
-  const soilName = { solid: "土", ghost: "土 半透明", off: "土 なし" } as const;
+  const soilShow = { solid: "on", ghost: "ghost", off: "off" } as const;
   const show3d = pane !== "dwg" && gl;
   const showDwg = pane !== "3d";
   const chips = (
     <>
       {show3d &&
         VIEW_NAMES.map(([v, name]) => (
-          <Chip
+          <ViewChip
             key={v}
             on={view.name === v}
             onClick={() => (
               setView(v),
               v === "side" && layers.soil === "solid" && set({ soil: "ghost" })
             )}
-            title="視点"
           >
             {name}
-          </Chip>
+          </ViewChip>
         ))}
       {show3d && (
         <span className="mx-0.5 shrink-0 self-center text-studio-600">|</span>
       )}
+      {show3d && (
+        <>
+          <Chip
+            show={layers.concrete === "ghost" ? "ghost" : "on"}
+            onClick={() =>
+              set({ concrete: layers.concrete === "ghost" ? "solid" : "ghost" })
+            }
+            title="押すごとに 表示 ↔ 半透明"
+          >
+            コンクリート
+          </Chip>
+          <Chip
+            show={soilShow[layers.soil]}
+            onClick={() => set({ soil: soilNext[layers.soil] })}
+            title="押すごとに 表示 → 半透明 → 非表示"
+          >
+            土
+          </Chip>
+        </>
+      )}
       <Chip
-        on={layers.rebar}
+        show={yes(layers.rebar)}
         onClick={() =>
           set(
             layers.rebar
@@ -353,11 +408,14 @@ export function StructurePanel({
       >
         鉄筋
       </Chip>
-      <Chip on={layers.water} onClick={() => set({ water: !layers.water })}>
+      <Chip
+        show={yes(layers.water)}
+        onClick={() => set({ water: !layers.water })}
+      >
         地下水位
       </Chip>
       <Chip
-        on={layers.surcharge}
+        show={yes(layers.surcharge)}
         onClick={() => set({ surcharge: !layers.surcharge })}
       >
         上載荷重
@@ -365,31 +423,27 @@ export function StructurePanel({
       {show3d && (
         <>
           <Chip
-            on={layers.concrete === "ghost"}
-            onClick={() =>
-              set({ concrete: layers.concrete === "ghost" ? "solid" : "ghost" })
-            }
+            show={yes(layers.pipe)}
+            onClick={() => set({ pipe: !layers.pipe })}
           >
-            コンクリート 半透明
-          </Chip>
-          <Chip
-            on={layers.soil !== "solid"}
-            onClick={() => set({ soil: soilNext[layers.soil] })}
-            title="押すごとに 不透明 → 半透明 → なし"
-          >
-            {soilName[layers.soil]}
-          </Chip>
-          <Chip on={layers.pipe} onClick={() => set({ pipe: !layers.pipe })}>
             管
           </Chip>
           <Chip
-            on={layers.labels}
+            show={yes(layers.labels)}
             onClick={() => set({ labels: !layers.labels })}
           >
             名前
           </Chip>
         </>
       )}
+      <span className="flex shrink-0 items-center gap-1 self-center text-[11px] text-ink-dim">
+        <i className="inline-block h-2.5 w-2.5 rounded-full bg-slate-800" />
+        表示
+        <i className="ml-1 inline-block h-2.5 w-2.5 rounded-full bg-slate-300" />
+        半透明
+        <i className="ml-1 inline-block h-2.5 w-2.5 rounded-full border border-studio-600 bg-white" />
+        非表示
+      </span>
     </>
   );
   const zoomBtns = (

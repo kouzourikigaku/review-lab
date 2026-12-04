@@ -10,9 +10,15 @@ import {
 } from "./boxcase.ts";
 import type { BoxOpt } from "./boxcase.ts";
 
-export const f1 = (v: number) => v.toFixed(1);
-export const f2 = (v: number) => v.toFixed(2);
-export const f3 = (v: number) => v.toFixed(3);
+/** 四捨五入(手で丸めた値と合うよう、2 進の誤差を除いて 5 を切り上げる) */
+const fx = (v: number, d: number) => {
+  const k = 10 ** d;
+  const r = (Math.sign(v) * Math.round(Math.abs(v) * k + 1e-7)) / k;
+  return (r + 0).toFixed(d);
+};
+export const f1 = (v: number) => fx(v, 1);
+export const f2 = (v: number) => fx(v, 2);
+export const f3 = (v: number) => fx(v, 3);
 
 /** 荷重の求め方の一式。o.dry = 地下水を考えない計算(受け取った計算書の考え方) */
 export function caseDerivs(o: BoxOpt = {}) {
@@ -80,8 +86,8 @@ export function caseDerivs(o: BoxOpt = {}) {
         ]
       : [
           String.raw`\text{縦の有効な重さ} = ${BOX.live} + ${BOX.gSoil} \times ${f1(s.h1)} + ${f1(s.gE)} \times ${f3(s.h2)} = ${f2(s.sv)}`,
-          String.raw`\text{土圧} = ${BOX.K0} \times ${f2(s.sv)} = ${f2(s.pe)},\qquad \text{水圧} = ${BOX.gW} \times ${f3(s.h2)} = ${f2(s.u)}`,
-          String.raw`\text{横の圧力} = ${f2(s.pe)} + ${f2(s.u)} = ${f2(s.p)}\ \mathrm{kN/m^2}`,
+          String.raw`\text{土圧} = ${BOX.K0} \times ${f2(s.sv)} = ${f3(s.pe)},\qquad \text{水圧} = ${BOX.gW} \times ${f3(s.h2)} = ${f3(s.u)}`,
+          String.raw`\text{横の圧力} = ${f3(s.pe)} + ${f3(s.u)} = ${f2(s.p)}\ \mathrm{kN/m^2}`,
         ];
     return {
       title: `側壁の横の圧力の${where} = ${f2(s.p)} kN/m²`,

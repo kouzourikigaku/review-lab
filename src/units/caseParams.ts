@@ -146,7 +146,7 @@ export const PARAMS: Record<ParamId, Param> = {
     name: "深さ(地表 → 頂版の中心線)",
     value: f3(zTop),
     unit: "m",
-    meaning: `土被り ${BOX.cover.toFixed(3)} + 頂版の厚さの半分 ${f3(BOX.tTop / 2)}。電算は部材の中心線の骨組で解くので、側壁にかける土圧の上端は、頂版の中心線の高さになる(計算書は 2.17 と丸めて書いている)。`,
+    meaning: `土被り ${BOX.cover.toFixed(3)} + 頂版の厚さの半分 ${f3(BOX.tTop / 2)}。電算は部材の中心線の骨組で解くので、側壁にかける土圧の上端は、頂版の中心線の高さになる。`,
     src: "一般図の寸法(土被り・頂版の厚さ)+ 計算書 3.2 の骨組の節点の座標",
     where: "図面: 左の紫の寸法(地表から頂版の中心線まで)",
     links: [

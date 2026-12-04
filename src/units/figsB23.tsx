@@ -39,9 +39,9 @@ export function BalanceFig() {
   };
   const ok = Math.abs(b.diff) < 1e-9;
   const dLoad: Derivation = {
-    title: `入れた荷重の合計 ΣP = ${t0(b.load)} kN`,
+    title: `数えた荷重の合計 ΣP = ${t0(b.load)} kN`,
     lines: [String.raw`\sum P = ${LOAD_ITEMS.filter((_, i) => on[i]).map((x) => t0(x.v)).join(' + ') || '0'} = ${t0(b.load)}\ \mathrm{kN}`],
-    note: '入れた(色のついた)項目だけの合計。例題では、自重 3,200 kN と積載 800 kN の合計 4,000 kN。',
+    note: '設計条件から数えた荷重のうち、色のついた項目の合計。例題では、自重 3,200 kN と積載 800 kN の合計 4,000 kN。',
   };
   const dReact: Derivation = {
     title: `出力の反力の合計 ΣR = ${t0(b.react)} kN`,
@@ -54,8 +54,8 @@ export function BalanceFig() {
     note: '0 でなければ釣り合っていない。差の値が、ある荷重の項目と一致しないかを探す。',
   };
   return (
-    <Fig n="B2.3-7" title="荷重の合計と反力の合計: 釣り合わなければ、ほかの出力を信用しない" caption="架空の電算の出力の例(荷重の項目と値は例題に合わせた)。棒の長さは力に比例。">
-      <p className="text-[13px] text-ink-dim">荷重の項目(□)を押すと、入れる・外すが切り替わる。どれを外すと反力と釣り合うかを探す。</p>
+    <Fig n="B2.3-7" title="数えた荷重の合計と出力の反力の合計: 合わなければ、ほかの出力を信用しない" caption="架空の出力の例(値は例題に合わせた)。棒の長さは力に比例。">
+      <p className="text-[13px] text-ink-dim">荷重の項目(□)を押すと、入れる・外すが切り替わる。どれを外すと反力と合うかを探す。</p>
       <svg viewBox="0 36 480 270" className="mt-1 w-full select-none" role="group" aria-label="荷重の合計と反力の合計">
         {LOAD_ITEMS.map((it, i) => {
           const y = 62 + i * 26;
@@ -118,7 +118,7 @@ export function BalanceFig() {
       </svg>
       <div className="mt-1.5 rounded-lg bg-studio-800 px-3 py-2 text-[14px] leading-relaxed" aria-live="polite">
         {ok
-          ? `外した項目(${LOAD_ITEMS.filter((_, i) => !on[i]).map((x) => x.name).join('・')})を除くと釣り合う。この荷重が、モデルに入っていないか、入っていても支点以外(ばね・拘束)に逃げていないかを、入力のデータで確かめる。`
+          ? `外した項目(${LOAD_ITEMS.filter((_, i) => !on[i]).map((x) => x.name).join('・')})を除くと合う。この荷重がモデルに入っていないか、支点以外(ばね・拘束)に逃げていないかを、入力のデータで確かめる。`
           : b.diff > 0
             ? `反力が ${t0(b.diff)} kN 足りない。差と同じ大きさの荷重の項目を探す。`
             : `反力が荷重より ${t0(-b.diff)} kN 大きい(外しすぎ)。`}{' '}
@@ -126,8 +126,8 @@ export function BalanceFig() {
       </div>
       <HowToRead
         items={[
-          <>上の表が入力した荷重の項目、下の棒が荷重の合計と、出力の反力の合計。</>,
-          <>電算の出力を読むときは、まず荷重のケースごとに釣り合いを確かめる。合わないまま断面力・応力度の判定を読んでも意味がない。</>,
+          <>上の表が設計条件から数えた荷重の項目、下の棒がその合計と、出力の反力の合計。</>,
+          <>出力を読むときは、まず荷重のケースごとにこの 2 つが合うかを確かめる。合わないまま判定を読んでも意味がない。</>,
           <>差の原因の候補: 荷重の入れ忘れ・向きの誤り・荷重を載せた部材がつながっていない(浮いた節点)・出力されていないばねや拘束への力の逃げ。</>,
         ]}
       />
