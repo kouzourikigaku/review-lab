@@ -33,7 +33,7 @@ export function sFit(h: number) {
   return { q, s: MESH.s[2] * (MESH.h[2] / h) ** q };
 }
 
-/** 図B3.2-2: 合成桁(鋼桁と床版)のオフセット。床版の断面はヤング係数比 7 で鋼に換算した値 */
+/** 図B3.2-3: 合成桁(鋼桁と床版)のオフセット。床版の断面はヤング係数比 7 で鋼に換算した値 */
 export const COMP = { Ag: 20000, Ig: 4.0e9, Ac: (2500 * 250) / 7, Ic: (2500 * 250 ** 3) / 12 / 7, e: 825 };
 export function offset(e: number, c = COMP) {
   const share = (c.Ag * c.Ac) / (c.Ag + c.Ac);

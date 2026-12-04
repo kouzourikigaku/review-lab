@@ -8,7 +8,7 @@ import { COMP, MESH, offset, richardson, sFit, uFit } from './b3calc.ts';
 import { GRAY, GREEN, I, Is, NAVY, SVG_STYLE, Status, given, halo, logPos, logVal, tn } from './figKit.tsx';
 
 // ======================================================================
-/** 図B3.2-2: メッシュの収束(要素の寸法の ○ を左右に動かす) */
+/** 図B3.2-3: メッシュの収束(要素の寸法の ○ を左右に動かす) */
 export function MeshFig() {
   const [h, setH] = useState(25);
   const svg = useRef<SVGSVGElement>(null);
@@ -51,7 +51,7 @@ export function MeshFig() {
   };
   const pt = (i: number) => given(`寸法 ${MESH.h[i]} mm の結果`, String.raw`\text{変位}\ ${MESH.u[i]}\ \mathrm{mm},\quad \text{隅の応力}\ ${MESH.s[i]}\ \mathrm{N/mm^2}\ \ (\text{例題の値})`, '例題の、説明用の仮の数値。');
   return (
-    <Fig n="B3.2-2" title="メッシュの収束: 変位は収束するが、入隅の応力は細かくするほど増え続ける" caption="例題の 3 つのメッシュの結果(説明用の仮の数値)と、それを通る当てはめの曲線。横軸は要素の寸法(対数、右ほど細かい)。">
+    <Fig n="B3.2-3" title="メッシュの収束: 変位は収束するが、入隅の応力は細かくするほど増え続ける" caption="例題の 3 つのメッシュの結果(説明用の仮の数値)と、それを通る当てはめの曲線。横軸は要素の寸法(対数、右ほど細かい)。">
       <p className="text-[13px] text-ink-dim">下の軸の ○ をつかんで左右に動かすと、要素の寸法が変わり、当てはめの値が出る。</p>
       <svg ref={svg} viewBox="0 30 480 320" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="要素の寸法と、変位・隅の応力">
         <text x={x0} y={48} fontSize={10.5} fill={C.dim}>
@@ -123,7 +123,7 @@ export function MeshFig() {
 }
 
 // ======================================================================
-/** 図B3.2-1: 合成桁のオフセット(床版の図心の ○ を上下に動かす) */
+/** 図B3.2-2: 合成桁のオフセット(床版の図心の ○ を上下に動かす) */
 export function OffsetFig() {
   const [e, setE] = useState(0);
   const svg = useRef<SVGSVGElement>(null);
@@ -148,7 +148,7 @@ export function OffsetFig() {
   };
   const dE = given(`図心の間の距離 e = ${e} mm`, String.raw`e = ${e}\ \mathrm{mm}\ \ (\text{つかんで動かした値})`, `実物は ${COMP.e} mm(鋼桁の高さ 1,400 mm の半分 + 床版の厚さ 250 mm の半分、例の値)。`);
   return (
-    <Fig n="B3.2-1" title="オフセット: 床版と鋼桁を同じ線に置くと、剛性を何倍も小さく見積もる" caption="鋼桁(断面積 20,000 mm²・断面二次モーメント 4.0×10⁹ mm⁴)と床版(幅 2,500・厚さ 250 mm、ヤング係数比 7)の合成桁を、2 本のはり要素で表した模式(寸法は例の値)。">
+    <Fig n="B3.2-2" title="オフセット: 床版と鋼桁を同じ線に置くと、剛性を何倍も小さく見積もる" caption="鋼桁(断面積 20,000 mm²・断面二次モーメント 4.0×10⁹ mm⁴)と床版(幅 2,500・厚さ 250 mm、ヤング係数比 7)の合成桁を、2 本のはり要素で表した模式(寸法は例の値)。">
       <p className="text-[13px] text-ink-dim">床版の線の ○ をつかんで上下に動かすと、モデルの中の図心の間の距離(オフセット)が変わる。</p>
       <svg ref={svg} viewBox="0 36 480 292" className="mt-1 w-full select-none" style={SVG_STYLE} role="group" aria-label="合成桁のオフセットと剛性">
         {/* 実物の断面 */}

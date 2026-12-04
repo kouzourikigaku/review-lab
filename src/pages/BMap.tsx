@@ -3,6 +3,7 @@ import { SEE_B22 } from "../units/caseB22.tsx";
 import { SEE_B24 } from "../units/caseB24.tsx";
 import { S_DRAW, SEE_B25 } from "../units/caseB25.tsx";
 import { SEE_B31 } from "../units/caseB31.tsx";
+import { SEE_B32 } from "../units/caseB32.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -291,7 +292,8 @@ const ROWS: Row[] = [
     point: "要素・メッシュが、見たい挙動を表せるか。",
     open: ["fem"],
     cmp: ["gen"],
-    see: "開口の隅の要素が粗く、メッシュを変えて収束を確かめていない。",
+    see: SEE_B32,
+    ready: true,
     f: {
       extra: { fem: { mesh: "coarse" } },
       view: "side",

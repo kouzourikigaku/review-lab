@@ -82,6 +82,14 @@ test('開口の帯の曲げ: 地盤のばねの FEM は骨組の目安に合い�
   assert.ok(bad / est < 0.2);
 });
 
+test('メッシュの収束: 帯の曲げは次数 2 で外挿値に収束し、隅の応力は増え続ける(B3-2)', () => {
+  const f = femOpen('spring');
+  const [a, b, c] = [100, 50, 25].map((h) => f.band(h));
+  near(Math.log2((b - a) / (c - b)), 2, 1e-9);
+  near(c + (c - b) / 3, f.bandInf, 1e-9);
+  assert.ok(f.peak(25) > f.peak(50) && f.peak(50) > f.peak(100));
+});
+
 test('配筋図の @250 で造ると、受け取った計算書の底版の中の曲げで σs が許容値を超える(B2-5)', () => {
   const bot = boxFrame(RECEIVED).members[0];
   let M = -Infinity;
