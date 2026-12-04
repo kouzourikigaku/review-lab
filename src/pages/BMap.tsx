@@ -98,7 +98,7 @@ const ROWS: Row[] = [
     point: "計算書が使った基準と版が、仕様書の指定と合っているか。",
     open: ["c1"],
     cmp: ["spec", "std"],
-    see: "計算書 1.1 の指針は 2016 年版(指定は 2024 年版)。旧版の「土被り 2 m 以上は頂版の活荷重を省いてよい」を使い、土被りちょうど 2.0 m の頂版の活荷重を 0 にしていた。",
+    see: `計算書 1.1 の指針は 2016 年版(指定は 2024 年版)。旧版の「土被り 2 m 以上は頂版の活荷重を省いてよい」を使い、土被りちょうど ${BOX.cover.toFixed(1)} m の頂版の活荷重を 0 にしていた。`,
     ready: true,
     f: {
       view: "oblique",
@@ -112,7 +112,7 @@ const ROWS: Row[] = [
       loads: { topLoad: "recvMissing" },
       tags: [
         {
-          at: [SEC.cx, SEC.gl + 2.6, -2],
+          at: [SEC.cx, SEC.yB + 0.7, 0.1],
           text: "活荷重の扱いは、どの版?",
           tone: "amber",
         },
