@@ -3,8 +3,8 @@ import { BOX, HGT, SPAN, boxFrame, boxLoads, sidePressure, soilOnTop } from "../
 import type { BoxOpt } from "../units/boxcase.ts";
 import { f1, f2, f3 } from "../units/caseDerive.ts";
 import type { Derivation } from "../ui/glossary.tsx";
-import { ALLOW, OPEN, SOIL_N, asOf, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
-import { T7, T8 } from "./calc.ts";
+import { ALLOW, OPEN, SOIL_N, SV, asOf, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
+import { T7, T8, T9 } from "./calc.ts";
 import type { CheckRow, T7Mode } from "./calc.ts";
 
 const d = (title: string, lines: string[], note?: string): Derivation => ({ title, lines, note });
@@ -386,5 +386,50 @@ export function mcrD(): Derivation {
       String.raw`${t("ft × 断面係数")}\ ${f2(T8.ft)} \times ${(T8.Z / 1e6).toFixed(2)} = ${f2(T8.Mcr)}\ ${t("kN·m")}`,
     ],
     "奥行き 1 m あたり。帯の曲げがこれより小さければ、帯の全体としてはひび割れない。",
+  );
+}
+
+// ---------------------------------------------------------------- T9 地震の柱状図
+const gm = (w: "site" | "far") => (w === "site" ? T9.site : T9.far);
+const BNAME = { site: "No.1(箱の位置)", far: "No.2(離れた位置)" };
+/** 地盤の固有周期 */
+export function quakeTs(w: "site" | "far"): Derivation {
+  const g = gm(w);
+  return d(
+    `地盤の固有周期(柱状図 ${BNAME[w]})`,
+    [
+      ...g.terms.map(
+        (x) =>
+          String.raw`${t(`${x.s.name} N = ${x.s.N}`)}\quad ${t("Vs")} = ${x.s.soil === "clay" ? 100 : 80} \times ${x.s.N}^{1/3} = ${f1(x.vs)},\quad \dfrac{${f1(x.h)}}{${f1(x.vs)}} = ${x.r.toFixed(4)}`,
+      ),
+      String.raw`${t("Ts")} = 4 \times (${g.terms.map((x) => x.r.toFixed(4)).join(" + ")}) = ${f3(g.Ts)}\ ${t("s")}`,
+    ],
+    `基盤(N 値 50 以上の砂礫)より上の層の、厚さ ÷ 揺れの伝わる速さ Vs(m/s)を足して 4 倍する。基盤の上端は GL−${f1(g.H)} m。軟らかい層が厚いほど、ゆっくり大きく揺れる(Ts が長い)。Vs の式は N 値からの換算の形(例)。`,
+  );
+}
+/** 地表の変位 */
+export function quakeU0(w: "site" | "far"): Derivation {
+  const g = gm(w);
+  return d(
+    `地表の変位(柱状図 ${BNAME[w]})`,
+    [
+      String.raw`${t("u0")} = \dfrac{2}{\pi^2} \times ${t("Sv")} \times ${t("Ts")}`,
+      String.raw`= \dfrac{2}{\pi^2} \times ${SV} \times ${f3(g.Ts)} = ${f1(g.u0 * 1000)}\ ${t("mm")}`,
+    ],
+    `Sv = 基盤の揺れの強さ(速度の応答、m/s、例の値)。地表がいちばん大きく動き、基盤(GL−${f1(g.H)} m)で 0 になる。`,
+  );
+}
+/** 箱の上と下の変位、その差 */
+export function quakeDu(w: "site" | "far", which: "top" | "bot" | "du" = "du"): Derivation {
+  const g = gm(w);
+  const u = (z: number) => String.raw`${f1(g.u0 * 1000)} \times \cos\left(\dfrac{\pi \times ${f2(z)}}{2 \times ${f1(g.H)}}\right)`;
+  return d(
+    `箱の${which === "top" ? "上の面" : which === "bot" ? "下の面" : "上と下"}の地盤の変位(柱状図 ${BNAME[w]})`,
+    [
+      String.raw`${t(`上の面 GL−${f2(g.zT)}`)}\ ${u(g.zT)} = ${f2(g.uT * 1000)}\ ${t("mm")}`,
+      String.raw`${t(`下の面 GL−${f2(g.zB)}`)}\ ${u(g.zB)} = ${f2(g.uB * 1000)}\ ${t("mm")}`,
+      String.raw`${t("差")}\ ${f2(g.uT * 1000)} - ${f2(g.uB * 1000)} = ${f2(g.du * 1000)}\ ${t("mm")}`,
+    ],
+    "深さ z の変位は、地表の変位 × cos(πz / 2H)(H = 基盤の深さ)。箱は、上と下で地盤が別々に動いた差だけ、斜めに押し曲げられる。箱にかかる力は、地表の大きさでなく、この差にほぼ比例する。",
   );
 }

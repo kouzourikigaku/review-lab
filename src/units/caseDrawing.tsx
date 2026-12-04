@@ -1676,59 +1676,65 @@ function DrawExtra({ ex }: { ex: Extra }) {
     });
   }
   if (ex.quake) {
-    const prof = (st: Stratum[], x0: number, col: string) => {
+    /** 箱の上・下の面の地盤の変位の求め方 */
+    const uHow = (gm: ReturnType<typeof groundMotion>, top: boolean, name: string): Derivation => {
+      const z = top ? gm.zT : gm.zB;
+      const u = top ? gm.uT : gm.uB;
+      return {
+        title: `箱の${top ? "上" : "下"}の面の地盤の変位(${name})`,
+        lines: [
+          String.raw`\text{地表}\ ${f1(gm.u0 * 1000)}\ \text{mm}\quad(\text{基盤 GL−}${f1(gm.H)}\ \text{m})`,
+          String.raw`${f1(gm.u0 * 1000)} \times \cos\left(\dfrac{\pi \times ${f2(z)}}{2 \times ${f1(gm.H)}}\right) = ${f2(u * 1000)}\ \text{mm}`,
+        ],
+        note: `深さ ${f2(z)} m(箱の${top ? "上" : "下"}の面)。深さ z の変位は、地表の変位 × cos(πz / 2H)(H = 基盤の深さ)。`,
+      };
+    };
+    const prof = (st: Stratum[], x0: number, col: string, name: string) => {
       const gm = groundMotion(st);
       const S = 1100; // 1 m の変位 = 1100 px(56 mm → 62 px)
       const ys = Array.from({ length: 15 }, (_, k) => gl - (k * 6.6) / 14);
       const pts = ys.map((y) => `${x0 + gm.u(gl - y) * S},${Y(y)}`);
+      const vt = { fontSize: 13, fontWeight: 700, fill: col, style: halo } as const;
       return (
-        <g pointerEvents="none">
-          <polygon
-            points={[
-              `${x0},${Y(ys[0])}`,
-              ...pts,
-              `${x0},${Y(ys[ys.length - 1])}`,
-            ].join(" ")}
-            fill={col}
-            fillOpacity={0.15}
-            stroke={col}
-            strokeWidth={1.6}
-          />
-          {ys
-            .filter((_, k) => k % 2 === 0)
-            .map((y) => (
-              <path
-                key={y}
-                d={`M${x0},${Y(y)}H${x0 + gm.u(gl - y) * S - 2}m-6,-4l6,4l-6,4`}
-                stroke={col}
-                fill="none"
-                strokeWidth={1.3}
-              />
-            ))}
-          {txt(
-            x0 + gm.uT * S + 4,
-            Y(yT) + 5,
-            `${f1(gm.uT * 1000)}`,
-            col,
-            "start",
-            13,
-          )}
-          {txt(
-            x0 + gm.uB * S + 4,
-            Y(yB) + 5,
-            `${f1(gm.uB * 1000)}`,
-            col,
-            "start",
-            13,
-          )}
+        <g>
+          <g pointerEvents="none">
+            <polygon
+              points={[
+                `${x0},${Y(ys[0])}`,
+                ...pts,
+                `${x0},${Y(ys[ys.length - 1])}`,
+              ].join(" ")}
+              fill={col}
+              fillOpacity={0.15}
+              stroke={col}
+              strokeWidth={1.6}
+            />
+            {ys
+              .filter((_, k) => k % 2 === 0)
+              .map((y) => (
+                <path
+                  key={y}
+                  d={`M${x0},${Y(y)}H${x0 + gm.u(gl - y) * S - 2}m-6,-4l6,4l-6,4`}
+                  stroke={col}
+                  fill="none"
+                  strokeWidth={1.3}
+                />
+              ))}
+          </g>
+          <Val how={uHow(gm, true, name)} x={x0 + gm.uT * S + 4} y={Y(yT) + 5} textAnchor="start" {...vt}>
+            {f1(gm.uT * 1000)}
+          </Val>
+          <Val how={uHow(gm, false, name)} x={x0 + gm.uB * S + 4} y={Y(yB) + 5} textAnchor="start" {...vt}>
+            {f1(gm.uB * 1000)}
+          </Val>
         </g>
       );
     };
     out.push(
       <g key="qk">
-        {ex.quake !== "recv" && prof(STRATA, 20, "#0f766e")}
+        {ex.quake !== "recv" && prof(STRATA, 20, "#0f766e", "柱状図 No.1")}
         {ex.quake !== "survey" &&
-          prof(STRATA_RECV, ex.quake === "both" ? 112 : 20, "#e11d48")}
+          prof(STRATA_RECV, ex.quake === "both" ? 112 : 20, "#e11d48", "解析報告書の地層")}
         {txt(22, GLY - 8, "地盤の変位(mm)", "#334155", "start", 13)}
       </g>,
     );
