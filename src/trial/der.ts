@@ -3,8 +3,8 @@ import { BOX, HGT, SPAN, boxFrame, boxLoads, sidePressure, soilOnTop } from "../
 import type { BoxOpt } from "../units/boxcase.ts";
 import { f1, f2, f3 } from "../units/caseDerive.ts";
 import type { Derivation } from "../ui/glossary.tsx";
-import { ALLOW, SOIL_N, asOf, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
-import { T7 } from "./calc.ts";
+import { ALLOW, OPEN, SOIL_N, asOf, bendStress, boxWeight, crackWidth, uplift } from "../units/boxmore.ts";
+import { T7, T8 } from "./calc.ts";
 import type { CheckRow, T7Mode } from "./calc.ts";
 
 const d = (title: string, lines: string[], note?: string): Derivation => ({ title, lines, note });
@@ -334,5 +334,57 @@ export function kvRange(): Derivation {
       String.raw`${t("固定(kv が無限)")}\quad ${f2(T7.fixed.mid)}\ ${t("kN·m")}`,
     ],
     "ケース 1。ばねを半分・倍にしても、底版の中央の曲げはほとんど変わらない。100 倍(岩に近い)にして初めて大きく減り、固定で 0 になる。",
+  );
+}
+
+// ---------------------------------------------------------------- T8 開口の隅の応力
+const OPEN_W = OPEN.w;
+/** 開口の隅の要素の応力(要素の寸法 h mm) */
+export function peakD(h: number): Derivation {
+  const v = T8.peaks.find((p) => p.h === h)?.v ?? (h === 12.5 ? T8.p125 : 0);
+  const p200 = T8.peaks[0].v;
+  const e = Math.log2(T8.grow); // 要素を半分にするたびの倍率の指数
+  return d(
+    `開口の隅の応力(要素 ${h} mm)`,
+    [
+      String.raw`${t("開口が無い時の外面の応力")}\ \dfrac{6 \times ${f2(Math.abs(T8.M))}}{${f2(BOX.tWall)}^2} \div 1000 = ${f3(T8.s0)}\ ${t("N/mm²")}`,
+      String.raw`${t("要素 200 mm の隅")}\ ${f3(T8.s0)} \times 1.65 = ${f3(p200)}`,
+      ...(h === 200 ? [] : [String.raw`${t(`要素 ${h} mm の隅`)}\ ${f3(p200)} \times (200/${h})^{${e.toFixed(3)}} = ${f3(v)}\ ${t("N/mm²")}`]),
+    ],
+    `開口の下の縁の高さの側壁の曲げ ${f2(Math.abs(T8.M))} kN·m(地盤のばね、ケース 1)、側壁の厚さ ${f2(BOX.tWall)} m。開口の隅のような、鋭い内側の角では、理想の板の理論で、応力は角に近づくほど増え、角そのものでは無限大になる。要素を半分にするたびに 2^${e.toFixed(3)} = ${f2(2 ** e)} 倍。数値は説明のための例。`,
+  );
+}
+
+/** 開口の横の帯(幅 1.0 m)の曲げ */
+export function bandD(h: number): Derivation {
+  const v = T8.bands.find((p) => p.h === h)!.v;
+  return d(
+    `開口の横の帯の曲げ(要素 ${h} mm)`,
+    [
+      String.raw`${t(`解析(幅 1.0 m の平均、要素 ${h} mm)`)}\quad ${f2(v)}\ ${t("kN·m")}`,
+      String.raw`${t("確かめ")}\ ${f2(Math.abs(T8.M))} \times \left(1 + \dfrac{${f1(OPEN_W)}}{2 \times 1.0}\right) = ${f2(T8.bandInf)}`,
+    ],
+    `開口で切られた幅 ${f1(OPEN_W)} m の分の曲げが、両横の帯(幅 1.0 m ずつ)に半分ずつ移る、と見た桁の確かめ。要素を細かくすると、この値に近づいて止まる(収束する)。`,
+  );
+}
+
+/** コンクリートの引張の強さの目安 */
+export function ftD(): Derivation {
+  return d(
+    "コンクリートの引張の強さ(目安)",
+    [String.raw`${t("ft")} = 0.23 \times ${BOX.fck}^{2/3} = ${f2(T8.ft)}\ ${t("N/mm²")}`],
+    `設計基準強度 ${BOX.fck} N/mm² から。引っ張る応力がこれを超えると、コンクリートにひび割れが入る目安。`,
+  );
+}
+
+/** 側壁がひび割れる曲げ */
+export function mcrD(): Derivation {
+  return d(
+    "側壁がひび割れる曲げ",
+    [
+      String.raw`${t("断面係数")}\ \dfrac{1000 \times ${BOX.tWall * 1000}^2}{6} = ${(T8.Z / 1e6).toFixed(2)} \times 10^6\ ${t("mm³")}`,
+      String.raw`${t("ft × 断面係数")}\ ${f2(T8.ft)} \times ${(T8.Z / 1e6).toFixed(2)} = ${f2(T8.Mcr)}\ ${t("kN·m")}`,
+    ],
+    "奥行き 1 m あたり。帯の曲げがこれより小さければ、帯の全体としてはひび割れない。",
   );
 }

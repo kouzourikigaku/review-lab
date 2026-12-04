@@ -14,6 +14,7 @@ import {
   asOf,
   bendStress,
   boxSupport,
+  crackM,
   crackWidth,
   effDepthOf,
   excWidth,
@@ -363,6 +364,12 @@ export const T8 = (() => {
     grow: r.peak(100) / r.peak(200),
     /** 開口の横の帯の曲げで照査した鉄筋の応力(外側の主鉄筋、側壁) */
     bandSs: bendStress(r.band(FEM_MESH.fixed), asOf(SITE.bars.rightOut.d, SITE.bars.rightOut.s), effDepthOf("rightOut", BOX.tWall)).ss,
+    dOut: effDepthOf("rightOut", BOX.tWall),
+    bar: SITE.bars.rightOut,
+    /** 要素をさらに半分(12.5 mm)にした時の隅の応力 */
+    p125: r.peak(12.5),
+    /** コンクリートの引張の強さの目安と、側壁がひび割れる曲げ */
+    ...crackM(BOX.tWall),
   };
 })();
 
