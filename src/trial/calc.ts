@@ -270,7 +270,15 @@ export const T6 = (() => {
     const cw = crackWidth(ss, c, s, r.bar.d);
     return { s, ss, w: cw.w, wa: cw.wa, cw };
   };
-  return { iMid, r, c, s125: at(125), s200: at(200), s250: at(250), as125: asOf(19, 125), as250: asOf(19, 250) };
+  // 太い D22 を @250 で(有効高さは太い分だけ減る)
+  const d22 = (() => {
+    const d = r.d - (22 - r.bar.d) / 2;
+    const ss = bendStress(r.M, asOf(22, 250), d).ss;
+    return { ss, w: crackWidth(ss, c, 250, 22).w };
+  })();
+  /** ひび割れ幅が目安に収まる、いちばん広い間隔(25 mm 刻み) */
+  const limit = [250, 225, 200, 175, 150, 125].find((s) => at(s).w <= at(s).wa) ?? 125;
+  return { iMid, r, c, s125: at(125), s200: at(200), s250: at(250), as125: asOf(19, 125), as250: asOf(19, 250), d22, limit };
 })();
 
 // ---------------------------------------------------------------- T7 底版の下を止めた FEM

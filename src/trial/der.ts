@@ -112,9 +112,10 @@ export function rowSs(r: CheckRow, label = ""): Derivation {
   return d(
     `${r.name}の${r.pos}の鉄筋の応力${label ? `(${label})` : ""}`,
     [
-      String.raw`${t("曲げ")}\ ${f2(Math.abs(r.M))}\ ${t("kN·m")},\quad ${t("鉄筋")}\ D${r.bar.d}@${r.bar.s}\ (${f1(As)}\ ${t("mm²")}),\quad d = ${f1(r.d)}\ ${t("mm")}`,
+      String.raw`${t("曲げ")}\ ${f2(Math.abs(r.M))}\ ${t("kN·m")},\quad ${t(`鉄筋 D${r.bar.d}@${r.bar.s}`)}\ (${f1(As)}\ ${t("mm²")}),\quad d = ${f1(r.d)}\ ${t("mm")}`,
       String.raw`k = ${f3(b.k)},\quad \text{j} = 1 - k/3 = ${f3(b.j)}`,
-      String.raw`\sigma_s = \dfrac{M}{A_s\,\text{j}\,d} = \dfrac{${f2(Math.abs(r.M))} \times 10^6}{${f1(As)} \times ${f3(b.j)} \times ${f1(r.d)}} = ${f1(b.ss)}\ ${t("N/mm²")}`,
+      String.raw`\sigma_s = \dfrac{M}{A_s\,\text{j}\,d} = \dfrac{${f2(Math.abs(r.M))} \times 10^6}{${f1(As)} \times ${f3(b.j)} \times ${f1(r.d)}}`,
+      String.raw`= ${f1(b.ss)}\ ${t("N/mm²")}`,
       String.raw`${t("許容")}\ ${ALLOW.ssa}\ ${t("N/mm²")}`,
     ],
     `${r.side}が引っ張られる(${r.side}の鉄筋で持つ)。荷重のケース ${r.cs}(1 = 地下水あり、2 = 地下水が箱より下)。k は中立軸の位置の割合、j は押す力と引く力の距離の割合(ヤング係数比 n = ${ALLOW.n})。`,
@@ -138,24 +139,29 @@ export function rowSc(r: CheckRow): Derivation {
   return d(
     `${r.name}の${r.pos}のコンクリートの応力`,
     [
-      String.raw`\sigma_c = \dfrac{2M}{k\,\text{j}\,b\,d^2} = \dfrac{2 \times ${f2(Math.abs(r.M))} \times 10^6}{${f3(b.k)} \times ${f3(b.j)} \times 1000 \times ${f1(r.d)}^2} = ${f2(b.sc)}`,
+      String.raw`\sigma_c = \dfrac{2M}{k\,\text{j}\,b\,d^2} = \dfrac{2 \times ${f2(Math.abs(r.M))} \times 10^6}{${f3(b.k)} \times ${f3(b.j)} \times 1000 \times ${f1(r.d)}^2}`,
+      String.raw`= ${f2(b.sc)}\ ${t("N/mm²")}`,
       String.raw`${t("許容")}\ ${f2(ALLOW.sca)}\ ${t("N/mm²")}`,
     ],
     "曲げで押される側のコンクリートの縁の応力。",
   );
 }
 
-/** ひび割れ幅 */
+/** ひび割れ幅(記号は別の意味の説明と取り違えないよう、言葉で書く) */
 export function crackD(ss: number, c: number, s: number, phi: number): Derivation {
   const w = crackWidth(ss, c, s, phi);
   return d(
     `ひび割れ幅(鉄筋の間隔 ${s} mm)`,
     [
-      String.raw`w = 1.1\,k_1 k_2 k_3\,\{4c + 0.7(c_s - \phi)\}\left(\dfrac{\sigma_s}{E_s} + \varepsilon'_{csd}\right)`,
-      String.raw`= ${f3(w.k)} \times \{4 \times ${c} + 0.7 \times (${s} - ${phi})\} \times \left(\dfrac{${f1(ss)}}{200000} + 0.00015\right) = ${f3(w.w)}\ ${t("mm")}`,
-      String.raw`${t("許容")}\ 0.005\,c = 0.005 \times ${c} = ${f3(w.wa)}\ ${t("mm")}`,
+      String.raw`${t("幅")} = ${t("係数")} \times ${t("長さの項")} \times ${t("伸びの項")}`,
+      String.raw`${t("長さの項")} = 4 \times ${t("かぶり")} + 0.7 \times (${t("間隔")} - ${t("径")})`,
+      String.raw`= 4 \times ${c} + 0.7 \times (${s} - ${phi}) = ${f1(w.L)}\ ${t("mm")}`,
+      String.raw`${t("伸びの項")} = ${t("応力")} \div 200000 + 0.00015`,
+      String.raw`= ${f1(ss)} \div 200000 + 0.00015 = ${w.e.toFixed(6)}`,
+      String.raw`${t("幅")} = ${f3(w.k)} \times ${f1(w.L)} \times ${w.e.toFixed(6)} = ${f3(w.w)}\ ${t("mm")}`,
+      String.raw`${t("目安")}\ 0.005 \times ${t("かぶり")} = 0.005 \times ${c} = ${f3(w.wa)}\ ${t("mm")}`,
     ],
-    "示方書の形の式(例)。c = かぶり、cs = 鉄筋の間隔、φ = 鉄筋の径。間隔が広いほど、ひび割れの本数が減って 1 本の幅が広がる。許容は一般の環境の目安(例)。",
+    `示方書の形の式(例)。係数 ${f3(w.k)} は、鉄筋とコンクリートの付き方・コンクリートの質・鉄筋の段数から決まる値に 1.1 を掛けたもの。かぶり ${c} mm、鉄筋の径 ${phi} mm、応力 = 鉄筋の応力(N/mm²)、200000 = 鉄筋のヤング係数、0.00015 = 乾燥収縮などでコンクリートが縮む分。間隔が広いほど、ひび割れの本数が減って 1 本の幅が広がる。目安は一般の環境の例。`,
   );
 }
 
