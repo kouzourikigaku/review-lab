@@ -438,7 +438,10 @@ export const T12 = (() => {
   const done = uplift(true, false);
   const open = uplift(false, false);
   const hb = upliftBackfill();
-  return { done, open, hb, atHb: uplift(hb, false), need: FS_UPLIFT, depthHb: BOX.cover - hb };
+  /** 安全率がちょうど 1(浮く・浮かないの境)になる埋め戻しの厚さと、その少し上で止める案 */
+  const h1 = upliftBackfill(1.0);
+  const hTry = Math.ceil(h1 * 10) / 10;
+  return { done, open, hb, atHb: uplift(hb, false), need: FS_UPLIFT, depthHb: BOX.cover - hb, h1, hTry, atTry: uplift(hTry, false), cover: BOX.cover };
 })();
 
 // ---------------------------------------------------------------- T13 水位が想定と違った
