@@ -193,7 +193,7 @@ export function Sheet({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-md border border-slate-300 bg-white shadow-[0_2px_6px_rgba(15,23,42,0.12)]">
+    <div className="min-w-0 rounded-md border border-slate-300 bg-white shadow-[0_2px_6px_rgba(15,23,42,0.12)]">
       <div className="flex items-baseline gap-2 border-b border-slate-300 px-3 py-1.5 text-[11px] text-slate-500">
         <span>
           {doc} {project && BOX.name.replace("(架空の案件)", "")}

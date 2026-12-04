@@ -221,7 +221,21 @@ export const T4 = (() => {
   const up = { d: 22, s: 125 };
   const rowsUp = checkRows(CASES_RECV1, { [ng.face]: up });
   const rowsOk = checkRows(CASES_OK);
+  // 受注者の案の全体: 左の側壁の外側(下)を D22@125、右の側壁の内側(下)を D19@125。せん断が足りない所にはせん断補強筋
+  const propBars = { leftOut: up, rightIn: { d: 19, s: 125 } };
+  const rowsProp = checkRows(CASES_RECV1, propBars);
+  const L = boxLoads({});
+  /** 側壁 1 枚を押す横の力の合計(台形の面積、奥行き 1 m) */
+  const Hs = ((L.pTop + L.pBot) / 2) * HGT;
   return {
+    propBars,
+    rowsProp,
+    /** 受注者の案でも、せん断が許容を超える行 */
+    propTauNg: rowsProp.map((r, i) => (r.tau > ALLOW.ta ? i : -1)).filter((i) => i >= 0),
+    /** 受け取った計算書で、許容を超える行(鉄筋の応力・せん断) */
+    recvNg: rowsRecv.map((r, i) => (r.ss > ALLOW.ssa || r.tau > ALLOW.ta ? i : -1)).filter((i) => i >= 0),
+    Hs,
+    wOk: worst(rowsOk),
     cRecv: corners(fr),
     cOk: corners(fo),
     rowsRecv,

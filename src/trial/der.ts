@@ -175,3 +175,50 @@ export function balance(o: BoxOpt = {}): Derivation {
     `奥行き 1 m あたり。箱が止まっているなら、下向きと上向きの合計は等しい(差は 0)。差が出たら、どちらかの表に抜けがある。`,
   );
 }
+
+/** 4 つの隅の曲げ(骨組の解析)。左右対称なら左右で等しい */
+export function corner(o: BoxOpt, which: "BL" | "BR" | "TR" | "TL", label = ""): Derivation {
+  const f = boxFrame(o);
+  const v = {
+    BL: f.members[0].at(0).M,
+    BR: f.members[0].at(SPAN).M,
+    TR: f.members[2].at(0).M,
+    TL: f.members[2].at(SPAN).M,
+  };
+  const name = { BL: "左下の隅", BR: "右下の隅", TR: "右上の隅", TL: "左上の隅" }[which];
+  const pair = { BL: "BR", BR: "BL", TR: "TL", TL: "TR" }[which] as "BL";
+  const pname = { BL: "左下の隅", BR: "右下の隅", TR: "右上の隅", TL: "左上の隅" }[pair];
+  return d(
+    `${name}の曲げ${label ? `(${label})` : ""}`,
+    [
+      String.raw`${t("骨組の解析(部材の中心線の節点)")}\quad ${f2(v[which])}\ ${t("kN·m")}`,
+      String.raw`${t(`左右で対になる${pname}`)}\quad ${f2(v[pair])}\ ${t("kN·m")}`,
+    ],
+    "負 = 外側が引っ張られる、正 = 内側が引っ張られる。箱も荷重も左右対称なら、左右で対になる隅の曲げは、大きさも向きも等しい。",
+  );
+}
+
+/** 左右の側壁を押す横の力の合計(つり合い) */
+export function hBalance(reversed: boolean): Derivation {
+  const L = boxLoads({});
+  const Hs = ((L.pTop + L.pBot) / 2) * HGT;
+  return d(
+    `横の力の合計(${reversed ? "右の側壁の向きが逆" : "正しい向き"})`,
+    [
+      String.raw`${t("側壁 1 枚")}\ \dfrac{${f2(L.pTop)} + ${f2(L.pBot)}}{2} \times ${f3(HGT)} = ${f1(Hs)}\ ${t("kN")}`,
+      reversed
+        ? String.raw`${t("左から右へ")}\ ${f1(Hs)} + ${t("右の側壁も右へ")}\ ${f1(Hs)} = ${f1(2 * Hs)}\ ${t("kN")}`
+        : String.raw`${t("左から右へ")}\ ${f1(Hs)} - ${t("右から左へ")}\ ${f1(Hs)} = 0`,
+    ],
+    "奥行き 1 m あたり、地下水ありのケース。左右から押す土と水は、つり合って箱を動かさない(合計 0)。向きを逆に入れると、両方が同じ向きに押し、箱を横へ押し流す力が残る。",
+  );
+}
+
+/** 照査の表の 1 行の曲げ(骨組の解析の値) */
+export function rowM(r: CheckRow, label = ""): Derivation {
+  return d(
+    `${r.name}の${r.pos}の曲げ${label ? `(${label})` : ""}`,
+    [String.raw`${t("骨組の解析")}\quad M = ${f2(r.M)}\ ${t("kN·m")}\quad(${t(`ケース ${r.cs}`)})`],
+    `照査の位置(ハンチの端、または版の中央)の値。正 = 内側が引っ張られる、負 = 外側が引っ張られる。2 つのケース(1 = 地下水あり、2 = 地下水が箱より下)のうち、曲げの大きい方を取った。`,
+  );
+}

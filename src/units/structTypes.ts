@@ -78,6 +78,8 @@ export type Extra = {
       | "rightIn"
       | "rightOut";
     s: number;
+    /** 鉄筋の径(mm)。省くと案件の配筋の径 */
+    d?: number;
     tone: "red" | "teal";
   }[];
   quake?: "survey" | "recv" | "both";

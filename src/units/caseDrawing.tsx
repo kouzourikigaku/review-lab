@@ -814,7 +814,9 @@ function MLabels({ fr, color, label }: { fr: ReturnType<typeof boxFrame>; color:
 
 function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
   const ld = focus.loads!;
-  const dry = ld.earth === "dry" || ld.earth === "reversed";
+  // reversed でも、受け取った計算書の前提(extra.recv)が地下水ありなら、水圧を入れた値で描く
+  const wetRecv = ld.earth === "reversed" && focus.extra?.recv != null && !focus.extra.recv.dry;
+  const dry = ld.earth === "dry" || (ld.earth === "reversed" && !wetRecv);
   const gw = focus.extra?.gwl;
   const dv = caseDerivs({ dry, gwl: gw });
   const L = dv.ld;
@@ -1180,7 +1182,7 @@ function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
           <tspan fill={WATER}>■ 水圧</tspan>
         </text>
       )}
-      {ld.earth && ld.earth !== "on" && (
+      {ld.earth && ld.earth !== "on" && dry && (
         <text
           x={14}
           y={Y(SEC.yB) + 70}
@@ -1656,7 +1658,7 @@ function DrawExtra({ ex }: { ex: Extra }) {
           {txt(
             (X(x0) + X(x1)) / 2,
             (Y(y0) + Y(y1)) / 2 + (y0 < 1 ? 20 : -10),
-            `D${SITE.bars[b.face].d}@${b.s}`,
+            `D${b.d ?? SITE.bars[b.face].d}@${b.s}`,
             col,
           )}
         </g>,

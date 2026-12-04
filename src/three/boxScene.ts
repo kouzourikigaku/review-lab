@@ -1218,7 +1218,9 @@ export class BoxScene {
     }
     if (ld.earth) {
       // 横の圧力: 土圧(茶)の外に水圧(青)を積む。dry・reversed は地下水を考えない値
-      const dry = ld.earth !== "on";
+      // reversed でも、受け取った計算書の前提(extra.recv)が地下水ありなら、水圧を入れた値で描く
+      const wetRecv = ld.earth === "reversed" && f.extra?.recv != null && !f.extra.recv.dry;
+      const dry = ld.earth !== "on" && !wetRecv;
       const n = 20;
       const ys = Array.from({ length: n + 1 }, (_, i) => (HGT * i) / n);
       const sp = (y: number) =>
@@ -1518,7 +1520,7 @@ export class BoxScene {
       const geo = new THREE.CylinderGeometry(1, 1, 1, 8);
       ex.bars.forEach((b) => {
         const [x0, y0, x1, y1] = lines[b.face];
-        const r = (SITE.bars[b.face].d / 2000) * 2.4;
+        const r = ((b.d ?? SITE.bars[b.face].d) / 2000) * 2.4;
         const ms: THREE.Matrix4[] = [];
         for (let z = -L + 0.05; z <= -0.03; z += b.s / 1000) ms.push(rodMatrix(new THREE.Vector3(x0, y0, z), new THREE.Vector3(x1, y1, z), r));
         const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: toneOf(b.tone) }), ms.length);
