@@ -2,7 +2,7 @@
 
 // ======================================================================
 // B2-1 設計条件・荷重・材料定数の照査
-/** 図B2.1-1: 壁の土圧と水圧(例題: 深さ 4 m、K0 0.5、飽和 19、水 9.8)。hw = 地表から地下水面までの深さ */
+/** 図B2.1-2: 壁の土圧と水圧(例題: 深さ 4 m、K0 0.5、飽和 19、水 9.8)。hw = 地表から地下水面までの深さ */
 export const WALL = { H: 4, K0: 0.5, gt: 18, gsat: 19, gw: 9.8 };
 export function wallP(hw: number, c = WALL) {
   const below = c.H - hw;
@@ -15,7 +15,7 @@ export function wallP(hw: number, c = WALL) {
   return { below, gsub, soilOk, soilNg, water, ok, ng, ratio: ng / ok };
 }
 
-/** 図B2.1-2: 地中の水槽の浮き上がりと地盤の反力。照査ごとに支配的な水位が違う(幅 1 m あたり) */
+/** 図B2.1-3: 地中の水槽の浮き上がりと地盤の反力。照査ごとに支配的な水位が違う(幅 1 m あたり) */
 export const BOX = { B: 6, D: 5, W: 330, Wc: 196, gw: 9.8, FsReq: 1.2, qa: 80, HWL: 0.3, LWL: 4.5 };
 export function boxCheck(hw: number, c = BOX) {
   const hs = Math.max(0, c.D - hw);

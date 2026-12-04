@@ -31,7 +31,7 @@ const Is = ({ id, m, s }: { id: string; m: string; s: string }) => (
 );
 
 // ======================================================================
-/** 図B2.1-1: 地下水位より下の土圧と水圧(地下水面をつかんで上下に動かす) */
+/** 図B2.1-2: 地下水位より下の土圧と水圧(地下水面をつかんで上下に動かす) */
 export function WaterFig() {
   const [hw, setHw] = useState(0);
   const svg = useRef<SVGSVGElement>(null);
@@ -78,7 +78,7 @@ export function WaterFig() {
   const dHw = given(`地下水面の深さ = ${tn(hw, 1)} m`, String.raw`${tn(hw, 1)}\ \mathrm{m}\ \ (\text{つかんで動かした値})`, '地表から地下水面までの深さ。例題は 0 m(地表まで水がある)。');
   const dK0 = given(`静止土圧係数 K0 = ${WALL.K0}`, String.raw`K_0 = ${WALL.K0}\ \ (\text{与えた値})`, '例題の値。');
   return (
-    <Fig n="B2.1-1" title="土圧と水圧の二重計上: 飽和単位体積重量で土圧を出して、水圧も足していないか" caption={`深さ ${WALL.H} m の壁の下端に働く土圧と水圧(例題の値。地下水面より上の土は 18 kN/m³ とした)。棒の高さは圧力に比例。`}>
+    <Fig n="B2.1-2" title="土圧と水圧の二重計上: 飽和単位体積重量で土圧を出して、水圧も足していないか" caption={`深さ ${WALL.H} m の壁の下端に働く土圧と水圧(例題の値。地下水面より上の土は 18 kN/m³ とした)。棒の高さは圧力に比例。`}>
       <p className="text-[13px] text-ink-dim">地下水面の ○ をつかんで上下に動かすと、地下水位が変わる。</p>
       <svg ref={svg} viewBox="0 40 480 274" className="mt-1 w-full select-none" style={{ touchAction: 'pinch-zoom' }} role="group" aria-label="地下水位と、壁に働く土圧と水圧">
         {/* 地盤と壁 */}
@@ -157,7 +157,7 @@ export function WaterFig() {
 }
 
 // ======================================================================
-/** 図B2.1-2: 地中の水槽。照査ごとに支配的な水位が違う(地下水面をつかんで上下に動かす) */
+/** 図B2.1-3: 地中の水槽。照査ごとに支配的な水位が違う(地下水面をつかんで上下に動かす) */
 export function BoxFig() {
   const [hw, setHw] = useState(BOX.HWL);
   const svg = useRef<SVGSVGElement>(null);
@@ -192,7 +192,7 @@ export function BoxFig() {
   const ua = r.U / 294; // 0〜1
   const arrows = [0.15, 0.35, 0.55, 0.75, 0.95].map((f) => xl + (xr - xl) * (f - 0.05));
   return (
-    <Fig n="B2.1-2" title="支配的な水位は、照査ごとに違う: 浮き上がりは高い水位、地盤の反力は低い水位" caption={`地中の水槽の断面(幅 ${BOX.B} m・深さ ${BOX.D} m。重さ・水の重さ・必要な安全率・許容の支持力度は例の値)。奥行き 1 m あたり。`}>
+    <Fig n="B2.1-3" title="支配的な水位は、照査ごとに違う: 浮き上がりは高い水位、地盤の反力は低い水位" caption={`地中の水槽の断面(幅 ${BOX.B} m・深さ ${BOX.D} m。重さ・水の重さ・必要な安全率・許容の支持力度は例の値)。奥行き 1 m あたり。`}>
       <p className="text-[13px] text-ink-dim">右の ○ をつかんで上下に動かすと、地下水位が変わる。浮き上がり(中が空)と地盤の反力(中が満水)の判定を見比べる。</p>
       <svg ref={svg} viewBox="0 36 480 300" className="mt-1 w-full select-none" style={{ touchAction: 'pinch-zoom' }} role="group" aria-label="地下水位と、浮き上がり・地盤の反力">
         <rect x={20} y={ys} width={450} height={yb - ys + 40} fill={SOIL} fillOpacity={0.1} pointerEvents="none" />

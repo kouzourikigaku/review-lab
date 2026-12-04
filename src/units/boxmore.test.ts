@@ -73,3 +73,13 @@ test('鉄筋の数量: 間隔が倍なら本数は約半分', () => {
   assert.equal(a.n, 96);
   assert.equal(b.n, 48);
 });
+
+test('荷重のケース: 水位が低い時は、版の中央の曲げが大きく、隅の曲げが小さい(B2-1)', () => {
+  const at = (o: object, name: string, x: 'mid' | 'end') => {
+    const m = boxFrame(o).members.find((v) => v.name === name)!;
+    return Math.abs(m.at(x === 'mid' ? m.len / 2 : 0).M);
+  };
+  assert.ok(at({ dry: true }, '頂版', 'mid') > at({}, '頂版', 'mid'));
+  assert.ok(at({ dry: true }, '底版', 'mid') > at({}, '底版', 'mid'));
+  assert.ok(at({ dry: true }, '底版', 'end') < at({}, '底版', 'end'));
+});

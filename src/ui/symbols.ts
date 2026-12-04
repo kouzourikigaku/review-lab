@@ -516,8 +516,8 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   // --- B2-1 設計条件・荷重・材料定数の照査 ---
   s_Hwb: { title: 'H(壁の深さ)', short: '土と水に接する壁の、地表から下端までの深さ(m)。', body: '例題では 4 m。土圧・水圧は、この深さの点の値を比べている。', see: ['earthPressure', 'hydro'] },
   s_pwall: { title: 'p(壁に働く圧力)', short: '壁の深さ H の点に働く、土圧と水圧の合計(kPa)。', body: '地下水位より下では、土の重さは水中単位体積重量 γ\' で数え、水の重さは水圧として別に足す。飽和単位体積重量で土圧を出して水圧も足すと、水を二度数える。', see: ['earthPressure', 'doubleCount'] },
-  s_Wcont: { title: 'Wc(中の水の重さ)', short: '水槽の中の水の重さ(幅 1 m あたり、kN/m)。', body: '図B2.1-2 では 196 kN/m(例の値)。空の状態の浮き上がりの照査では数えない。地盤の反力の照査では満水で数える。', see: ['emptyFull', 'governCase'] },
-  s_qbox: { title: 'q(底面の地盤の反力)', short: '底面が地盤を押す力の強さ(kN/m²)。', sym: 'q = (W + Wc − U) / B', body: '揚圧力が小さい(水位が低い)ほど、反力は大きい。図B2.1-2 では許容の支持力度を 80 kN/m² とした(例の値)。', see: ['bearingCapacity', 'governCase'] },
+  s_Wcont: { title: 'Wc(中の水の重さ)', short: '水槽の中の水の重さ(幅 1 m あたり、kN/m)。', body: '図B2.1-3 では 196 kN/m(例の値)。空の状態の浮き上がりの照査では数えない。地盤の反力の照査では満水で数える。', see: ['emptyFull', 'governCase'] },
+  s_qbox: { title: 'q(底面の地盤の反力)', short: '底面が地盤を押す力の強さ(kN/m²)。', sym: 'q = (W + Wc − U) / B', body: '揚圧力が小さい(水位が低い)ほど、反力は大きい。図B2.1-3 では許容の支持力度を 80 kN/m² とした(例の値)。', see: ['bearingCapacity', 'governCase'] },
   // --- B2-2 手計算・概算による確認 ---
   s_Lb22: { title: 'L(支間)', short: '連続桁の 1 つの径間の、支点の間の長さ(m)。', body: '例題では 20 m。', see: ['sectionForce'] },
   s_MBc: { title: 'MB(左の中間支点の曲げ)', short: '連続桁の中の径間の、左の支点の曲げモーメント(kN·m)。負は上側が引張。', body: '等しい 3 径間に等分布荷重を載せたとき、中の径間だけなら −0.05wL²、全部の径間なら −0.1wL²(三連モーメントの式)。', see: ['indeterminate', 'boundCheck'] },
