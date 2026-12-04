@@ -171,12 +171,12 @@ const ROWS: Row[] = [
     cmp: ["c2"],
     see: `頂版の隅と中央の曲げの和は wL²/8 = ${WL8} kN·m になるはず。合わなければ、荷重か剛性の入力を疑う。`,
     f: {
-      view: "front",
-      layers: { rebar: false, concrete: "solid", soil: "solid" },
+      view: "oblique",
+      layers: { rebar: false, concrete: "solid", soil: "ghost" },
       loads: { moment: "good" },
       tags: [
         {
-          at: [SEC.cx, SEC.yT + 0.9, 0.1],
+          at: [SEC.cx, SEC.yT + 1.5, 0.1],
           text: `隅 + 中央 = wL²/8 = ${WL8}`,
           tone: "teal",
         },
@@ -192,13 +192,13 @@ const ROWS: Row[] = [
     see: "底版の厚さは入力の照合で、頂版の活荷重の入れ忘れと右の側壁の土圧の向きは、釣り合いと曲げの図の形で見える。地下水の抜け(B1-3)は、計算書の中だけでは見えない。",
     ready: true,
     f: {
-      view: "front",
-      layers: { rebar: false, concrete: "solid", soil: "solid" },
+      view: "oblique",
+      layers: { rebar: false, concrete: "solid", soil: "ghost" },
       hi: ["bottom"],
       loads: { moment: "both" },
       tags: [
         {
-          at: [SEC.cx, SEC.yB - 0.9, 0.1],
+          at: [SEC.cx, SEC.yB - 1.4, 0.1],
           text: "底版 図面 400 ↔ 計算書 350",
           tone: "red",
         },
@@ -212,8 +212,8 @@ const ROWS: Row[] = [
     cmp: ["c3", "std"],
     see: "隅の曲げの符号が逆に出た所で、外側の鉄筋の照査が無い(照査漏れ)。",
     f: {
-      view: "front",
-      layers: { rebar: false, concrete: "solid", soil: "solid" },
+      view: "oblique",
+      layers: { rebar: false, concrete: "solid", soil: "ghost" },
       hi: ["cornerTL", "cornerBR"],
       loads: { moment: "bad" },
       tags: [
@@ -295,7 +295,7 @@ const ROWS: Row[] = [
     cmp: ["c3", "survey"],
     see: "底版の下を固定にして、地盤のばねにしていない。底版の曲げが小さく出る。",
     f: {
-      view: "front",
+      view: "oblique",
       layers: { soil: "ghost", concrete: "solid", rebar: false },
       hi: ["bottom"],
       loads: { react: true },
@@ -371,7 +371,7 @@ const ROWS: Row[] = [
     cmp: ["survey", "spec"],
     see: "地盤の変位を、柱状図と違う層の厚さで求めている。",
     f: {
-      view: "front",
+      view: "oblique",
       layers: { soil: "ghost", concrete: "solid", rebar: false },
       loads: { earth: "on" },
       tags: [
@@ -390,7 +390,7 @@ const ROWS: Row[] = [
     cmp: ["survey"],
     see: "浮き上がりの照査を、内空に水がある重い状態でしている。内空が空の、軽い状態で照査させる。",
     f: {
-      view: "front",
+      view: "oblique",
       layers: { water: true, soil: "ghost", concrete: "solid", rebar: false },
       loads: { uplift: true },
       tags: [
@@ -410,12 +410,12 @@ const ROWS: Row[] = [
     cmp: ["c3"],
     see: "FEM の曲げと骨組の曲げを比べていない。地盤のばねを変えたときの感度も無い。",
     f: {
-      view: "front",
-      layers: { soil: "solid", concrete: "solid", rebar: false },
+      view: "oblique",
+      layers: { soil: "ghost", concrete: "solid", rebar: false },
       loads: { moment: "good" },
       tags: [
         {
-          at: [SEC.cx, SEC.yT + 0.9, 0.1],
+          at: [SEC.cx, SEC.yT + 1.5, 0.1],
           text: "FEM ↔ 骨組の曲げを比べる",
           tone: "teal",
         },

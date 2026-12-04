@@ -21,7 +21,8 @@ export type Loads = {
   react?: boolean; // 地盤の反力
   earth?: 'on' | 'dry' | 'reversed'; // 側壁の横の圧力(on = 土圧 + 水圧、dry = 地下水を考えない計算書の値、reversed = dry で右の側壁の向きが逆)
   moment?: 'good' | 'bad' | 'both'; // 曲げモーメント図(both = 誤りと、灰色の正しい図)
-  topLoad?: boolean; // 頂版の上の荷重の矢印(土 + 活荷重 + 頂版の自重、大きさに比例)
+  topLoad?: boolean | 'recv' | 'recvMissing'; // 頂版の上の荷重を内訳ごとに積む(recv = 受け取った計算書の値、recvMissing = それに無い活荷重を赤で示す)
+  shear?: 'good' | 'bad' | 'both'; // せん断力図
   uplift?: boolean; // 浮力(地下水)
 };
 

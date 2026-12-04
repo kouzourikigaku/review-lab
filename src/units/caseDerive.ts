@@ -34,12 +34,16 @@ export function caseDerivs(o: BoxOpt = {}) {
     title: `頂版にかかる荷重 = ${f2(ld.top)} kN/m² → ${f1(wTop)} kN`,
     lines: [
       soilLine,
-      String.raw`${f2(so.w)} + \underbrace{${BOX.live}}_{\text{活荷重}} + \underbrace{${BOX.gConc} \times ${BOX.tTop}}_{\text{頂版の自重}} = ${f2(ld.top)}\ \mathrm{kN/m^2}`,
+      o.live
+        ? String.raw`${f2(so.w)} + \underbrace{${BOX.gConc} \times ${BOX.tTop}}_{\text{頂版の自重}} = ${f2(ld.top)}\ \mathrm{kN/m^2}\ \ (\text{活荷重が無い})`
+        : String.raw`${f2(so.w)} + \underbrace{${BOX.live}}_{\text{活荷重}} + \underbrace{${BOX.gConc} \times ${BOX.tTop}}_{\text{頂版の自重}} = ${f2(ld.top)}\ \mathrm{kN/m^2}`,
       String.raw`${f2(ld.top)} \times ${SPAN} = ${f1(wTop)}\ \mathrm{kN}\ \ (\text{奥行き 1 m あたり})`,
     ],
-    note: o.dry
-      ? "地下水を考えない計算(受け取った計算書の考え方)。土を全部 18 kN/m³ で数えている。"
-      : `土は地下水位(GL−${BOX.gwl.toFixed(1)} m)より上を 18、下を 19 kN/m³(飽和)で数えた。頂版の上の縦の重さは、水を含めた全体の重さ(全応力)。値は説明のための例。`,
+    note: o.live
+      ? "受け取った計算書の値。土を全部 18 kN/m³ で数え(地下水なし)、活荷重 10 kN/m² を入れ忘れている。"
+      : o.dry
+        ? "地下水を考えない計算(受け取った計算書の考え方)。土を全部 18 kN/m³ で数えている。"
+        : `土は地下水位(GL−${BOX.gwl.toFixed(1)} m)より上を 18、下を 19 kN/m³(飽和)で数えた。頂版の上の縦の重さは、水を含めた全体の重さ(全応力)。値は説明のための例。`,
   };
   const wall: Derivation = {
     title: `側壁の自重 = ${f1(wWall)} kN`,

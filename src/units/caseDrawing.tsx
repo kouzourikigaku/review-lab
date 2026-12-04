@@ -30,6 +30,7 @@ const X = (x: number) => CX + (x - SEC.cx) * K;
 const Y = (y: number) => GLY + (SEC.gl - y) * K;
 const PS = 0.9; // 圧力の矢印: 1 kN/m² あたりの px(図の中で共通)
 const MS = 0.0145; // 曲げの図: 1 kN·m あたりの m
+const VS = 0.0095; // せん断力図: 1 kN あたりの m
 const VI = "#6d28d9";
 const WATER = "#2563eb";
 const TAG_COL = {
@@ -715,6 +716,10 @@ function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
   const dry = ld.earth === "dry" || ld.earth === "reversed";
   const dv = caseDerivs({ dry });
   const L = dv.ld;
+  // 頂版の荷重: recv = 受け取った計算書の値(地下水なし・活荷重なし)
+  const recvTop = ld.topLoad === "recv" || ld.topLoad === "recvMissing";
+  const dvR = caseDerivs(RECEIVED);
+  const topV = recvTop ? dvR.ld.top : L.top;
   const { xL, xR, yB, yT } = SEC;
   const cx = X(SEC.cx);
   const xs = Array.from({ length: 8 }, (_, i) => X((SPAN * (i + 0.5)) / 8));
@@ -812,10 +817,34 @@ function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
       )}
       {(ld.topLoad || ld.soilTop) && (
         <g>
+          {ld.topLoad === "recvMissing" && (
+            <g pointerEvents="none">
+              <rect
+                x={X(0)}
+                y={Y(yT) - 3 - (topV + BOX.live) * PS}
+                width={SPAN * K}
+                height={BOX.live * PS}
+                fill={C.red}
+                fillOpacity={0.08}
+                stroke={C.red}
+                strokeDasharray="5 3"
+              />
+              <text
+                x={X(SPAN) + 6}
+                y={Y(yT) - 3 - (topV + BOX.live / 2) * PS + 4}
+                fontSize={13}
+                fontWeight={700}
+                fill={C.red}
+                style={halo}
+              >
+                活荷重 10 が無い
+              </text>
+            </g>
+          )}
           {xs.map((x) => (
             <path
               key={x}
-              d={`M${x},${Y(yT) - 3 - L.top * PS}V${Y(yT) - 3}m-4,-6l4,6l4,-6`}
+              d={`M${x},${Y(yT) - 3 - topV * PS}V${Y(yT) - 3}m-4,-6l4,6l4,-6`}
               fill="none"
               stroke={C.amber}
               strokeWidth={2}
@@ -823,16 +852,16 @@ function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
             />
           ))}
           <Val
-            how={dv.top}
+            how={recvTop ? dvR.top : dv.top}
             x={cx}
-            y={Y(yT) - L.top * PS - 10}
+            y={Y(yT) - topV * PS - 10}
             textAnchor="middle"
             fontSize={15.5}
             fontWeight={700}
             fill={NAVY}
             style={halo}
           >
-            {f1(L.top)} kN/m²
+            {f1(topV)} kN/m²
           </Val>
         </g>
       )}
@@ -988,6 +1017,59 @@ function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
               </text>
             </g>
           )}
+        </g>
+      )}
+      {ld.shear && (
+        <g>
+          {(ld.shear === "both" || ld.shear === "good") && (
+            <MDiagram
+              members={good.members}
+              ox={X(0)}
+              oy={Y(0)}
+              k={K}
+              s={VS}
+              kind="V"
+              color={ld.shear === "both" ? "#94a3b8" : C.teal}
+            />
+          )}
+          {(ld.shear === "both" || ld.shear === "bad") && (
+            <MDiagram
+              members={recv.members}
+              ox={X(0)}
+              oy={Y(0)}
+              k={K}
+              s={VS}
+              kind="V"
+              color={C.red}
+            />
+          )}
+          {(() => {
+            const r = ld.shear === "good" ? good : recv;
+            const [bot, , top] = r.members;
+            const a = (v: number) => f1(Math.abs(v));
+            return (
+              <g
+                fontSize={15}
+                fontWeight={700}
+                fill={ld.shear === "good" ? C.teal : C.red}
+                pointerEvents="none"
+                style={halo}
+              >
+                <text x={X(0) - 8} y={Y(HGT) - 8} textAnchor="end">
+                  {a(top.at(top.len).V)}
+                </text>
+                <text x={X(SPAN) + 8} y={Y(HGT) - 8}>
+                  {a(top.at(0).V)}
+                </text>
+                <text x={X(0) - 8} y={Y(0) + 20} textAnchor="end">
+                  {a(bot.at(0).V)}
+                </text>
+                <text x={X(SPAN) + 8} y={Y(0) + 20}>
+                  {a(bot.at(bot.len).V)}
+                </text>
+              </g>
+            );
+          })()}
         </g>
       )}
       {focus.dims?.map((d, i) => {

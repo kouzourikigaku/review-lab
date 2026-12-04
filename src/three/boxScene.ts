@@ -15,9 +15,13 @@ import {
   SPAN,
   barLines,
   boxFrame,
+  boxLoads,
+  memberPeaks,
   sidePressure,
+  soilOnTop,
 } from "../units/boxcase.ts";
-import type { BarFace } from "../units/boxcase.ts";
+import type { BarFace, MemberResult } from "../units/boxcase.ts";
+import { f1, f2 } from "../units/caseDerive.ts";
 import type { Focus, Layers, Part, ViewName } from "../units/structTypes.ts";
 
 const L = SITE.length;
@@ -26,6 +30,25 @@ const X1 = SEC.cx + 7;
 const YB = -2.6; // 模型の土の下端
 const GWL = SEC.gl - SITE.gwlDepth;
 const ZF = 0.06; // 手前の切り口の、少し手前(荷重・曲げの図を描く面)
+const Z_END = -(SITE.length - 0.3); // 荷重・断面力の図を押し出す奥の端
+const Z_ROWS = [ZF, -3, -6, -9]; // 矢印を並べる列(手前から奥へ)
+
+/** 曲げの代表の値(隅と、版の中の最大) */
+function mPointsOf(members: MemberResult[]) {
+  const [bot, , top] = members;
+  const pb = memberPeaks(bot);
+  const pt = memberPeaks(top);
+  return {
+    bl: bot.at(0).M,
+    br: bot.at(bot.len).M,
+    tr: top.at(0).M,
+    tl: top.at(top.len).M,
+    botMax: pb.max,
+    botX: pb.xMax,
+    topMax: pt.max,
+    topX: SPAN - pt.xMax,
+  };
+}
 
 const COL = {
   conc: 0xc5cbd3,
@@ -207,6 +230,7 @@ export class BoxScene {
   private surMat = new THREE.MeshBasicMaterial({ color: COL.amber });
   private pipeGroup = new THREE.Group();
   private dynGroup = new THREE.Group(); // 焦点ごとに作り直す物(荷重・強調・注記)
+  private loadBox = new THREE.Box3(); // 荷重・断面力の図の範囲(視点をこれが収まるよう広げる)
   private layerLabels: { o: CSS2DObject; layer: keyof Layers | "always" }[] =
     [];
   /** ホイールで拡大・縮小(Ctrl は不要)。目標の距離へ少しずつ近づけ、カーソルの所へ寄る */
@@ -754,8 +778,10 @@ export class BoxScene {
     this.surMat.color.setHex(live === "missing" ? COL.red : COL.amber);
     this.surMat.transparent = live === "missing";
     this.surMat.opacity = live === "missing" ? 0.45 : 1;
+    this.loadBox.makeEmpty();
     if (f) {
       this.buildLoads(f);
+      this.loadBox.setFromObject(this.dynGroup);
       this.buildHi(f);
       f.tags?.forEach((t) =>
         this.dynGroup.add(
@@ -831,16 +857,183 @@ export class BoxScene {
     );
   }
 
+  /**
+   * 2 本の折れ線(base = 部材・面の上、cur = 値の側、どちらも xy)の間の分布を、箱の長さ方向に押し出した立体。
+   * 手前と奥の面・値の側の面を半透明で塗り、手前と奥の輪郭と、ribs の位置の長さ方向の線を引く。
+   */
+  private ribbon(
+    base: [number, number][],
+    cur: [number, number][],
+    color: number,
+    opacity: number,
+    ribs: number[] = [],
+    z0 = ZF,
+    z1 = Z_END,
+  ) {
+    const g = this.dynGroup;
+    const pos: number[] = [];
+    const tri = (...p: [number, number, number][]) =>
+      p.forEach((q) => pos.push(...q));
+    const n = base.length;
+    for (let i = 0; i < n - 1; i++) {
+      for (const z of [z0, z1]) {
+        const [a, b, c, d] = [base[i], cur[i], cur[i + 1], base[i + 1]];
+        tri([a[0], a[1], z], [b[0], b[1], z], [c[0], c[1], z]);
+        tri([a[0], a[1], z], [c[0], c[1], z], [d[0], d[1], z]);
+      }
+      const [b, c] = [cur[i], cur[i + 1]];
+      tri([b[0], b[1], z0], [c[0], c[1], z0], [c[0], c[1], z1]);
+      tri([b[0], b[1], z0], [c[0], c[1], z1], [b[0], b[1], z1]);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.add(
+      new THREE.Mesh(
+        geo,
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      ),
+    );
+    const lineMat = new THREE.LineBasicMaterial({ color });
+    for (const z of [z0, z1]) {
+      const pts = [base[0], ...cur, base[n - 1]].map(
+        (p) => new THREE.Vector3(p[0], p[1], z),
+      );
+      g.add(
+        new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat),
+      );
+    }
+    ribs.forEach((i) => {
+      const p = cur[Math.max(0, Math.min(n - 1, i))];
+      g.add(
+        new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(p[0], p[1], z0),
+            new THREE.Vector3(p[0], p[1], z1),
+          ]),
+          lineMat,
+        ),
+      );
+    });
+  }
+
+  /** 値のラベル(手前の切り口) */
+  private val(
+    text: string,
+    x: number,
+    y: number,
+    tone: string,
+    c: [number, number] = [0.5, 0.5],
+  ) {
+    this.dynGroup.add(label(text, [x, y, ZF + 0.02], `lbl-val lbl-${tone}`, c));
+  }
+
+  /** 矢印の列(手前の切り口から奥へ、同じ矢印を何列か) */
+  private arrows(
+    from: (x: number, y: number) => [number, number],
+    to: (x: number, y: number) => [number, number],
+    at: [number, number][],
+    color: number,
+  ) {
+    for (const z of Z_ROWS)
+      at.forEach(([x, y]) => {
+        const a = from(x, y);
+        const b = to(x, y);
+        if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.05) return;
+        this.dynGroup.add(
+          arrow(
+            new THREE.Vector3(a[0], a[1], z),
+            new THREE.Vector3(b[0], b[1], z),
+            color,
+          ),
+        );
+      });
+  }
+
+  /** 断面力の図(曲げ・せん断)を、箱の長さ方向に押し出す。flat = 手前の面だけ(比べる灰色の図) */
+  private forceRibbon(
+    kind: "M" | "V",
+    bad: boolean,
+    color: number,
+    flat: boolean,
+  ) {
+    const r = boxFrame(bad ? RECEIVED : {});
+    const ends: [number, number, number, number][] = [
+      [0, 0, SPAN, 0],
+      [SPAN, 0, SPAN, HGT],
+      [SPAN, HGT, 0, HGT],
+      [0, HGT, 0, 0],
+    ];
+    const s = kind === "M" ? 0.011 : 0.0075;
+    const N = 40;
+    r.members.forEach((m, k) => {
+      const [x0, y0, x1, y1] = ends[k];
+      const c = (x1 - x0) / m.len;
+      const sn = (y1 - y0) / m.len;
+      const base: [number, number][] = [];
+      const cur: [number, number][] = [];
+      let iMax = 0;
+      let vMax = -Infinity;
+      for (let i = 0; i <= N; i++) {
+        const x = (m.len * i) / N;
+        const v = m.at(x)[kind];
+        const bx = x0 + c * x;
+        const by = y0 + sn * x;
+        base.push([bx, by]);
+        cur.push([bx - sn * v * s, by + c * v * s]);
+        if (v > vMax) {
+          vMax = v;
+          iMax = i;
+        }
+      }
+      const ribs = kind === "M" && (k === 0 || k === 2) ? [0, iMax, N] : [0, N];
+      if (flat) this.ribbon(base, cur, color, 0.22, [], ZF, ZF - 0.01);
+      else this.ribbon(base, cur, color, 0.26, ribs);
+    });
+    if (flat) return;
+    const tone = bad ? "red" : "teal";
+    const sg = (v: number) => (v > 0 ? "+" : "") + f1(v);
+    if (kind === "M") {
+      const mp = mPointsOf(r.members);
+      this.val(sg(mp.tl), -0.25, HGT + 0.3, tone, [1, 0.5]);
+      this.val(sg(mp.tr), SPAN + 0.25, HGT + 0.3, tone, [0, 0.5]);
+      this.val(sg(mp.bl), -0.25, -0.3, tone, [1, 0.5]);
+      this.val(sg(mp.br), SPAN + 0.25, -0.3, tone, [0, 0.5]);
+      this.val(sg(mp.topMax), mp.topX, HGT - mp.topMax * s - 0.2, tone);
+      this.val(sg(mp.botMax), mp.botX, mp.botMax * s + 0.2, tone);
+    } else {
+      const [bot, , top] = r.members;
+      const v = (m: MemberResult, x: number) => Math.abs(m.at(x).V);
+      this.val(f1(v(top, top.len)), 0.35, HGT + 0.35, tone);
+      this.val(f1(v(top, 0)), SPAN - 0.35, HGT + 0.35, tone);
+      this.val(f1(v(bot, 0)), 0.35, -0.35, tone);
+      this.val(f1(v(bot, bot.len)), SPAN - 0.35, -0.35, tone);
+    }
+  }
+
   private buildLoads(f: Focus) {
     const ld = f.loads;
     if (!ld) return;
     const g = this.dynGroup;
     const { xL, xR, yB, yT, gl } = SEC;
     const V = (x: number, y: number, z = ZF) => new THREE.Vector3(x, y, z);
+    const K = 0.03; // 1 kN/m² あたりの長さ(m)
     const xs = Array.from({ length: 6 }, (_, i) => (SPAN * (i + 0.5)) / 6);
+    const line = (x0: number, x1: number, y: number) =>
+      Array.from(
+        { length: 2 },
+        (_, i) => [x0 + (x1 - x0) * i, y] as [number, number],
+      );
+    const up = (pts: [number, number][], h: number) =>
+      pts.map(([x, y]) => [x, y + h] as [number, number]);
     if (ld.frame) {
       const pts = [V(0, 0), V(SPAN, 0), V(SPAN, HGT), V(0, HGT), V(0, 0)];
-      const line = new THREE.Line(
+      const fl = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
         new THREE.LineDashedMaterial({
           color: COL.red,
@@ -848,148 +1041,171 @@ export class BoxScene {
           gapSize: 0.12,
         }),
       );
-      line.computeLineDistances();
-      g.add(line);
+      fl.computeLineDistances();
+      g.add(fl);
     }
     if (ld.soilTop)
-      xs.forEach((x) =>
-        g.add(arrow(V(x, gl - 0.05), V(x, yT + 0.04), COL.amber)),
+      this.arrows(
+        (x) => [x, gl - 0.05],
+        (x) => [x, yT + 0.04],
+        xs.map((x) => [x, 0] as [number, number]),
+        COL.amber,
       );
     if (ld.topLoad) {
-      const top = boxFrame().ld.top;
-      xs.forEach((x) =>
-        g.add(arrow(V(x, yT + 0.04 + top * 0.03), V(x, yT + 0.04), COL.amber)),
+      // 頂版の荷重を内訳ごとに積み上げる(下から 自重・土・水圧・活荷重)
+      const so = soilOnTop(false);
+      const recv = ld.topLoad !== true;
+      const parts: [string, number, number][] = recv
+        ? [
+            ["自重", BOX.gConc * BOX.tTop, COL.concSelf],
+            ["土", BOX.gSoil * BOX.cover, COL.brown],
+          ]
+        : [
+            ["自重", BOX.gConc * BOX.tTop, COL.concSelf],
+            ["土", BOX.gSoil * so.h1 + (BOX.gSat - BOX.gW) * so.h2, COL.brown],
+            ["水圧", BOX.gW * so.h2, COL.blue],
+            ["活荷重", BOX.live, COL.amber],
+          ];
+      let h = yT + 0.04;
+      const x0 = 0;
+      const x1 = SPAN;
+      parts.forEach(([, v, col]) => {
+        const b = line(x0, x1, h);
+        this.ribbon(b, up(b, v * K), col, 0.3, [0, 1]);
+        h += v * K;
+      });
+      const total = parts.reduce((a, p) => a + p[1], 0);
+      this.arrows(
+        (x) => [x, h],
+        (x) => [x, yT + 0.04],
+        xs.map((x) => [x, 0] as [number, number]),
+        COL.amber,
       );
-    }
-    if (ld.react)
-      xs.forEach((x) =>
-        g.add(arrow(V(x, yB - 1.4), V(x, yB - 0.04), COL.teal)),
-      );
-    if (ld.uplift)
-      xs.forEach((x) =>
-        g.add(arrow(V(x, yB - 1.6), V(x, yB - 0.04), COL.blue)),
-      );
-    if (ld.earth) {
-      // 横の圧力: 土圧(茶)と水圧(青)をつないで描く(長さの合計 = 横の圧力の合計)。dry・reversed は地下水を考えない値
-      const dry = ld.earth !== "on";
-      for (let i = 0; i < 6; i++) {
-        const y = ((i + 0.5) / 6) * HGT;
-        const sp = sidePressure(BOX.cover + BOX.tTop / 2 + (HGT - y), dry);
-        const le = sp.pe * 0.03;
-        const lw = sp.u * 0.03;
-        g.add(arrow(V(xL - le - 0.04, y), V(xL - 0.04, y), COL.brown));
-        if (lw > 0.01)
-          g.add(
-            arrow(
-              V(xL - le - lw - 0.04, y),
-              V(xL - le - 0.04, y),
-              COL.blue,
-              1,
-              0.03,
-            ),
-          );
-        if (ld.earth === "reversed")
-          g.add(arrow(V(xR + 0.04, y), V(xR + le + 0.04, y), COL.red));
-        else {
-          g.add(arrow(V(xR + le + 0.04, y), V(xR + 0.04, y), COL.brown));
-          if (lw > 0.01)
-            g.add(
-              arrow(
-                V(xR + le + lw + 0.04, y),
-                V(xR + le + 0.04, y),
-                COL.blue,
-                1,
-                0.03,
-              ),
-            );
-        }
-      }
-    }
-    if (ld.moment) {
-      const draw = (
-        bad: boolean,
-        color: number,
-        opacity: number,
-        z: number,
-      ) => {
-        const r = boxFrame(bad ? RECEIVED : {});
-        const ends: [number, number, number, number][] = [
-          [0, 0, SPAN, 0],
-          [SPAN, 0, SPAN, HGT],
-          [SPAN, HGT, 0, HGT],
-          [0, HGT, 0, 0],
-        ];
-        const s = 0.011;
-        const pos: number[] = [];
-        const outline: THREE.Vector3[][] = [];
-        r.members.forEach((m, n) => {
-          const [x0, y0, x1, y1] = ends[n];
-          const c = (x1 - x0) / m.len;
-          const sn = (y1 - y0) / m.len;
-          const N = 40;
-          const base: THREE.Vector3[] = [];
-          const cur: THREE.Vector3[] = [];
-          for (let i = 0; i <= N; i++) {
-            const x = (m.len * i) / N;
-            const M = m.at(x).M;
-            const bx = x0 + c * x;
-            const by = y0 + sn * x;
-            base.push(V(bx, by, z));
-            cur.push(V(bx - sn * M * s, by + c * M * s, z));
-          }
-          for (let i = 0; i < N; i++) {
-            const [a, b, cc, d] = [base[i], cur[i], cur[i + 1], base[i + 1]];
-            pos.push(
-              a.x,
-              a.y,
-              a.z,
-              b.x,
-              b.y,
-              b.z,
-              cc.x,
-              cc.y,
-              cc.z,
-              a.x,
-              a.y,
-              a.z,
-              cc.x,
-              cc.y,
-              cc.z,
-              d.x,
-              d.y,
-              d.z,
-            );
-          }
-          outline.push([base[0], ...cur, base[N]]);
-        });
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-        g.add(
-          new THREE.Mesh(
-            geo,
-            new THREE.MeshBasicMaterial({
-              color,
-              transparent: true,
-              opacity,
-              side: THREE.DoubleSide,
-              depthWrite: false,
-            }),
-          ),
+      if (ld.topLoad === "recvMissing") {
+        const b = line(x0, x1, h);
+        this.ribbon(b, up(b, BOX.live * K), COL.red, 0.12, [0, 1]);
+        this.val(
+          "活荷重 10 が無い",
+          x1 + 0.15,
+          h + BOX.live * K * 0.5,
+          "red",
+          [0, 0.5],
         );
-        outline.forEach((pts) =>
-          g.add(
-            new THREE.Line(
-              new THREE.BufferGeometry().setFromPoints(pts),
-              new THREE.LineBasicMaterial({ color }),
+      }
+      this.val(
+        `頂版 ${f2(total)} kN/m² = ${parts.map(([n, v]) => `${n} ${f2(v)}`).join(" + ")}`,
+        SPAN / 2,
+        h + (ld.topLoad === "recvMissing" ? BOX.live * K : 0) + 0.28,
+        "amber",
+      );
+    }
+    if (ld.react || ld.uplift) {
+      const L0 = boxLoads();
+      const parts: [string, number, number][] = ld.react
+        ? [
+            ["水圧", L0.uBot, COL.blue],
+            ["地盤", L0.react - L0.uBot, COL.teal],
+          ]
+        : [["浮力(水圧)", L0.uBot, COL.blue]];
+      let h = yB - 0.04;
+      parts.forEach(([, v, col]) => {
+        const b = line(0, SPAN, h);
+        this.ribbon(b, up(b, -v * K), col, 0.28, [0, 1]);
+        h -= v * K;
+      });
+      this.arrows(
+        (x) => [x, h],
+        (x) => [x, yB - 0.04],
+        xs.map((x) => [x, 0] as [number, number]),
+        ld.react ? COL.teal : COL.blue,
+      );
+      this.val(
+        ld.react
+          ? `地盤反力 ${f2(L0.react)} kN/m²(うち水圧 ${f2(L0.uBot)})`
+          : `浮力 ${f2(L0.uBot)} kN/m²`,
+        SPAN / 2,
+        h - 0.25,
+        ld.react ? "teal" : "blue",
+      );
+    }
+    if (ld.earth) {
+      // 横の圧力: 土圧(茶)の外に水圧(青)を積む。dry・reversed は地下水を考えない値
+      const dry = ld.earth !== "on";
+      const n = 20;
+      const ys = Array.from({ length: n + 1 }, (_, i) => (HGT * i) / n);
+      const sp = (y: number) =>
+        sidePressure(BOX.cover + BOX.tTop / 2 + (HGT - y), dry);
+      const side = (sgn: -1 | 1, reversed: boolean) => {
+        const xw = sgn < 0 ? xL - 0.04 : xR + 0.04;
+        const at = (y: number, v: number) =>
+          [xw + sgn * v * K, y] as [number, number];
+        const wall = ys.map((y) => at(y, 0));
+        const pe = ys.map((y) => at(y, sp(y).pe));
+        const pt = ys.map((y) => at(y, sp(y).p));
+        if (reversed) {
+          this.ribbon(wall, pe, COL.red, 0.22, [0, n]);
+          this.arrows(
+            (_, y) => [xw, y],
+            (_, y) => at(y, sp(y).p),
+            [1, 3, 5, 7, 9, 11].map(
+              (i) => [0, (i / 12) * HGT] as [number, number],
             ),
+            COL.red,
+          );
+          return;
+        }
+        this.ribbon(wall, pe, COL.brown, 0.28, [0, n]);
+        if (!dry) this.ribbon(pe, pt, COL.blue, 0.24, [0, n]);
+        this.arrows(
+          (_, y) => at(y, sp(y).p),
+          (_, y) => [xw, y],
+          [1, 3, 5, 7, 9, 11].map(
+            (i) => [0, (i / 12) * HGT] as [number, number],
           ),
+          dry ? COL.brown : COL.blue,
         );
       };
-      if (ld.moment === "good") draw(false, COL.teal, 0.35, ZF);
-      if (ld.moment === "bad") draw(true, COL.red, 0.3, ZF);
+      side(-1, false);
+      side(1, ld.earth === "reversed");
+      const t = sp(HGT);
+      const b = sp(0);
+      this.val(
+        f2(t.p),
+        xL - 0.1 - t.p * K,
+        HGT + 0.12,
+        dry ? "brown" : "blue",
+        [1, 0],
+      );
+      this.val(
+        f2(b.p),
+        xL - 0.1 - b.p * K,
+        -0.12,
+        dry ? "brown" : "blue",
+        [1, 1],
+      );
+      if (ld.earth === "reversed")
+        this.val(
+          "右の側壁の土圧の向きが逆",
+          xR + 0.3 + b.p * K,
+          HGT / 2,
+          "red",
+          [0, 0.5],
+        );
+    }
+    if (ld.moment) {
+      if (ld.moment === "good") this.forceRibbon("M", false, COL.teal, false);
+      if (ld.moment === "bad") this.forceRibbon("M", true, COL.red, false);
       if (ld.moment === "both") {
-        draw(false, COL.gray, 0.25, ZF);
-        draw(true, COL.red, 0.3, ZF + 0.01);
+        this.forceRibbon("M", false, COL.gray, true);
+        this.forceRibbon("M", true, COL.red, false);
+      }
+    }
+    if (ld.shear) {
+      if (ld.shear === "good") this.forceRibbon("V", false, COL.teal, false);
+      if (ld.shear === "bad") this.forceRibbon("V", true, COL.red, false);
+      if (ld.shear === "both") {
+        this.forceRibbon("V", false, COL.gray, true);
+        this.forceRibbon("V", true, COL.red, false);
       }
     }
   }
@@ -1054,10 +1270,37 @@ export class BoxScene {
     else {
       const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       const aspect = this.camera.aspect || 1;
-      const d = Math.max(v.h / 2 / tan, v.w / 2 / (tan * aspect));
-      p1 = t1
-        .clone()
-        .add(new THREE.Vector3(...v.dir).normalize().multiplyScalar(d));
+      const dir = new THREE.Vector3(...v.dir).normalize();
+      let d = Math.max(v.h / 2 / tan, v.w / 2 / (tan * aspect));
+      // 荷重・断面力の図がはみ出すなら、収まるまで引く(角を画面に写して確かめる)
+      const lb = this.loadBox;
+      if (!lb.isEmpty()) {
+        // 注視点の高さを、荷重の図の中ほどへ半分寄せる
+        t1.y = (t1.y + (lb.min.y + lb.max.y) / 2) / 2;
+        const cam = this.camera.clone();
+        const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(
+          (k) =>
+            new THREE.Vector3(
+              k & 1 ? lb.max.x : lb.min.x,
+              k & 2 ? lb.max.y : lb.min.y,
+              k & 4 ? lb.max.z : lb.min.z,
+            ),
+        );
+        for (let it = 0; it < 6; it++) {
+          cam.position.copy(t1).addScaledVector(dir, d);
+          cam.lookAt(t1);
+          cam.updateMatrixWorld();
+          const over = Math.max(
+            ...corners.map((c) => {
+              const q = c.clone().project(cam);
+              return Math.max(Math.abs(q.x), Math.abs(q.y));
+            }),
+          );
+          if (over <= 0.9) break;
+          d *= Math.min(over / 0.9, 1.6);
+        }
+      }
+      p1 = t1.clone().addScaledVector(dir, d);
     }
     if (!animate) {
       this.camera.position.copy(p1);

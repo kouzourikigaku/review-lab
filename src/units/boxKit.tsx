@@ -41,7 +41,8 @@ const ENDS: [number, number, number, number][] = [
 ];
 
 /** 曲げモーメント図(引張の側に描く。内側引張 = 内側、外側引張 = 外側) */
-export function MDiagram({ members, ox, oy, k, s, color = C.teal }: { members: MemberResult[]; ox: number; oy: number; k: number; s: number; color?: string }) {
+/** 断面力図(kind = M: 曲げ、内側引張を正で内側へ / V: せん断、正を内側へ) */
+export function MDiagram({ members, ox, oy, k, s, color = C.teal, kind = 'M' }: { members: MemberResult[]; ox: number; oy: number; k: number; s: number; color?: string; kind?: 'M' | 'V' }) {
   return (
     <g pointerEvents="none">
       {members.map((m, n) => {
@@ -55,7 +56,7 @@ export function MDiagram({ members, ox, oy, k, s, color = C.teal }: { members: M
         const N = 40;
         for (let i = 0; i <= N; i++) {
           const x = (L * i) / N;
-          const M = m.at(x).M;
+          const M = m.at(x)[kind];
           const px = x0 + c * x + nx * M * s;
           const py = y0 + sn * x + ny * M * s;
           pts.push(`${ox + px * k},${oy - py * k}`);

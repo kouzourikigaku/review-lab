@@ -70,31 +70,44 @@ const FLOW_FOCUS: Omit<Focus, "key">[] = [
   },
   {
     caption: "図B2.3-1 ④ 底版の下から押し返す力",
-    view: "front",
+    view: "oblique",
     layers: { ...WET, surcharge: false },
     loads: { react: true },
   },
   {
     caption: "図B2.3-1 ⑤ 横の土圧と水圧",
-    view: "front",
+    view: "oblique",
     layers: { ...WET, surcharge: true },
     loads: { earth: "on" },
   },
   {
     caption: "図B2.3-1 ⑥ 曲げモーメント図",
-    view: "front",
-    layers: { ...SOLID, surcharge: false },
+    view: "oblique",
+    layers: { ...SOLID, soil: "ghost", surcharge: false },
     loads: { moment: "good" },
+  },
+  {
+    caption: "図B2.3-1 ⑦ せん断力図",
+    view: "oblique",
+    layers: { ...SOLID, soil: "ghost", surcharge: false },
+    loads: { shear: "good" },
   },
 ];
 
-function traceFocus(st: number, open: boolean, fixed: boolean): Focus {
-  const key = `trace-${st}-${open}-${fixed}`;
+function traceFocus(
+  st: number,
+  open: boolean,
+  fixed: boolean,
+  kind: "M" | "V",
+): Focus {
+  const key = `trace-${st}-${open}-${fixed}-${st === 3 ? kind : ""}`;
   const base = {
     key,
     view: "front" as const,
     layers: { ...SOLID, surcharge: false },
   };
+  // 荷重・断面力の図を奥まで押し出して描くので、土は半透明にする
+  const see = { ...SOLID, soil: "ghost" as const, surcharge: false };
   const red = (at: [number, number, number], text: string) => [
     { at, text, tone: "red" as const },
   ];
@@ -112,43 +125,43 @@ function traceFocus(st: number, open: boolean, fixed: boolean): Focus {
     return {
       ...base,
       caption: "図B2.3-2 手順 2 荷重: 頂版の上と側壁",
-      view: "front",
+      view: "oblique",
       layers: { ...WET, surcharge: true },
       hi: ["top"],
       hiTone: "amber",
-      loads: { earth: open && !fixed ? "dry" : "on", topLoad: true },
+      loads: {
+        earth: fixed ? "on" : "dry",
+        topLoad: fixed ? true : open ? "recvMissing" : "recv",
+      },
       tags:
         open && !fixed
-          ? [
-              ...red(
-                [SEC.cx, SEC.gl - 0.55, 0.1],
-                "活荷重 10 kN/m² が頂版の荷重に無い",
-              ),
-              ...red(
-                [SEC.cx, SEC.yB - 0.9, 0.1],
-                "地下水位 GL−1.5 m ↔ 計算書は水なし",
-              ),
-            ]
+          ? red(
+              [SEC.cx, SEC.yB - 0.9, 0.1],
+              "地下水位 GL−1.5 m ↔ 計算書は水なし",
+            )
           : undefined,
     };
   if (st === 2)
     return {
       ...base,
       caption: "図B2.3-2 手順 3 釣り合い",
+      view: "oblique",
+      layers: see,
       loads: {
         frame: true,
         earth: open ? (fixed ? "on" : "reversed") : undefined,
       },
-      tags:
-        open && !fixed
-          ? red([SEC.cx, SEC.yB - 0.9, 0.1], "右の側壁の土圧の向きが逆")
-          : undefined,
     };
   if (st === 3)
     return {
       ...base,
-      caption: `図B2.3-2 手順 4 形(${fixed ? "直した" : "受け取った"}計算書)`,
-      loads: { moment: fixed ? "good" : open ? "both" : "bad" },
+      caption: `図B2.3-2 手順 4 形(${kind === "M" ? "曲げ" : "せん断"}、${fixed ? "直した" : "受け取った"}計算書)`,
+      view: "oblique",
+      layers: see,
+      loads:
+        kind === "M"
+          ? { moment: fixed ? "good" : open ? "both" : "bad" }
+          : { shear: fixed ? "good" : open ? "both" : "bad" },
       tags:
         open && !fixed
           ? red([SEC.cx, SEC.yT + 1.1, 0.1], "左右で違う(灰色 = 正しい形)")
@@ -157,12 +170,14 @@ function traceFocus(st: number, open: boolean, fixed: boolean): Focus {
   return {
     ...base,
     caption: `図B2.3-2 手順 5 照査へ(${fixed ? "直した" : "受け取った"}計算書)`,
+    view: "oblique",
+    layers: see,
     loads: { moment: fixed ? "good" : "bad" },
     hi: open && !fixed ? ["cornerTL", "cornerBR"] : undefined,
     tags:
       open && !fixed
         ? red(
-            [SEC.cx, SEC.yT + 1.1, 0.1],
+            [SEC.cx, SEC.yT + 1.9, 0.1],
             "符号が逆の隅 = 外側の鉄筋の照査が無い",
           )
         : undefined,
@@ -203,6 +218,7 @@ const STAGES = [
   "下から押し返す力",
   "横の土圧と水圧",
   "曲げモーメント図",
+  "せん断力図",
 ];
 // 解説のページへ飛んで戻ったときに、同じ段・手順から続けられるよう、ページの外に覚えておく
 const memo = { flow: 0, trace: 0 };
@@ -228,6 +244,23 @@ export function FlowFig() {
       String.raw`M = ${f1(v)}\ \mathrm{kN\cdot m}\ \ (\text{骨組解析の結果、内側引張を正})`,
       note,
     );
+  const vT = Math.abs(r.members[2].at(0).V);
+  const vB = Math.abs(r.members[0].at(0).V);
+  const dVt: Derivation = {
+    title: `頂版の端のせん断力 = ${f1(vT)} kN`,
+    lines: [
+      String.raw`V = \frac{w L}{2} = \frac{${f2(ld.top)} \times ${SPAN}}{2} = ${f1(vT)}\ \mathrm{kN}`,
+    ],
+    note: "w = 頂版の荷重(②)、L = 骨組の幅。左右対称なので、版の荷重の合計を両端が半分ずつ受ける。骨組解析の値と同じ。",
+  };
+  const dVb: Derivation = {
+    title: `底版の端のせん断力 = ${f1(vB)} kN`,
+    lines: [
+      String.raw`w = ${f2(ld.react)} - ${f2(ld.selfBot)} = ${f2(ld.bot)}\ \mathrm{kN/m^2}`,
+      String.raw`V = \frac{w L}{2} = \frac{${f2(ld.bot)} \times ${SPAN}}{2} = ${f1(vB)}\ \mathrm{kN}`,
+    ],
+    note: "底版は、下から押し返す力(④)から、底版の自重(③)を引いた分で上へ押される。",
+  };
   const dSum: Derivation = {
     title: `頂版の隅と中央の曲げの和 = ${f1(-mp.tl + mp.topMax)} kN·m`,
     lines: [
@@ -474,6 +507,21 @@ export function FlowFig() {
         この形と値が、計算書を見るときの比べる物になる(図B2.3-2)。
       </p>
     </>,
+    <>
+      <p>
+        <b>せん断力</b>
+        は、部材を切ったとき、切り口を部材と直角の向きにずらそうとする力。版では
+        <b>両端(隅のそば)で最大、中央で 0</b>
+        。0 になる所は、曲げが最大になる所。左右対称なので、両端の大きさは同じ。
+      </p>
+      <p className="mt-1.5">
+        端の値は、版にかかる荷重の合計の半分。頂版の端{" "}
+        <ValB how={dVt}>{f1(vT)}</ValB> kN、底版の端{" "}
+        <ValB how={dVb}>{f1(vB)}</ValB> kN。せん断の照査(4
+        章)はこの端の近くの値で行うので、曲げの図と同じく、計算書を見るときの比べる物になる(図B2.3-2
+        の手順 4)。
+      </p>
+    </>,
   ];
   const stageBtn = (i: number) => (
     <button
@@ -604,22 +652,33 @@ function MiniDrawing() {
   );
 }
 
-function MPage({ fixed, ghost }: { fixed: boolean; ghost: boolean }) {
+function MPage({
+  fixed,
+  ghost,
+  kind,
+}: {
+  fixed: boolean;
+  ghost: boolean;
+  kind: "M" | "V";
+}) {
   const r = boxFrame(fixed ? {} : RECEIVED);
   const good = boxFrame();
   const mp = mPoints(r.members);
+  const [bot, , top] = r.members;
+  const aV = (v: number) => Math.abs(v);
   const k = 50;
   const ox = 70;
   const oy = 200;
   const X = (x: number) => ox + x * k;
   const Y = (y: number) => oy - y * k;
-  const s = 0.0075;
+  const s = kind === "M" ? 0.0075 : 0.0045;
   const col = fixed ? C.teal : C.red;
   const lab = (
     x: number,
     y: number,
     v: number,
     anchor: "start" | "end" | "middle",
+    sign = true,
   ) => (
     <text
       x={x}
@@ -631,16 +690,16 @@ function MPage({ fixed, ghost }: { fixed: boolean; ghost: boolean }) {
       fontFamily="ui-monospace, monospace"
       style={halo}
     >
-      {v > 0 ? "+" : ""}
+      {sign && v > 0 ? "+" : ""}
       {f1(v)}
     </text>
   );
   return (
     <svg
-      viewBox="0 0 310 240"
-      className="w-full"
+      viewBox="0 0 310 250"
+      className="mx-auto w-full max-w-[440px]"
       role="img"
-      aria-label="曲げモーメント図"
+      aria-label={kind === "M" ? "曲げモーメント図" : "せん断力図"}
     >
       <FrameLine ox={ox} oy={oy} k={k} />
       {!fixed && ghost && (
@@ -652,18 +711,44 @@ function MPage({ fixed, ghost }: { fixed: boolean; ghost: boolean }) {
             k={k}
             s={s}
             color="#94a3b8"
+            kind={kind}
           />
         </g>
       )}
-      <MDiagram members={r.members} ox={ox} oy={oy} k={k} s={s} color={col} />
-      {lab(X(0) - 8, Y(HGT) - 8, mp.tl, "end")}
-      {lab(X(SPAN) + 8, Y(HGT) - 8, mp.tr, "start")}
-      {lab(X(0) - 8, Y(0) + 18, mp.bl, "end")}
-      {lab(X(SPAN) + 8, Y(0) + 18, mp.br, "start")}
-      {lab(X(mp.topX), Y(HGT) + mp.topMax * s * k + 14, mp.topMax, "middle")}
-      {lab(X(mp.botX), Y(0) - mp.botMax * s * k - 6, mp.botMax, "middle")}
+      <MDiagram
+        members={r.members}
+        ox={ox}
+        oy={oy}
+        k={k}
+        s={s}
+        color={col}
+        kind={kind}
+      />
+      {kind === "M" ? (
+        <>
+          {lab(X(0) - 8, Y(HGT) - 8, mp.tl, "end")}
+          {lab(X(SPAN) + 8, Y(HGT) - 8, mp.tr, "start")}
+          {lab(X(0) - 8, Y(0) + 18, mp.bl, "end")}
+          {lab(X(SPAN) + 8, Y(0) + 18, mp.br, "start")}
+          {lab(
+            X(mp.topX),
+            Y(HGT) + mp.topMax * s * k + 14,
+            mp.topMax,
+            "middle",
+          )}
+          {lab(X(mp.botX), Y(0) - mp.botMax * s * k - 6, mp.botMax, "middle")}
+        </>
+      ) : (
+        <>
+          {lab(X(0) - 8, Y(HGT) - 8, aV(top.at(top.len).V), "end", false)}
+          {lab(X(SPAN) + 8, Y(HGT) - 8, aV(top.at(0).V), "start", false)}
+          {lab(X(0) - 8, Y(0) + 18, aV(bot.at(0).V), "end", false)}
+          {lab(X(SPAN) + 8, Y(0) + 18, aV(bot.at(bot.len).V), "start", false)}
+        </>
+      )}
       <text x={4} y={14} fontSize={12} fill="#64748b">
-        内側引張を正(kN·m){!fixed && ghost ? "。灰色 = 直した計算" : ""}
+        {kind === "M" ? "内側引張を正(kN·m)" : "版の両端の値は大きさ(kN)"}
+        {!fixed && ghost ? "。灰色 = 直した計算" : ""}
       </text>
     </svg>
   );
@@ -675,7 +760,8 @@ export function TraceFig() {
   const [open, setOpen] = useState<boolean[]>(STEPS.map(() => false));
   const [fixed, setFixed] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useLinkFocus(ref, traceFocus(st, open[st], fixed));
+  const [kind, setKind] = useState<"M" | "V">("M");
+  useLinkFocus(ref, traceFocus(st, open[st], fixed, kind));
   const recv = boxFrame(RECEIVED);
   const good = boxFrame();
   const ldR = recv.ld;
@@ -715,6 +801,14 @@ export function TraceFig() {
   const R = fixed ? good.R : recv.R;
   const Hs = ((ldG.pTop + ldG.pBot) / 2) * HGT;
   const mr = mPoints(recv.members);
+  // 受け取った計算書の頂版の両端のせん断(頂版は右の隅から左へ測る)
+  const vR = (() => {
+    const t = recv.members[2];
+    const tr = Math.abs(t.at(0).V);
+    const tl = Math.abs(t.at(t.len).V);
+    const dM = Math.abs(t.at(t.len).M - t.at(0).M);
+    return { tl, tr, half: (tl + tr) / 2, dM, dm: dM / SPAN };
+  })();
   const mg = mPoints(good.members);
   const dLive: Derivation = {
     title: `頂版の荷重(手で数えた値、地下水なしのまま)= ${f2(ldG.top)} kN/m²`,
@@ -1107,12 +1201,36 @@ export function TraceFig() {
     },
     {
       page: (
-        <DocPage chap="3.6" title="断面力図(曲げモーメント)" page="3-6">
-          <MPage fixed={fixed} ghost={open[3]} />
+        <DocPage chap="3.6" title="断面力図" page="3-6">
+          <div className="mb-1 flex gap-1.5">
+            {(
+              [
+                ["M", "曲げモーメント図"],
+                ["V", "せん断力図"],
+              ] as const
+            ).map(([k, t]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={kind === k}
+                onClick={() => setKind(k)}
+                className={`min-h-[28px] rounded-full border px-2.5 text-[12px] font-bold ${kind === k ? "border-slate-800 bg-slate-800 text-white" : "border-studio-600 bg-white text-ink-dim"}`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <MPage fixed={fixed} ghost={open[3]} kind={kind} />
         </DocPage>
       ),
-      look: look(["曲げモーメント図の形(左右対称か、隅と中央の符号)"]),
-      compare: look(["図B2.3-1 ⑥ の形(左右対称、隅は負・中央は正)"]),
+      look: look([
+        "曲げモーメント図の形(左右対称か、隅と中央の符号)",
+        "せん断力図の版の両端の値(左右で同じ大きさか)",
+      ]),
+      compare: look([
+        "図B2.3-1 ⑥ の形(左右対称、隅は負・中央は正)",
+        "図B2.3-1 ⑦ の形(両端で同じ大きさ = 版の荷重の半分、中央で 0)",
+      ]),
       find: (
         <>
           <Mark n="!" tone="red" />{" "}
@@ -1121,6 +1239,18 @@ export function TraceFig() {
           は内側が引張で、隅が負になる形と合わない。版の正の最大の位置も、中央(左の隅から{" "}
           {f3(SPAN / 2)} m)からずれている(頂版 {f3(mr.topX)} m・底版{" "}
           {f3(mr.botX)} m)。数値を読む前に、形で分かる。
+          <br />
+          <Mark n="!" tone="red" /> せん断力図も<b>左右で違う</b>。頂版の端は左{" "}
+          {f2(vR.tl)}・右 {f2(vR.tr)} kN。和 {f1(vR.tl + vR.tr)} = w × L(
+          {f2(ldR.top)} × {SPAN})は合っているが、半分ずつ({f2(vR.half)}
+          )になっていない。右は {f2(vR.half)} + {f2(vR.dm)}、左は {f2(vR.half)}{" "}
+          − {f2(vR.dm)}
+          で、{f2(vR.dm)} = 左右の隅の曲げの差 {f2(vR.dM)} ÷ {SPAN}
+          。隅の曲げが左右で違う分だけ、端のせん断も違う。
+          <br />
+          「直した計算書」に切り替えると、曲げは左右対称、せん断は頂版の両端とも{" "}
+          {f1(Math.abs(good.members[2].at(0).V))} kN(= {f2(ldW.top)} × {SPAN} ÷
+          2)になる。
         </>
       ),
     },

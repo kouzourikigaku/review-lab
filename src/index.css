@@ -219,6 +219,8 @@ a .katex [data-sym]:hover {
 .lbl3d.lbl-navy { color: #1f2a44; }
 .lbl3d.lbl-teal { color: #0f766e; }
 .lbl3d.lbl-violet { color: #6d28d9; }
+.lbl3d.lbl-brown { color: #7a5a2a; }
+.lbl3d.lbl-val { font-size: 12px; padding: 0 4px; box-shadow: none; background: rgba(255, 255, 255, 0.85); }
 
 /* ほかのページから節へ飛んだとき、その節を一瞬光らせる */
 .jump-flash { animation: jumpflash 1.6s ease-out; border-radius: 8px; }
