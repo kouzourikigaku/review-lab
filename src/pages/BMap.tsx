@@ -1,4 +1,5 @@
 // B シリーズの地図: 通しの案件(ボックスカルバート)の成果品の、どこを各単元で見るか
+import { SEE_B22 } from "../units/caseB22.tsx";
 import { useEffect, useState } from "react";
 import { BOX, SEC, SITE, SPAN, boxLoads } from "../units/boxcase.ts";
 import {
@@ -178,7 +179,8 @@ const ROWS: Row[] = [
     point: "電算の答えの桁と大きさを、手の計算で確かめる。",
     open: ["c3"],
     cmp: ["c2"],
-    see: `頂版の隅と中央の曲げの和は wL²/8 = ${WL8} kN·m になるはず。合わなければ、荷重か剛性の入力を疑う。`,
+    see: SEE_B22,
+    ready: true,
     f: {
       view: "oblique",
       layers: { rebar: false, concrete: "solid", soil: "ghost" },

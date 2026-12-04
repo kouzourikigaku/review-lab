@@ -27,7 +27,7 @@ export function boxCheck(hw: number, c = BOX) {
 
 // ======================================================================
 // B2-2 手計算・概算による確認
-/** 図B2.2-2: 支間 20 m・40 kN/m の中間の径間の中央の曲げを、上限・下限で挟む */
+/** 図B2.2-3: 支間 20 m・40 kN/m の中間の径間の中央の曲げを、上限・下限で挟む */
 export const SPAN = { L: 20, w: 40, Mcalc: 1250 };
 export function bounds(c = SPAN) {
   return { upper: (c.w * c.L ** 2) / 8, lower: (c.w * c.L ** 2) / 24 };
@@ -47,7 +47,7 @@ export function pattern(p: Pattern, c = SPAN) {
   return p === 'mid' ? threeSpan(0, c.w, 0, c.L) : threeSpan(c.w, c.w, c.w, c.L);
 }
 
-/** 図B2.2-1: 負担面積で柱の軸力を概算する(3 × 2 スパン、4 層) */
+/** 図B2.2-2: 負担面積で柱の軸力を概算する(3 × 2 スパン、4 層) */
 export const GRID = { Lx: 6, Ly: 5, nx: 3, ny: 2, q: 12, n: 4 };
 export type ColType = 'corner' | 'edgeX' | 'edgeY' | 'inner';
 export const COL_NAME: Record<ColType, string> = { corner: '隅の柱', edgeX: '長辺の側の柱', edgeY: '短辺の側の柱', inner: '内側の柱' };

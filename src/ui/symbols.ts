@@ -522,9 +522,9 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_Lb22: { title: 'L(支間)', short: '連続桁の 1 つの径間の、支点の間の長さ(m)。', body: '例題では 20 m。', see: ['sectionForce'] },
   s_MBc: { title: 'MB(左の中間支点の曲げ)', short: '連続桁の中の径間の、左の支点の曲げモーメント(kN·m)。負は上側が引張。', body: '等しい 3 径間に等分布荷重を載せたとき、中の径間だけなら −0.05wL²、全部の径間なら −0.1wL²(三連モーメントの式)。', see: ['indeterminate', 'boundCheck'] },
   s_MCc: { title: 'MC(右の中間支点の曲げ)', short: '連続桁の中の径間の、右の支点の曲げモーメント(kN·m)。負は上側が引張。', body: '対称な荷重なら MB と同じ値。', see: ['indeterminate', 'boundCheck'] },
-  s_qfloor: { title: 'q(床の荷重)', short: '床 1 m² あたりの荷重(固定荷重と積載荷重の合計、kN/m²)。', body: '図B2.2-1 では 12 kN/m² とした(例の値)。', see: ['tribArea'] },
+  s_qfloor: { title: 'q(床の荷重)', short: '床 1 m² あたりの荷重(固定荷重と積載荷重の合計、kN/m²)。', body: '図B2.2-2 では 12 kN/m² とした(例の値)。', see: ['tribArea'] },
   s_Atrib: { title: 'A(負担面積)', short: '1 本の柱が受け持つ床の面積(m²)。', body: '隣の柱との中間の線で区切った面積。内側の柱は 1 スパン × 1 スパン、端の柱は半分、隅の柱は 4 分の 1。', see: ['tribArea'] },
-  s_nfl: { title: 'n(層の数)', short: 'その柱が支える床の数。', body: '図B2.2-1 では 4(例の値)。', see: ['tribArea'] },
+  s_nfl: { title: 'n(層の数)', short: 'その柱が支える床の数。', body: '図B2.2-2 では 4(例の値)。', see: ['tribArea'] },
   // --- B2-3 電算の計算書・出力の照査 ---
   s_Pin: { title: 'P(数えた荷重)', short: '設計条件から自分で数えた、入れるべき荷重の 1 つの項目(kN)。', body: '例題では、自重 3,200 kN と積載 800 kN の合計 4,000 kN。地盤反力も荷重に入れる箱の計算では、合計は 0。', see: ['equilibrium', 'equilCheck'] },
   s_Rsum: { title: 'R(鉛直反力)', short: '出力の、支点ごとの鉛直の反力(kN)。', body: '例題では合計 3,640 kN。数えた荷重の合計と一致しなければ、モデルか入力のどこかがおかしい。', see: ['reaction', 'equilCheck'] },
