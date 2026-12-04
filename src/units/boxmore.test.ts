@@ -1,0 +1,75 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SPAN, boxFrame } from './boxcase.ts';
+import { ALLOW, KV, STRATA, STRATA_RECV, TEMP, barWeight, bendStress, boxSupport, crackM, excWidth, femOpen, groundMotion, strutCheck, uplift } from './boxmore.ts';
+
+const near = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
+
+test('一般の骨組: 等分布の地盤反力なら B2-3 の骨組と同じ答え', () => {
+  const a = boxFrame();
+  const b = boxSupport('uniform');
+  for (let k = 0; k < 4; k++)
+    for (const x of [0, 0.5, 1.2]) {
+      near(a.members[k].at(x).M, b.members[k].at(x).M, 1e-6);
+      near(a.members[k].at(x).V, b.members[k].at(x).V, 1e-6);
+    }
+});
+
+test('地盤のばね: 反力の合計 = 荷重の合計、底版の端ほど反力が大きい、固定では底版の曲げがほぼ 0', () => {
+  const s = boxSupport('spring');
+  const n = s.pressure.length - 1;
+  const h = SPAN / n;
+  const sum = s.pressure.reduce((a, p, k) => a + p.p * (k === 0 || k === n ? h / 2 : h), 0);
+  near(sum, s.ld.total, 1e-6);
+  assert.ok(s.pressure[0].p > s.pressure[n / 2].p);
+  near(s.members[0].at(0).M, s.members[0].at(SPAN).M, 1e-6);
+  const f = boxSupport('fixed');
+  assert.ok(Math.abs(f.members[0].at(SPAN / 2).M) < 1);
+  assert.ok(s.members[0].at(SPAN / 2).M > 40);
+  assert.ok(KV.kv > 13000 && KV.kv < 15000);
+});
+
+test('断面の照査: 単鉄筋の応力の式(釣り合い)', () => {
+  const r = bendStress(50, 2292, 320);
+  // 圧縮の合力 = 引張の合力
+  near((r.sc * r.x * 1000) / 2, r.ss * 2292, 1e-6);
+  near(ALLOW.sca, 8);
+});
+
+test('浮き上がり: 埋め戻しの前・内空が空が最も軽い', () => {
+  const a = uplift(true, true).Fs;
+  const b = uplift(true, false).Fs;
+  const c = uplift(false, false).Fs;
+  assert.ok(a > b && b > c);
+  assert.ok(c < 1.2 && b > 1.2);
+});
+
+test('切梁: 座屈の長さが長いほど許容が下がる。離れ 1.0 m の全長では NG', () => {
+  assert.ok(strutCheck(TEMP.lRecv).ok);
+  assert.ok(strutCheck(excWidth(TEMP.gapRecv)).ok);
+  assert.ok(!strutCheck(excWidth(TEMP.gapNeed)).ok);
+});
+
+test('応答変位法: 基盤を深くとると、箱の上下の変位の差が小さく出る', () => {
+  const a = groundMotion(STRATA);
+  const b = groundMotion(STRATA_RECV);
+  near(a.H, 14);
+  near(b.H, 20);
+  assert.ok(b.du < a.du);
+});
+
+test('FEM の模式: 隅の応力は要素を細かくすると増え続け、帯の曲げは一定の値に近づく', () => {
+  const f = femOpen();
+  const p = f.sizes.map(f.peak);
+  const b = f.sizes.map(f.band);
+  for (let k = 1; k < 4; k++) assert.ok(p[k] > p[k - 1] * 1.3);
+  assert.ok(Math.abs(b[3] - b[2]) < Math.abs(b[1] - b[0]));
+  assert.ok(crackM(0.35).Mcr > 38 && crackM(0.35).Mcr < 40);
+});
+
+test('鉄筋の数量: 間隔が倍なら本数は約半分', () => {
+  const a = barWeight(125);
+  const b = barWeight(250);
+  assert.equal(a.n, 96);
+  assert.equal(b.n, 48);
+});

@@ -13,7 +13,7 @@ import {
   deformShape,
 } from "./boxcase.ts";
 import type { MemberResult } from "./boxcase.ts";
-import { DocPage, DocTable, Mark } from "./boxKit.tsx";
+import { DocPage, DocTable } from "./boxKit.tsx";
 import { f1, f2, f3 } from "./caseDerive.ts";
 import type { ParamId } from "./caseParams.ts";
 import {
@@ -24,6 +24,8 @@ import {
   useStructure,
 } from "./structure.tsx";
 import type { Focus, Part } from "./structTypes.ts";
+import { CalcSeg, Checks, useLook, usePinId } from "./caseKit.tsx";
+import type { Calc, CheckItem } from "./caseKit.tsx";
 
 const INK = "#1f2937";
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -46,161 +48,12 @@ const NODES: [number, number, string, number, number][] = [
   [0, HGT, "4", -14, -10],
 ];
 
-type Calc = "recv" | "fixed";
 /** 計算書の書式の指数表記(2.50E+07) */
 const sci = (v: number, d: number) => {
   const [m, e] = v.toExponential(d).split("e");
   return `${m}E${+e < 0 ? "-" : "+"}${String(Math.abs(+e)).padStart(2, "0")}`;
 };
 const optOf = (c: Calc) => (c === "recv" ? RECEIVED : {});
-/** 受け取った計算書・直した計算書の切り替え(ページの表示だけを替える。確かめる項目の答えは両方を並べて出す) */
-function CalcSeg({ v, set }: { v: Calc; set: (c: Calc) => void }) {
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
-      <span className="text-[12.5px] font-bold text-ink-dim">
-        ページの表示:
-      </span>
-      {(["recv", "fixed"] as Calc[]).map((c) => (
-        <button
-          key={c}
-          type="button"
-          onClick={() => set(c)}
-          aria-pressed={v === c}
-          className={`min-h-[32px] rounded-full border px-2.5 font-bold ${v === c ? (c === "fixed" ? "border-emerald-600 bg-emerald-600 text-white" : "border-rose-600 bg-rose-600 text-white") : "border-studio-600 bg-white text-ink-dim"}`}
-        >
-          {c === "fixed" ? "直した計算書" : "受け取った計算書"}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-type Verdict = "ok" | "ng" | "note";
-/** 確かめる項目: 問い・見る所(模型と図面で示す場所)・受け取った計算書と直した計算書の判定 */
-export type CheckItem = {
-  q: ReactNode;
-  look: ReactNode;
-  loc?: Partial<Focus>;
-  recv: [Verdict, ReactNode];
-  fixed: [Verdict, ReactNode];
-};
-const VERD: Record<Verdict, [string, string]> = {
-  ok: ["OK", "bg-emerald-600"],
-  ng: ["NG", "bg-rose-600"],
-  note: ["要確認", "bg-amber-500"],
-};
-
-/** いま「見る所」を示している項目の番号(押した場所の札から読む) */
-function useLook(owner: string) {
-  const st = useStructure();
-  const id = st?.pin?.owner === owner ? st.pin.id : "";
-  return id.startsWith("chk") ? Number(id.slice(3)) : null;
-}
-/** いま押している、表の数字の札の名前 */
-function usePinId(owner: string) {
-  const st = useStructure();
-  return st?.pin?.owner === owner ? st.pin.id : null;
-}
-
-/** 確かめる項目(見る所 → 答え合わせで、受け取った計算書・直した計算書の判定を並べる) */
-function Checks({
-  items,
-  owner,
-  calc,
-  opened,
-  setOpened,
-  onLook,
-}: {
-  items: CheckItem[];
-  owner: string;
-  calc: Calc;
-  opened: boolean[];
-  setOpened: (o: boolean[]) => void;
-  onLook?: (i: number) => void;
-}) {
-  const st = useStructure();
-  const look = useLook(owner);
-  return (
-    <div className="mt-3">
-      <p className="text-[13px] font-bold text-ink-dim">
-        確かめる項目(答えは、両方の計算書の判定を並べて出す)
-      </p>
-      <ol className="mt-1.5 space-y-2">
-        {items.map((it, i) => (
-          <li
-            key={i}
-            className={`rounded-lg border px-3 py-2 text-[14px] leading-relaxed ${look === i ? "border-violet-500 bg-violet-50/70 ring-1 ring-violet-400" : "border-amber-300 bg-amber-50"}`}
-          >
-            <p>
-              <Mark n={i + 1} /> {it.q}
-            </p>
-            <div className="mt-1 flex flex-wrap items-start gap-x-2 gap-y-1 text-[13.5px]">
-              <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[12px] font-bold text-ink-dim ring-1 ring-studio-600">
-                見る所
-              </span>
-              <span className="min-w-0 flex-1">{it.look}</span>
-            </div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {it.loc && (
-                <button
-                  type="button"
-                  aria-pressed={look === i}
-                  onClick={() => {
-                    if (look === i) st?.setPin(null);
-                    else {
-                      st?.setPin({ owner, id: `chk${i}`, focus: it.loc! });
-                      onLook?.(i);
-                    }
-                  }}
-                  className={`min-h-[30px] rounded-md border px-2.5 text-[13px] font-bold ${look === i ? "border-violet-700 bg-violet-700 text-white" : "border-violet-400 bg-white text-violet-800"}`}
-                >
-                  {look === i ? "見る所を消す" : "見る所を光らせる"}
-                </button>
-              )}
-              {!opened[i] && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpened(opened.map((v, k) => (k === i ? true : v)))
-                  }
-                  className="min-h-[30px] rounded-md border border-rose-400 bg-white px-2.5 text-[13px] font-bold text-rose-700"
-                >
-                  答え合わせ
-                </button>
-              )}
-            </div>
-            {opened[i] && (
-              <div className="mt-1.5 grid gap-1" aria-live="polite">
-                {(
-                  [
-                    ["recv", "受け取った計算書", it.recv],
-                    ["fixed", "直した計算書", it.fixed],
-                  ] as [Calc, string, [Verdict, ReactNode]][]
-                ).map(([c, name, [v, a]]) => (
-                  <div
-                    key={c}
-                    className={`rounded-md border bg-white px-2 py-1.5 text-[13.5px] ${calc === c ? "border-slate-500" : "border-studio-600"}`}
-                  >
-                    <span className="mr-1.5 text-[12px] font-bold text-ink-dim">
-                      {name}
-                      {calc === c && "(いま表示中)"}
-                    </span>
-                    <span
-                      className={`mr-1.5 inline-block rounded px-1.5 text-[12px] font-bold text-white ${VERD[v][1]}`}
-                    >
-                      {VERD[v][0]}
-                    </span>
-                    {a}
-                  </div>
-                ))}
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
 
 function FrameBase({
   nodes = true,

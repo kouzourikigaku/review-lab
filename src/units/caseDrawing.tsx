@@ -1,5 +1,6 @@
 // 通しの案件の図面(一般図の断面、図面の枠と表題欄つき)。図が渡す「いま見ている所」(荷重・強調・注記)と、
 // 押した数字(param)の場所を重ねて描く。3D の模型の横・下に置いて、数字を読むための図として使う。
+import type { ReactElement } from "react";
 import { C } from "../doc/ui.tsx";
 import { Val } from "../ui/derive.tsx";
 import {
@@ -18,7 +19,9 @@ import { caseDerivs, f1, f3, pressureAt } from "./caseDerive.ts";
 import { AT_BOTTOM, COLUMN_PARAMS } from "./caseParams.ts";
 import type { ParamId } from "./caseParams.ts";
 import { NAVY, halo } from "./figKit.tsx";
-import type { Focus, Layers, Part } from "./structTypes.ts";
+import type { Extra, Focus, Layers, Part } from "./structTypes.ts";
+import { KV, OPEN, STRATA, STRATA_RECV, TEMP, groundMotion } from "./boxmore.ts";
+import type { Stratum } from "./boxmore.ts";
 
 const W0 = 620; // 断面の部分の幅
 const WS = 920; // 図面の枠の幅(右に設計条件の表)
@@ -188,6 +191,7 @@ export function CaseDrawing({
           </text>
         </g>
       )}
+      {focus?.extra && <OpenPit ex={focus.extra} />}
       {/* 本体 */}
       <path
         d={`M${X(xL)},${Y(yB)}H${X(xR)}V${Y(yT)}H${X(xL)}Z M${X(xiL + h)},${Y(yiB)}L${X(xiL)},${Y(yiB + h)}V${Y(yiT - h)}L${X(xiL + h)},${Y(yiT)}H${X(xiR - h)}L${X(xiR)},${Y(yiT - h)}V${Y(yiB + h)}L${X(xiR - h)},${Y(yiB)}Z`}
@@ -263,13 +267,19 @@ export function CaseDrawing({
         内空 {(BOX.bIn * 1000).toLocaleString()} ×{" "}
         {(BOX.hIn * 1000).toLocaleString()}
       </text>
-      <Dims hiCover={pHi("cover")} dimCol={dimCol} pHi={pHi} />
+      <Dims
+        hiCover={pHi("cover")}
+        dimCol={dimCol}
+        pHi={pHi}
+        far={Boolean(focus?.extra?.shoring)}
+      />
       {ld && (
         <Loads
           focus={focus!}
           quiet={param != null && COLUMN_PARAMS.has(param)}
         />
       )}
+      {focus?.extra && <DrawExtra ex={focus.extra} />}
       {param && COLUMN_PARAMS.has(param) && (
         <SoilColumn param={param} dry={paramDry} />
       )}
@@ -314,8 +324,26 @@ export function CaseDrawing({
           )}
         </g>
       ))}
-      {sheet && <CondTable param={param ?? null} />}
-      {sheet && <TitleBlock />}
+      {sheet &&
+        (focus?.extra?.boring ? (
+          <BoringPanel which={focus.extra.boring} />
+        ) : (
+          <CondTable param={param ?? null} />
+        ))}
+      {sheet && (
+        <TitleBlock
+          name={
+            focus?.extra?.boring
+              ? "一般図(断面)・柱状図"
+              : focus?.extra?.shoring
+                ? "仮設図(土留め・切梁)"
+                : focus?.extra?.bars
+                  ? "配筋図(断面)"
+                  : "一般図(断面)・設計条件"
+          }
+          no={focus?.extra?.shoring ? "T-01" : focus?.extra?.bars ? "S-11" : "S-01"}
+        />
+      )}
     </svg>
   );
 }
@@ -385,13 +413,15 @@ function Dims({
   hiCover,
   dimCol,
   pHi,
+  far = false,
 }: {
+  far?: boolean;
   hiCover: boolean;
   dimCol: (on: boolean) => string;
   pHi: (p: ParamId) => boolean;
 }) {
   const { xL, xR, yB, yT, xiL, xiR, yiB, yiT, gl } = SEC;
-  const x = X(xR) + 112;
+  const x = X(xR) + (far ? 178 : 112);
   const seg = (y0: number, y1: number, text: string, on: boolean) => (
     <g
       key={text + y0}
@@ -1206,7 +1236,7 @@ function CondTable({ param }: { param: ParamId | null }) {
   );
 }
 
-function TitleBlock() {
+function TitleBlock({ name, no }: { name: string; no: string }) {
   const y = H - 40;
   const W = WS;
   return (
@@ -1242,7 +1272,7 @@ function TitleBlock() {
         図名
       </text>
       <text x={306} y={y + 29} fontWeight={700}>
-        一般図(断面)・設計条件
+        {name}
       </text>
       <text x={526} y={y + 13} fontSize={11} fill="#64748b">
         縮尺
@@ -1260,7 +1290,211 @@ function TitleBlock() {
         図番
       </text>
       <text x={746} y={y + 29} fontWeight={700}>
-        S-01
+        {no}
+      </text>
+    </g>
+  );
+}
+
+// ---------------------------------------------------------------- 図面に足す物(土留め・切梁・ばね・FEM・鉄筋の間隔・地盤の変位・内空の水)
+const TONE2: Record<string, string> = { red: "#e11d48", teal: "#0f766e", gray: "#475569", navy: NAVY };
+const txt = (x: number, y: number, s: string, col: string, anchor: "start" | "middle" | "end" = "middle", size = 14) => (
+  <text x={x} y={y} textAnchor={anchor} fontSize={size} fontWeight={700} fill={col} style={halo}>
+    {s}
+  </text>
+);
+
+/** 埋め戻しの前の掘削(土留めの中の土が無い。地下水位より下は水) */
+function OpenPit({ ex }: { ex: Extra }) {
+  if (!ex.open || !ex.shoring) return null;
+  const xa = X(SEC.xL - ex.shoring.gap);
+  const xb = X(SEC.xR + ex.shoring.gap);
+  const yb = Y(SEC.gl - TEMP.depth);
+  const gwlY = Y(SEC.gl - SITE.gwlDepth);
+  return (
+    <g pointerEvents="none">
+      <rect x={xa} y={GLY} width={xb - xa} height={gwlY - GLY} fill="#fff" />
+      <rect x={xa} y={gwlY} width={xb - xa} height={yb - gwlY} fill="#bfdbfe" />
+      {txt((xa + xb) / 2, gwlY - 6, "排水を止めた後の水位", WATER, "middle", 13)}
+    </g>
+  );
+}
+
+function DrawExtra({ ex }: { ex: Extra }) {
+  const { xL, xR, yB, yT, gl, xiL, xiR, yiB, yiT } = SEC;
+  const out: ReactElement[] = [];
+  if (ex.innerWater)
+    out.push(
+      <g key="iw" pointerEvents="none">
+        <rect x={X(xiL)} y={Y(yiT)} width={(xiR - xiL) * K} height={(yiT - yiB) * K} fill="#60a5fa" fillOpacity={0.35} />
+        {txt(X(SEC.cx), Y(yiT) + 40, "内空に水(満水)", WATER)}
+      </g>,
+    );
+  if (ex.shoring) {
+    const s = ex.shoring;
+    const tw = 0.16;
+    const xa = xL - s.gap;
+    const xb = xR + s.gap;
+    const tipY = H - 52;
+    const col = TONE2[s.tone ?? "navy"];
+    const sCol = TONE2[s.strutTone ?? "gray"];
+    const y1 = gl - 1.0;
+    const y2 = gl - 3.2;
+    out.push(
+      <g key="sh" pointerEvents="none">
+        {[xa - tw, xb].map((x) => (
+          <g key={x}>
+            <rect x={X(x)} y={GLY - 14} width={tw * K} height={tipY - GLY + 14} fill="#94a3b8" stroke="#334155" strokeWidth={1} />
+            <path d={Array.from({ length: 22 }, (_, k) => `M${X(x)},${GLY - 6 + k * 15}l${tw * K},8`).join("")} stroke="#334155" strokeWidth={0.8} />
+          </g>
+        ))}
+        {/* 1 段目の切梁(全幅) */}
+        <rect x={X(xa)} y={Y(y1) - 6} width={(xb - xa) * K} height={12} fill={s.strutTone ? sCol : "#cbd5e1"} fillOpacity={s.strutTone ? 0.45 : 1} stroke={sCol} strokeWidth={1.4} />
+        {txt(X(SEC.cx), Y(y1) - 11, `切梁 1 段目 GL−1.0(${TEMP.sec.name})`, sCol, "middle", 13)}
+        {/* 2 段目は本体との間の盛替え材 */}
+        {[
+          [xa, xL],
+          [xR, xb],
+        ].map(([a, b]) => (
+          <rect key={a} x={X(a)} y={Y(y2) - 5} width={Math.max(2, (b - a) * K)} height={10} fill="#cbd5e1" stroke="#475569" />
+        ))}
+        {txt(X(xb) + 6, Y(y2) + 4, "2 段目(盛替え)", "#475569", "start", 12)}
+        {/* 離れの寸法 */}
+        {[
+          [xa, xL],
+          [xR, xb],
+        ].map(([a, b]) => (
+          <g key={"d" + a}>
+            <rect x={X(a)} y={Y(yT)} width={(b - a) * K} height={(yT - yB) * K} fill={col} fillOpacity={0.14} />
+            <path d={`M${X(a)},${Y(yT - 0.9)}H${X(b)}M${X(a)},${Y(yT - 0.9) - 5}v10M${X(b)},${Y(yT - 0.9) - 5}v10`} stroke={col} strokeWidth={1.6} />
+          </g>
+        ))}
+        {txt(X(xb) + 8, Y(yT - 0.9) + 5, `離れ ${s.gap.toFixed(2)} m`, col, "start", 14.5)}
+        <path d={`M${X(xa)},${Y(gl - TEMP.depth)}H${X(xb)}`} stroke="#475569" strokeDasharray="6 3" />
+        {txt(X(xa) + 4, Y(gl - TEMP.depth) + 15, `掘削の底 GL−${TEMP.depth.toFixed(2)}`, "#475569", "start", 12)}
+      </g>,
+    );
+  }
+  if (ex.springs) {
+    const xs = Array.from({ length: 9 }, (_, i) => xL + 0.1 + ((xR - xL - 0.2) * i) / 8);
+    out.push(
+      ex.springs === "spring" ? (
+        <g key="sp" pointerEvents="none" stroke="#0f766e" fill="none" strokeWidth={1.4}>
+          {xs.map((x) => (
+            <path key={x} d={`M${X(x)},${Y(yB)}v4l-5,4l10,6l-10,6l10,6l-5,4v4M${X(x) - 7},${Y(yB) + 34}h14`} />
+          ))}
+          {txt(X(SEC.cx), Y(yB) + 52, `地盤のばね kv = ${Math.round(KV.kv).toLocaleString()} kN/m³`, "#0f766e")}
+        </g>
+      ) : (
+        <g key="fx" pointerEvents="none">
+          <rect x={X(xL) - 8} y={Y(yB)} width={(xR - xL) * K + 16} height={14} fill="#e11d48" fillOpacity={0.25} />
+          <path d={Array.from({ length: 26 }, (_, k) => `M${X(xL) - 8 + k * 8},${Y(yB) + 14}l8,-14`).join("")} stroke="#e11d48" strokeWidth={1} />
+          {txt(X(SEC.cx), Y(yB) + 34, "底版の下を固定", "#e11d48")}
+        </g>
+      ),
+    );
+  }
+  if (ex.fem) {
+    const oy0 = OPEN.y - OPEN.h / 2;
+    const oy1 = OPEN.y + OPEN.h / 2;
+    out.push(
+      <g key="fem" pointerEvents="none">
+        <rect x={X(xiR)} y={Y(oy1)} width={(xR - xiR) * K} height={OPEN.h * K} fill="#1e293b" fillOpacity={0.25} stroke="#1e293b" strokeDasharray="4 3" />
+        <rect x={X(xL) - 6} y={Y(yT) - 6} width={(xR - xL) * K + 12} height={(yT - yB) * K + 12} fill="none" stroke={VI} strokeWidth={2} strokeDasharray="8 4" />
+        {txt(X(xR) + 10, Y(oy0) + 4, `開口 ${OPEN.w.toFixed(1)}×${OPEN.h.toFixed(1)}(奥 ${(-OPEN.z).toFixed(1)} m)`, "#1e293b", "start", 13)}
+        {txt(X(SEC.cx), Y(yT) - 12, "FEM の範囲: 箱の 6 m の区間(シェル)", VI, "middle", 13.5)}
+      </g>,
+    );
+  }
+  if (ex.bars) {
+    const lines = barLines();
+    ex.bars.forEach((b) => {
+      const [x0, y0, x1, y1] = lines[b.face];
+      const col = TONE2[b.tone];
+      out.push(
+        <g key={"b" + b.face} pointerEvents="none">
+          <line x1={X(x0)} y1={Y(y0)} x2={X(x1)} y2={Y(y1)} stroke={col} strokeWidth={4} />
+          {txt((X(x0) + X(x1)) / 2, (Y(y0) + Y(y1)) / 2 + (y0 < 1 ? 20 : -10), `D${SITE.bars[b.face].d}@${b.s}`, col)}
+        </g>,
+      );
+    });
+  }
+  if (ex.quake) {
+    const prof = (st: Stratum[], x0: number, col: string) => {
+      const gm = groundMotion(st);
+      const S = 1100; // 1 m の変位 = 1100 px(56 mm → 62 px)
+      const ys = Array.from({ length: 15 }, (_, k) => gl - (k * 6.6) / 14);
+      const pts = ys.map((y) => `${x0 + gm.u(gl - y) * S},${Y(y)}`);
+      return (
+        <g pointerEvents="none">
+          <polygon points={[`${x0},${Y(ys[0])}`, ...pts, `${x0},${Y(ys[ys.length - 1])}`].join(" ")} fill={col} fillOpacity={0.15} stroke={col} strokeWidth={1.6} />
+          {ys
+            .filter((_, k) => k % 2 === 0)
+            .map((y) => (
+              <path key={y} d={`M${x0},${Y(y)}H${x0 + gm.u(gl - y) * S - 2}m-6,-4l6,4l-6,4`} stroke={col} fill="none" strokeWidth={1.3} />
+            ))}
+          {txt(x0 + gm.uT * S + 4, Y(yT) + 5, `${f1(gm.uT * 1000)}`, col, "start", 13)}
+          {txt(x0 + gm.uB * S + 4, Y(yB) + 5, `${f1(gm.uB * 1000)}`, col, "start", 13)}
+        </g>
+      );
+    };
+    out.push(
+      <g key="qk">
+        {ex.quake !== "recv" && prof(STRATA, 20, "#0f766e")}
+        {ex.quake !== "survey" && prof(STRATA_RECV, ex.quake === "both" ? 112 : 20, "#e11d48")}
+        {txt(22, GLY + 18, "地盤の変位(mm)", "#334155", "start", 13)}
+      </g>,
+    );
+  }
+  return <>{out}</>;
+}
+
+/** 図面の右の欄の柱状図(調査の No.1 と、解析報告書が使った地層) */
+function BoringPanel({ which }: { which: "survey" | "recv" | "both" }) {
+  const x0 = W0 + 12;
+  const top = 58;
+  const bot = H - 66;
+  const dMax = which === "survey" ? 17 : 23;
+  const k = (bot - top) / dMax;
+  const yOf = (d: number) => top + d * k;
+  const col = (st: Stratum[], x: number, w: number, title: string, tone: string) => (
+    <g>
+      {txt(x + w / 2, top - 8, title, tone, "middle", 12.5)}
+      {st.map((s) => (
+        <g key={s.name + s.top}>
+          <rect x={x} y={yOf(s.top)} width={w} height={(s.bot - s.top) * k} fill={s.color} stroke="#475569" strokeWidth={0.8} />
+          {(s.bot - s.top) * k > 16 && (
+            <text x={x + w / 2} y={yOf((s.top + s.bot) / 2) + 4} textAnchor="middle" fontSize={11.5} fill="#1f2937">
+              {s.name.replace("(基盤)", "")} N={s.N}
+            </text>
+          )}
+        </g>
+      ))}
+      <path d={`M${x - 3},${yOf(st[st.length - 1].top)}h${w + 6}`} stroke={tone} strokeWidth={2.2} />
+      {txt(x + 3, yOf(st[st.length - 1].top) - 5, `基盤 GL−${st[st.length - 1].top.toFixed(1)}`, tone, "start", 12)}
+    </g>
+  );
+  return (
+    <g pointerEvents="none">
+      <rect x={W0 + 2} y={6} width={WS - W0 - 8} height={H - 52} fill="#fff" />
+      <line x1={W0} y1={4} x2={W0} y2={H - 40} stroke="#334155" strokeWidth={1.2} />
+      <text x={x0} y={30} fontSize={16} fontWeight={700} fill="#1f2937">
+        柱状図
+      </text>
+      {Array.from({ length: Math.floor(dMax / 2) + 1 }, (_, i) => i * 2).map((d) => (
+        <g key={d}>
+          <line x1={x0 + 22} y1={yOf(d)} x2={x0 + 27} y2={yOf(d)} stroke="#64748b" />
+          <text x={x0 + 20} y={yOf(d) + 4} textAnchor="end" fontSize={11} fill="#64748b">
+            {d}
+          </text>
+        </g>
+      ))}
+      {which !== "recv" && col(STRATA, x0 + 32, which === "both" ? 92 : 140, "No.1(案件の位置)", "#0f766e")}
+      {which !== "survey" && col(STRATA_RECV, x0 + (which === "both" ? 150 : 32), which === "both" ? 92 : 140, "報告書の地層", "#e11d48")}
+      <path d={`M${x0 + 28},${yOf(SITE.gwlDepth)}h${which === "both" ? 222 : 150}`} stroke={WATER} strokeDasharray="5 3" strokeWidth={1.6} />
+      {txt(x0 + 34, yOf(SITE.gwlDepth) + 15, `▽ 孔内水位 GL−${SITE.gwlDepth.toFixed(1)}`, WATER, "start", 12)}
+      <text x={x0} y={H - 50} fontSize={11.5} fill="#64748b">
+        深さ(m)。地層・N 値は説明のための例
       </text>
     </g>
   );

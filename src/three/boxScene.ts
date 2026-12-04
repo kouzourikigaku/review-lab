@@ -22,6 +22,7 @@ import {
 } from "../units/boxcase.ts";
 import type { BarFace, MemberResult } from "../units/boxcase.ts";
 import { f1, f2 } from "../units/caseDerive.ts";
+import { OPEN, STRATA, STRATA_RECV, boxSupport, groundMotion } from "../units/boxmore.ts";
 import type { Focus, Layers, Part, ViewName } from "../units/structTypes.ts";
 
 const L = SITE.length;
@@ -165,13 +166,78 @@ function label(
   return o;
 }
 
+/** 開口の周りの、側壁の外面の応力の色(FEM の結果の模式。引張 = 橙、引張強度を超える所 = 赤、圧縮 = 青) */
+function contourTexture() {
+  const W = 360;
+  const H = 200;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d")!;
+  const wall = boxSupport("spring").members[1];
+  const t = BOX.tWall;
+  const ft = 0.23 * BOX.fck ** (2 / 3);
+  const z0 = OPEN.z + OPEN.seg / 2;
+  const oy0 = OPEN.y - OPEN.h / 2;
+  const oy1 = OPEN.y + OPEN.h / 2;
+  const oz0 = OPEN.z - OPEN.w / 2;
+  const oz1 = OPEN.z + OPEN.w / 2;
+  const img = g.createImageData(W, H);
+  for (let j = 0; j < H; j++)
+    for (let i = 0; i < W; i++) {
+      const z = z0 - ((i + 0.5) / W) * OPEN.seg;
+      const y = SEC.yT - ((j + 0.5) / H) * (SEC.yT - SEC.yB);
+      const k = (j * W + i) * 4;
+      if (y > oy0 && y < oy1 && z > oz0 && z < oz1) {
+        img.data[k + 3] = 0;
+        continue;
+      }
+      const yy = Math.min(HGT, Math.max(0, y));
+      const s0 = (-6 * wall.at(yy).M) / (t * t) / 1000;
+      const dz = Math.max(oz0 - z, 0, z - oz1);
+      const dy = Math.max(oy0 - y, 0, y - oy1);
+      const d = Math.hypot(dz, dy);
+      let s = s0 * (1 + 0.45 * Math.exp(-d / 0.35));
+      for (const [cy, cz] of [
+        [oy0, oz0],
+        [oy0, oz1],
+        [oy1, oz0],
+        [oy1, oz1],
+      ]) {
+        const r = Math.max(0.02, Math.hypot(y - cy, z - cz));
+        const sc = (-6 * wall.at(Math.min(HGT, Math.max(0, cy))).M) / (t * t) / 1000;
+        s += sc * 0.35 * ((r / 0.1) ** -0.4555 - 1) * (r < 0.6 ? 1 : 0) * Math.max(0, 1 - r / 0.6);
+      }
+      let rgb: [number, number, number];
+      if (s >= ft) rgb = [225, 29, 72];
+      else if (s >= 0) {
+        const a = Math.min(1, s / ft);
+        rgb = [255 - 21 * a, 247 - 159 * a, 237 - 225 * a];
+      } else {
+        const a = Math.min(1, -s / ft);
+        rgb = [240 - 238 * a, 249 - 117 * a, 255 - 56 * a];
+      }
+      img.data[k] = rgb[0];
+      img.data[k + 1] = rgb[1];
+      img.data[k + 2] = rgb[2];
+      img.data[k + 3] = 235;
+    }
+  g.putImageData(img, 0, 0);
+  const tx = new THREE.CanvasTexture(c);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  return tx;
+}
+
 function disposeTree(o: THREE.Object3D) {
   o.traverse((c) => {
     const m = c as THREE.Mesh;
     if (m.geometry) m.geometry.dispose();
     const mat = m.material as THREE.Material | THREE.Material[] | undefined;
     if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-    else mat?.dispose();
+    else {
+      (mat as THREE.MeshBasicMaterial | undefined)?.map?.dispose();
+      mat?.dispose();
+    }
     if (c instanceof CSS2DObject) c.element.remove();
   });
 }
@@ -781,6 +847,7 @@ export class BoxScene {
     this.loadBox.makeEmpty();
     if (f) {
       this.buildLoads(f);
+      this.buildExtra(f);
       this.loadBox.setFromObject(this.dynGroup);
       this.buildHi(f);
       f.tags?.forEach((t) =>
@@ -1207,6 +1274,210 @@ export class BoxScene {
         this.forceRibbon("V", false, COL.gray, true);
         this.forceRibbon("V", true, COL.red, false);
       }
+    }
+  }
+
+  /** 模型に足す物(土留め・切梁・柱状図の孔・地盤のばね・FEM の範囲とメッシュ・鉄筋の間隔・地盤の変位・内空の水) */
+  private buildExtra(f: Focus) {
+    const ex = f.extra;
+    if (!ex) return;
+    const g = this.dynGroup;
+    const { xL, xR, yB, yT, gl, xiL, xiR, yiB, yiT } = SEC;
+    const basic = (color: number, opacity = 1) =>
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: opacity < 1,
+        opacity,
+        depthWrite: opacity >= 1,
+      });
+    const toneOf = (t?: string) =>
+      t === "red" ? COL.red : t === "teal" ? COL.teal : 0x64748b;
+    if (ex.innerWater) {
+      g.add(box(xiL + 0.01, xiR - 0.01, yiB + 0.01, yiT - 0.01, -L + 0.01, -0.01, basic(COL.water, 0.32)));
+      this.val("内空に水(満水)", SEC.cx, yiT - 0.3, "blue");
+    }
+    if (ex.shoring) {
+      const s = ex.shoring;
+      const gap = s.gap;
+      const tw = 0.16; // 鋼矢板の壁(見かけの厚さ)
+      const wall = new THREE.MeshStandardMaterial({ color: 0x6b7a8f, roughness: 0.5, metalness: 0.6 });
+      const tip = YB + 0.05;
+      const xa = xL - gap; // 左の壁の内面
+      const xb = xR + gap; // 右の壁の内面
+      g.add(box(xa - tw, xa, tip, gl + 0.35, -L, 0, wall));
+      g.add(box(xb, xb + tw, tip, gl + 0.35, -L, 0, wall));
+      // 波形の印(手前の切り口に)
+      const pts: THREE.Vector3[] = [];
+      for (const x0 of [xa - tw, xb]) {
+        for (let y = tip; y < gl + 0.3; y += 0.36) {
+          pts.push(new THREE.Vector3(x0, y, 0.02), new THREE.Vector3(x0 + tw, y + 0.18, 0.02));
+        }
+      }
+      g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x334155 })));
+      const steel = new THREE.MeshStandardMaterial({ color: toneOf(s.strutTone ?? "gray"), roughness: 0.45, metalness: 0.5 });
+      const wale = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.5 });
+      // 1 段目の切梁(GL−1.0 m、全幅)と腹起し
+      const y1 = gl - 1.0;
+      g.add(box(xa, xa + 0.22, y1 - 0.11, y1 + 0.11, -L, 0, wale), box(xb - 0.22, xb, y1 - 0.11, y1 + 0.11, -L, 0, wale));
+      for (let z = -1.5; z > -L; z -= 3) g.add(box(xa + 0.22, xb - 0.22, y1 - 0.1, y1 + 0.1, z - 0.1, z + 0.1, steel));
+      // 2 段目(GL−3.2 m)は、本体を打った後に、本体の外面との間の盛替え材にした
+      const y2 = gl - 3.2;
+      g.add(box(xa, xa + 0.14, y2 - 0.09, y2 + 0.09, -L, 0, wale), box(xb - 0.14, xb, y2 - 0.09, y2 + 0.09, -L, 0, wale));
+      for (let z = -1.5; z > -L; z -= 3)
+        g.add(
+          box(xa + 0.14, xL, y2 - 0.07, y2 + 0.07, z - 0.07, z + 0.07, wale),
+          box(xR, xb - 0.14, y2 - 0.07, y2 + 0.07, z - 0.07, z + 0.07, wale),
+        );
+      this.val(`切梁 1 段目 GL−1.0`, SEC.cx, y1 + 0.32, s.strutTone ?? "navy");
+      this.val(`離れ ${gap.toFixed(2)} m`, xR + gap / 2, yT - 0.5, s.tone ?? "navy");
+      this.val(`離れ ${gap.toFixed(2)} m`, xL - gap / 2, yT - 0.5, s.tone ?? "navy");
+      // 離れの帯(色付き)
+      const band = basic(toneOf(s.tone), 0.35);
+      g.add(box(xL - gap, xL, yB, yT, -0.6, 0, band), box(xR, xR + gap, yB, yT, -0.6, 0, band.clone()));
+    }
+    if (ex.boring) {
+      const x = X0 + 0.9;
+      const z = -1.2;
+      const depth = (y: number) => gl - y;
+      const layers = ex.boring === "recv" ? STRATA_RECV : STRATA;
+      layers.forEach((s) => {
+        const yt = gl - s.top;
+        const yb = Math.max(YB, gl - s.bot);
+        if (yt <= YB) return;
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, yt - yb, 16), new THREE.MeshStandardMaterial({ color: new THREE.Color(s.color), roughness: 0.9 }));
+        m.position.set(x, (yt + yb) / 2, z);
+        g.add(m);
+      });
+      g.add(label("柱状図 No.1 の位置", [x, gl + 0.55, z], "lbl-tag lbl-navy", [0.5, 1]));
+      void depth;
+    }
+    if (ex.springs) {
+      const rows = [ZF, -3, -6, -9];
+      const xs = Array.from({ length: 9 }, (_, i) => xL + 0.1 + ((xR - xL - 0.2) * i) / 8);
+      if (ex.springs === "spring") {
+        const pts: THREE.Vector3[] = [];
+        for (const z of rows)
+          for (const x of xs) {
+            const top = yB - 0.02;
+            const bot = yB - 0.62;
+            const n = 6;
+            let prev = new THREE.Vector3(x, top, z);
+            for (let k = 1; k <= n; k++) {
+              const y = top - ((top - bot) * k) / n;
+              const dx = k === n ? 0 : (k % 2 ? 0.08 : -0.08);
+              const p = new THREE.Vector3(x + dx, y, z);
+              pts.push(prev, p);
+              prev = p;
+            }
+            pts.push(new THREE.Vector3(x - 0.08, bot, z), new THREE.Vector3(x + 0.08, bot, z));
+          }
+        g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: COL.teal })));
+        this.val("地盤のばね", SEC.cx, yB - 0.85, "teal");
+      } else {
+        g.add(box(xL - 0.2, xR + 0.2, yB - 0.3, yB - 0.02, -L, 0, basic(COL.red, 0.35)));
+        const pts: THREE.Vector3[] = [];
+        for (let x = xL - 0.2; x < xR + 0.2; x += 0.18) pts.push(new THREE.Vector3(x, yB - 0.02, ZF), new THREE.Vector3(x - 0.16, yB - 0.3, ZF));
+        g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: COL.red })));
+        this.val("底版の下を固定", SEC.cx, yB - 0.55, "red");
+      }
+    }
+    if (ex.fem) {
+      const z0 = OPEN.z + OPEN.seg / 2;
+      const z1 = OPEN.z - OPEN.seg / 2;
+      const tone = toneOf(ex.fem.tone ?? "teal");
+      // FEM で解いた区間(箱の 6 m)
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(xR - xL + 0.06, yT - yB + 0.06, z0 - z1));
+      seg.position.set((xL + xR) / 2, (yB + yT) / 2, (z0 + z1) / 2);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(seg.geometry), new THREE.LineBasicMaterial({ color: 0x6d28d9 }));
+      e.position.copy(seg.position);
+      seg.geometry.dispose();
+      g.add(e);
+      g.add(box(xL - 0.03, xR + 0.03, yB - 0.03, yT + 0.03, z1, z0, basic(0x8b5cf6, 0.1)));
+      // 開口(箱抜き)の外面・内面
+      const oy0 = OPEN.y - OPEN.h / 2;
+      const oy1 = OPEN.y + OPEN.h / 2;
+      const oz0 = OPEN.z - OPEN.w / 2;
+      const oz1 = OPEN.z + OPEN.w / 2;
+      const dark = basic(0x1e293b, 0.85);
+      g.add(box(xR + 0.005, xR + 0.02, oy0, oy1, oz0, oz1, dark), box(xiR - 0.02, xiR - 0.005, oy0, oy1, oz0, oz1, dark.clone()));
+      if (ex.fem.contour) {
+        const tex = contourTexture();
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(z0 - z1, yT - yB), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }));
+        pl.rotation.y = Math.PI / 2;
+        pl.position.set(xR + 0.025, (yB + yT) / 2, (z0 + z1) / 2);
+        g.add(pl);
+      }
+      if (ex.fem.mesh) {
+        const pts: THREE.Vector3[] = [];
+        const lines = (lo: number, hi: number, near: [number, number]) => {
+          const v: number[] = [];
+          let a = lo;
+          while (a < hi - 1e-6) {
+            v.push(a);
+            const fine = ex.fem!.mesh === "fine" && a >= near[0] - 0.4 - 1e-6 && a < near[1] + 0.4 - 1e-6;
+            a += fine ? 0.05 : 0.2;
+          }
+          v.push(hi);
+          return v;
+        };
+        const ys = lines(yB, yT, [oy0, oy1]);
+        const zs = lines(z1, z0, [oz0, oz1]);
+        const xg = xR + 0.03;
+        const inOpen = (y: number, z: number) => y > oy0 + 1e-6 && y < oy1 - 1e-6 && z > oz0 + 1e-6 && z < oz1 - 1e-6;
+        ys.forEach((y) => {
+          for (let k = 0; k < zs.length - 1; k++) {
+            const zm = (zs[k] + zs[k + 1]) / 2;
+            if (!inOpen(y, zm) || y === oy0 || y === oy1) pts.push(new THREE.Vector3(xg, y, zs[k]), new THREE.Vector3(xg, y, zs[k + 1]));
+          }
+        });
+        zs.forEach((z) => {
+          for (let k = 0; k < ys.length - 1; k++) {
+            const ym = (ys[k] + ys[k + 1]) / 2;
+            if (!inOpen(ym, z) || z === oz0 || z === oz1) pts.push(new THREE.Vector3(xg, ys[k], z), new THREE.Vector3(xg, ys[k + 1], z));
+          }
+        });
+        g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: tone, transparent: true, opacity: 0.8 })));
+      }
+      g.add(label("FEM の範囲(箱の 6 m)", [xR + 0.2, yT + 0.45, (z0 + z1) / 2], "lbl-tag lbl-violet", [0, 1]));
+      g.add(label(`開口 ${OPEN.w.toFixed(1)} × ${OPEN.h.toFixed(1)} m`, [xR + 0.3, oy0 - 0.25, OPEN.z], "lbl-tag lbl-navy", [0, 0]));
+    }
+    if (ex.bars) {
+      const lines = barLines();
+      const geo = new THREE.CylinderGeometry(1, 1, 1, 8);
+      ex.bars.forEach((b) => {
+        const [x0, y0, x1, y1] = lines[b.face];
+        const r = (SITE.bars[b.face].d / 2000) * 2.4;
+        const ms: THREE.Matrix4[] = [];
+        for (let z = -L + 0.05; z <= -0.03; z += b.s / 1000) ms.push(rodMatrix(new THREE.Vector3(x0, y0, z), new THREE.Vector3(x1, y1, z), r));
+        const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: toneOf(b.tone) }), ms.length);
+        ms.forEach((m, i) => im.setMatrixAt(i, m));
+        g.add(im);
+      });
+    }
+    if (ex.quake) {
+      const draw = (st: typeof STRATA, x0: number, dir: 1 | -1, tone: "red" | "teal") => {
+        const gm = groundMotion(st);
+        const S = 22; // 1 m の変位を 22 m に誇張(56 mm → 1.2 m)
+        const col = tone === "red" ? COL.red : COL.teal;
+        const base: [number, number][] = [];
+        const cur: [number, number][] = [];
+        for (let k = 0; k <= 16; k++) {
+          const y = gl - ((gl - YB) * k) / 16;
+          const u = gm.u(gl - y);
+          base.push([x0, y]);
+          cur.push([x0 + dir * u * S, y]);
+        }
+        this.ribbon(base, cur, col, 0.25, [0, 16], ZF, ZF - 0.01);
+        for (let k = 0; k <= 16; k += 2) {
+          const [bx, by] = base[k];
+          const [cx] = cur[k];
+          if (Math.abs(cx - bx) > 0.08) g.add(arrow(new THREE.Vector3(bx, by, ZF), new THREE.Vector3(cx, by, ZF), col));
+        }
+        this.val(`${f1(gm.uT * 1000)} mm`, x0 + dir * gm.uT * S + dir * 0.1, yT, tone, [dir > 0 ? 0 : 1, 0.5]);
+        this.val(`${f1(gm.uB * 1000)} mm`, x0 + dir * gm.uB * S + dir * 0.1, yB, tone, [dir > 0 ? 0 : 1, 0.5]);
+      };
+      if (ex.quake !== "recv") draw(STRATA, X0 + 0.4, 1, "teal");
+      if (ex.quake !== "survey") draw(STRATA_RECV, ex.quake === "both" ? xL - 2.9 : X0 + 0.4, 1, "red");
     }
   }
 

@@ -35,6 +35,23 @@ export type Tag = {
 /** 計算書の数字が指す場所(骨組の座標 x・y、m)。図面と模型に紫の丸で出す */
 export type Pt = { at: [number, number]; text?: string };
 
+/**
+ * 模型・図面に足す物(B シリーズの単元ごとの成果品に出てくる物)。
+ * shoring = 土留めの壁と切梁(gap = 土留めの壁の内面と側壁の外面の離れ m)、boring = 柱状図(図面の右の欄)、
+ * springs = 底版の下の支え方、fem = 開口の周りの FEM の範囲・メッシュ・応力の色、bars = 主鉄筋の間隔の強調、
+ * quake = 地震の時の地盤の変位、innerWater = 内空の水、open = 埋め戻しの前(頂版の上と土留めの中に土が無い)
+ */
+export type Extra = {
+  shoring?: { gap: number; tone?: 'red' | 'teal'; strutTone?: 'red' | 'teal' };
+  boring?: 'survey' | 'recv' | 'both';
+  springs?: 'spring' | 'fixed';
+  fem?: { mesh?: 'coarse' | 'fine'; contour?: boolean; tone?: 'red' | 'teal' };
+  bars?: { face: 'topIn' | 'topOut' | 'botIn' | 'botOut' | 'leftIn' | 'leftOut' | 'rightIn' | 'rightOut'; s: number; tone: 'red' | 'teal' }[];
+  quake?: 'survey' | 'recv' | 'both';
+  innerWater?: boolean;
+  open?: boolean;
+};
+
 /** 図から 3D・図面へ渡す「いま見ている所」 */
 export type Focus = {
   key: string;
@@ -49,6 +66,8 @@ export type Focus = {
   dims?: Dim[];
   /** 計算書の数字が指す場所 */
   points?: Pt[];
+  /** 模型・図面に足す物 */
+  extra?: Extra;
 };
 
 export type Dim = { a: [number, number]; b: [number, number]; text: string; tone?: Tag['tone'] };

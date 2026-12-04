@@ -107,6 +107,7 @@ const ROWS: Row[] = [
     cmp: ["c1", "c2"],
     see: "柱状図の地下水位は地表から 1.5 m なのに、設計条件は「地下水なし」。浮き上がりと水圧が抜ける。",
     f: {
+      extra: { boring: "survey" },
       view: "front",
       layers: { water: true, soil: "ghost", rebar: false, concrete: "solid" },
       tags: [
@@ -125,6 +126,7 @@ const ROWS: Row[] = [
     cmp: ["gen", "rebar"],
     see: "土留めの壁と側壁の間が狭く、外側の型枠を外せない。",
     f: {
+      extra: { shoring: { gap: 0.3, tone: "red" } },
       view: "oblique",
       layers: { soil: "off", water: false, rebar: false, concrete: "solid" },
       hi: ["right"],
@@ -232,6 +234,7 @@ const ROWS: Row[] = [
     cmp: ["c4", "c5"],
     see: "計算書は D19 を 125 mm 間隔、配筋図は 250 mm 間隔。数量は配筋図から数えているので、両方が違う。",
     f: {
+      extra: { bars: [{ face: "botIn", s: 250, tone: "red" }] },
       view: "oblique",
       layers: {
         rebar: true,
@@ -276,6 +279,7 @@ const ROWS: Row[] = [
     cmp: ["gen"],
     see: "開口の隅の要素が粗く、メッシュを変えて収束を確かめていない。",
     f: {
+      extra: { fem: { mesh: "coarse" } },
       view: "side",
       layers: { pipe: true, soil: "ghost", concrete: "solid", rebar: false },
       hi: ["pipe"],
@@ -295,6 +299,7 @@ const ROWS: Row[] = [
     cmp: ["c3", "survey"],
     see: "底版の下を固定にして、地盤のばねにしていない。底版の曲げが小さく出る。",
     f: {
+      extra: { springs: "fixed" },
       view: "oblique",
       layers: { soil: "ghost", concrete: "solid", rebar: false },
       hi: ["bottom"],
@@ -315,6 +320,7 @@ const ROWS: Row[] = [
     cmp: ["c3", "c4"],
     see: "開口の隅のピークの応力(特異点)で照査している。",
     f: {
+      extra: { fem: { contour: true } },
       view: "side",
       layers: { pipe: true, soil: "ghost", concrete: "solid", rebar: false },
       hi: ["pipe"],
@@ -353,6 +359,7 @@ const ROWS: Row[] = [
     cmp: ["gen"],
     see: "ボックスカルバートの本体は厚い RC の部材で、座屈はふつう問題にならない。この案件では、仮設の土留めの切梁(鋼材)が対象になる。",
     f: {
+      extra: { shoring: { gap: 1.0, strutTone: "red" } },
       view: "oblique",
       layers: { soil: "ghost", concrete: "solid", rebar: false },
       tags: [
@@ -371,6 +378,7 @@ const ROWS: Row[] = [
     cmp: ["survey", "spec"],
     see: "地盤の変位を、柱状図と違う層の厚さで求めている。",
     f: {
+      extra: { quake: "both", boring: "both" },
       view: "oblique",
       layers: { soil: "ghost", concrete: "solid", rebar: false },
       loads: { earth: "on" },
@@ -390,6 +398,7 @@ const ROWS: Row[] = [
     cmp: ["survey"],
     see: "浮き上がりの照査を、内空に水がある重い状態でしている。内空が空の、軽い状態で照査させる。",
     f: {
+      extra: { innerWater: true },
       view: "oblique",
       layers: { water: true, soil: "ghost", concrete: "solid", rebar: false },
       loads: { uplift: true },

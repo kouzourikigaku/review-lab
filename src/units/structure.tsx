@@ -263,6 +263,7 @@ function withPin(f: Focus | null, p: Pin | null): Focus | null {
     hi: q.hi ? [...(b.hi ?? []), ...q.hi] : b.hi,
     hiTone: q.hiTone ?? b.hiTone,
     loads: q.loads ? { ...(b.loads ?? {}), ...q.loads } : b.loads,
+    extra: q.extra ? { ...(b.extra ?? {}), ...q.extra } : b.extra,
   };
 }
 
