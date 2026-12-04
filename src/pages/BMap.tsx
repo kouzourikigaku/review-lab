@@ -83,16 +83,18 @@ const ROWS: Row[] = [
     point: "計算書が使った基準と版が、仕様書の指定と合っているか。",
     open: ["c1"],
     cmp: ["spec", "std"],
-    see: "計算書の 1 章の適用基準が旧い版のままで、活荷重の扱いが指定の版と違う。",
+    see: "計算書 1.1 の指針は 2016 年版(指定は 2024 年版)。旧版の「土被り 2 m 以上は頂版の活荷重を省いてよい」を使い、土被りちょうど 2.0 m の頂版の活荷重を 0 にしていた。",
+    ready: true,
     f: {
       view: "oblique",
       layers: {
         surcharge: true,
-        soil: "solid",
+        soil: "ghost",
         water: false,
         rebar: false,
         concrete: "solid",
       },
+      loads: { topLoad: "recvMissing" },
       tags: [
         {
           at: [SEC.cx, SEC.gl + 2.6, -2],

@@ -182,7 +182,10 @@ export function Sheet({
   title,
   page,
   children,
+  project = true,
 }: {
+  /** false = 案件の書類ではない(基準・指針など)。案件の名前を付けない */
+  project?: boolean;
   doc: string;
   chap?: string;
   title: string;
@@ -193,7 +196,7 @@ export function Sheet({
     <div className="rounded-md border border-slate-300 bg-white shadow-[0_2px_6px_rgba(15,23,42,0.12)]">
       <div className="flex items-baseline gap-2 border-b border-slate-300 px-3 py-1.5 text-[11px] text-slate-500">
         <span>
-          {doc} {BOX.name.replace("(架空の案件)", "")}
+          {doc} {project && BOX.name.replace("(架空の案件)", "")}
         </span>
         <span className="ml-auto shrink-0">p. {page}</span>
       </div>
@@ -310,7 +313,11 @@ export function ReviewFig({
     <Fig n={n} title={title} caption={caption}>
       <div ref={ref}>
         {steps.length > 1 && (
-          <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label={stepLabel}>
+          <div
+            className="mb-2 flex flex-wrap gap-1.5"
+            role="group"
+            aria-label={stepLabel}
+          >
             {steps.map((s, k) => (
               <button
                 key={s.name}

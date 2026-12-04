@@ -498,8 +498,8 @@ export const SYM_ENTRIES: Record<string, SymEntry> = {
   s_tlim: { title: 'tlim(要求を下回る時)', short: '性能の比が、要求される最小の比 rmin を下回る時の経年(年)。', sym: 'tlim = t0 + (1 − rmin)/c', see: ['designLife'] },
   s_te: { title: 'te(供用を終える予定の時)', short: '構造物の供用を終える予定の時を、建設からの経年で表した値(年)。', body: '発注者が施設の計画から決める。これが決まらないと、残りの期間に要求を満たすかを照査できない。', see: ['designLife', 'serviceContinue'] },
   // --- B1-2 適用法令・基準・版の確認 ---
-  s_betaBf: { title: 'β(背面の地表面の傾き)', short: '擁壁の背面の地表面が、水平からなす角度(度)。', body: '図B1.2-2 では 0〜25°。ランキンの式で、地表面が水平という前提から外れる量。内部摩擦角 φ より大きくはできない(土がすべり落ちる)。', see: ['earthPressure', 'applyCond'] },
-  s_Hret: { title: 'H(擁壁の高さ)', short: '土圧を受ける擁壁の高さ(m)。', body: '図B1.2-2 では 5 m(例の値)。', see: ['earthPressure'] },
+  s_betaBf: { title: 'β(背面の地表面の傾き)', short: '擁壁の背面の地表面が、水平からなす角度(度)。', body: '図B1.2-3 では 0〜25°。ランキンの式で、地表面が水平という前提から外れる量。内部摩擦角 φ より大きくはできない(土がすべり落ちる)。', see: ['earthPressure', 'applyCond'] },
+  s_Hret: { title: 'H(擁壁の高さ)', short: '土圧を受ける擁壁の高さ(m)。', body: '図B1.2-3 では 5 m(例の値)。', see: ['earthPressure'] },
   s_KaBeta: { title: 'Ka(主働土圧係数)', short: '壁が土から離れる向きに少し動いたときの土圧係数。', body: 'ランキンの式で、背面の地表面が β で傾くとき Ka = cos β (cos β − √(cos²β − cos²φ))/(cos β + √(cos²β − cos²φ))。β = 0 で (1 − sin φ)/(1 + sin φ)。土圧は地表面に平行に働く。', see: ['earthPressure', 'applyCond'] },
   s_PaRet: { title: 'Pa(主働土圧の合力)', short: '擁壁の幅 1 m あたりに働く、背面の土の主働土圧の合計(kN/m)。', sym: 'Pa = ½ Ka γ H²', body: '働く高さは底から H/3。ランキンの式で地表面が傾くときは、地表面に平行に働く。', see: ['earthPressure'] },
   // --- B1-3 既設の現況・調査結果の反映 ---
@@ -1072,7 +1072,7 @@ export const OVER_RUNWAY: SymOverride = { Pd: 's_Pwheel', P: 's_Pwst', L: 's_Lru
 export const OVER_PERF: SymOverride = { delta: 's_dresp', alpha: 's_alphaPL' };
 /** B1-1: r = 性能の比、t = 経年、t0 = 劣化が始まる時、c = 劣化の速さ(図B1.1-5) */
 export const OVER_LIFE: SymOverride = { r: 's_rperf', t: 's_tsvc', t0: 's_t0deg', c: 's_cdeg' };
-/** B1-2: β = 背面の地表面の傾き、H = 擁壁の高さ、Ka・Pa = 傾いた地表面の主働土圧(図B1.2-2) */
+/** B1-2: β = 背面の地表面の傾き、H = 擁壁の高さ、Ka・Pa = 傾いた地表面の主働土圧(図B1.2-3) */
 export const OVER_B12: SymOverride = { beta1: 's_betaBf', H: 's_Hret', Ka: 's_KaBeta', Pa: 's_PaRet' };
 /** B1-3: fi = コアの強度、s = 標準偏差、n = 本数、f'c = 設計基準強度(図B1.3-2) */
 export const OVER_CORE: SymOverride = { fi: 's_fcore', s: 's_sdev', n: 's_ncore', fc: 's_fck' };

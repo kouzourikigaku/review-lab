@@ -31,7 +31,7 @@ const Is = ({ id, m, s }: { id: string; m: string; s: string }) => (
 );
 
 // ======================================================================
-/** 図B1.2-1: 計算書の照査から、引用した基準・版・条文の適用条件・構造物の条件までを順に追う */
+/** 図B1.2-2: 計算書の照査から、引用した基準・版・条文の適用条件・構造物の条件までを順に追う */
 const MARK: Record<Mark, { icon: string; cls: string; word: string }> = {
   ok: { icon: '✓', cls: 'border-[#16a34a] bg-[#ecfdf3]', word: '合う' },
   warn: { icon: '△', cls: 'border-[#ca8a04] bg-[#fefce8]', word: '確かめが要る' },
@@ -42,7 +42,7 @@ export function TraceFig() {
   const steps = TRACE[c];
   const first = steps.findIndex((s) => s.mark === 'ng');
   return (
-    <Fig n="B1.2-1" title="引用を、条文の適用条件と構造物の条件まで追う" caption="成果物の適用基準の一覧の 1 行を、上から順に確かめる手順の模式。例の内容は説明用で、基準の条の番号・規定は、指定された版の原典で確かめること。">
+    <Fig n="B1.2-2" title="引用を、条文の適用条件と構造物の条件まで追う" caption="成果物の適用基準の一覧の 1 行を、上から順に確かめる手順の模式。例の内容は説明用で、基準の条の番号・規定は、指定された版の原典で確かめること。">
       <p className="text-[13px] text-ink-dim">例を選ぶと、どの段で食い違いが見つかるかが変わる。</p>
       <Seg value={c} options={(['ok', 'old', 'range', 'borrow'] as CiteCase[]).map((k) => [k, CITE_NAME[k]] as [CiteCase, string])} onChange={setC} />
       <ol className="mt-2 space-y-1">
@@ -81,7 +81,7 @@ export function TraceFig() {
 }
 
 // ======================================================================
-/** 図B1.2-2: 式の適用条件の外で使うと、結果がずれる(背面の地表面の傾きをつかんで動かす) */
+/** 図B1.2-3: 式の適用条件の外で使うと、結果がずれる(背面の地表面の傾きをつかんで動かす) */
 export function SlopeFig() {
   const [beta, setBeta] = useState(20);
   const svg = useRef<SVGSVGElement>(null);
@@ -132,7 +132,7 @@ export function SlopeFig() {
     note: r.ratio > 1.0001 ? '水平とした式は、土圧をこの比の分だけ小さく見積もる(危険側)。' : '地表面が水平なので、式の前提に合う。',
   };
   return (
-    <Fig n="B1.2-2" title="式を適用条件の外で使うと、結果がずれる: 背面が傾いた擁壁の土圧" caption={`擁壁の高さ ${RET.H} m・土の単位体積重量 ${RET.gamma} kN/m³・内部摩擦角 ${RET.phi}°(例の値)。ランキンの式で、壁の背面は鉛直で滑らか、地下水と上載荷重はないとした。圧力と力の矢印は、それぞれ同じ縮尺。`}>
+    <Fig n="B1.2-3" title="式を適用条件の外で使うと、結果がずれる: 背面が傾いた擁壁の土圧" caption={`擁壁の高さ ${RET.H} m・土の単位体積重量 ${RET.gamma} kN/m³・内部摩擦角 ${RET.phi}°(例の値)。ランキンの式で、壁の背面は鉛直で滑らか、地下水と上載荷重はないとした。圧力と力の矢印は、それぞれ同じ縮尺。`}>
       <p className="text-[13px] text-ink-dim">右上の ○ をつかんで上下に動かすと、背面の地表面の傾きが変わる。</p>
       <svg ref={svg} viewBox="0 10 480 335" className="mt-1 w-full select-none" style={{ touchAction: 'pinch-zoom' }} role="group" aria-label="背面の地表面の傾きと主働土圧">
         <defs>
