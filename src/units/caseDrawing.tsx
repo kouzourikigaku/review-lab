@@ -1119,26 +1119,36 @@ function Loads({ focus, quiet = false }: { focus: Focus; quiet?: boolean }) {
             const r = ld.shear === "good" ? good : recv;
             const [bot, , top] = r.members;
             const a = (v: number) => f1(Math.abs(v));
+            const lab = ld.shear === "good" ? "正しい計算" : "受け取った計算書";
+            const how = (name: string, slab: "top" | "bot", end: 0 | 1): Derivation => {
+              const m = slab === "top" ? top : bot;
+              const q = slab === "top" ? r.ld.top : r.ld.bot;
+              const v0 = Math.abs(m.at(0).V);
+              const v1 = Math.abs(m.at(m.len).V);
+              return {
+                title: `${name}のせん断力 = ${a(end ? m.at(m.len).V : m.at(0).V)} kN(${lab})`,
+                lines: [
+                  String.raw`\text{骨組の解析(部材の中心線の節点、奥行き 1 m)}\quad ${f2(end ? v1 : v0)}\ \text{kN}`,
+                  String.raw`\text{確かめ: 両端の和}\ ${f2(v0)} + ${f2(v1)} = ${f2(v0 + v1)},\quad q \times L = ${f2(q)} \times ${f2(SPAN)} = ${f2(q * SPAN)}`,
+                ],
+                note: "版に一様にかかる力は、両端で分けて支える。両端のせん断力の和は、版にかかる力の合計(q × L)に等しい。照査に使うのは、節点から少し離れたハンチの端の値で、ここより小さい。",
+              };
+            };
+            const t = { fontSize: 15, fontWeight: 700, fill: ld.shear === "good" ? C.teal : C.red, style: halo } as const;
             return (
-              <g
-                fontSize={15}
-                fontWeight={700}
-                fill={ld.shear === "good" ? C.teal : C.red}
-                pointerEvents="none"
-                style={halo}
-              >
-                <text x={X(0) - 8} y={Y(HGT) - 8} textAnchor="end">
+              <g>
+                <Val how={how("頂版の左の端", "top", 1)} x={X(0) - 8} y={Y(HGT) - 8} textAnchor="end" {...t}>
                   {a(top.at(top.len).V)}
-                </text>
-                <text x={X(SPAN) + 8} y={Y(HGT) - 8}>
+                </Val>
+                <Val how={how("頂版の右の端", "top", 0)} x={X(SPAN) + 8} y={Y(HGT) - 8} {...t}>
                   {a(top.at(0).V)}
-                </text>
-                <text x={X(0) - 8} y={Y(0) + 20} textAnchor="end">
+                </Val>
+                <Val how={how("底版の左の端", "bot", 0)} x={X(0) - 8} y={Y(0) + 20} textAnchor="end" {...t}>
                   {a(bot.at(0).V)}
-                </text>
-                <text x={X(SPAN) + 8} y={Y(0) + 20}>
+                </Val>
+                <Val how={how("底版の右の端", "bot", 1)} x={X(SPAN) + 8} y={Y(0) + 20} {...t}>
                   {a(bot.at(bot.len).V)}
-                </text>
+                </Val>
               </g>
             );
           })()}
