@@ -17,7 +17,7 @@ const DRAG_SVG = { touchAction: 'pan-y pinch-zoom' } as const;
 const given = (title: string, tex: string, note: string): Derivation => ({ title, lines: [tex], note });
 
 // ======================================================================
-/** 図B1.4-1: クレーンの作業半径と定格総荷重(吊り荷をつかんで左右に動かす) */
+/** 図B1.4-2: クレーンの作業半径と定格総荷重(吊り荷をつかんで左右に動かす) */
 export function CraneFig() {
   const [R, setR] = useState(20);
   const [cid, setCid] = useState<CraneId>('A');
@@ -62,7 +62,7 @@ export function CraneFig() {
     note: lc.ok ? '定格総荷重の中に収まる。' : '定格総荷重を超える。この計画では吊れない。',
   };
   return (
-    <Fig n="B1.4-1" title="吊れるかどうかは、作業半径で決まる" caption="クレーンの性能は架空の例の値(作業半径 20 m で 10 t は例題に合わせた)。上の側面の図は模式で、ブームは長さを変えて描いている。下のグラフは 50 t より上を省略。">
+    <Fig n="B1.4-2" title="吊れるかどうかは、作業半径で決まる" caption="クレーンの性能は架空の例の値(作業半径 20 m で 10 t は例題に合わせた)。上の側面の図は模式で、ブームは長さを変えて描いている。下のグラフは 50 t より上を省略。">
       <p className="text-[13px] text-ink-dim">吊り荷の ○ をつかんで左右に動かすと、作業半径が変わる。クレーンの機種も選べる。</p>
       <Seg value={cid} options={(['A', 'B'] as CraneId[]).map((k) => [k, CRANES[k].name] as [CraneId, string])} onChange={setCid} />
       <svg ref={svg} viewBox="0 10 480 385" className="mt-1 w-full select-none" style={DRAG_SVG} role="group" aria-label="作業半径と定格総荷重">
@@ -156,7 +156,7 @@ export function CraneFig() {
 }
 
 // ======================================================================
-/** 図B1.4-2: 水の中の工事を、水を止められる期間に収める(工程の始まりをつかんで左右に動かす) */
+/** 図B1.4-3: 水の中の工事を、水を止められる期間に収める(工程の始まりをつかんで左右に動かす) */
 const MONTHS = ['4', '5', '6', '7', '8', '9', '10', '11', '12', '1', '2', '3'];
 export function ScheduleFig() {
   const [start, setStart] = useState(6);
@@ -177,7 +177,7 @@ export function ScheduleFig() {
     note: sc.fitsAny ? `水を止められる期間に収まる長さ(余裕 ${tn(sc.slack, 1)} か月)。` : '水を止められる期間より長い。1 期では収まらないので、2 期に分けるなどの工程の見直しが要る。',
   };
   return (
-    <Fig n="B1.4-2" title="供用中の施設: 水の中の工事を、水を止められる期間に収める" caption="河川・水路の中の工事の工程の模式。段の期間と、水を止められる期間(11 月〜翌年 3 月)は例の値。">
+    <Fig n="B1.4-3" title="供用中の施設: 水の中の工事を、水を止められる期間に収める" caption="河川・水路の中の工事の工程の模式。段の期間と、水を止められる期間(11 月〜翌年 3 月)は例の値。">
       <p className="text-[13px] text-ink-dim">一番上の段の左の ○ をつかんで左右に動かすと、工事を始める時期が変わる。本体の工期も選べる。</p>
       <Seg
         value={body}

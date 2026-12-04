@@ -129,9 +129,10 @@ const ROWS: Row[] = [
     point: "造れるか・点検できるか。仮設と本体の取り合い、点検の通路。",
     open: ["cons"],
     cmp: ["gen", "rebar"],
-    see: "土留めの壁と側壁の間が狭く、外側の型枠を外せない。",
+    see: "土留めの壁と側壁の外面の離れが 0.30 m で、外側の型枠を外せず、防水もできない。切梁の座屈の長さは、無い中間杭を前提にしていた。",
+    ready: true,
     f: {
-      extra: { shoring: { gap: 0.3, tone: "red" } },
+      extra: { open: true, shoring: { gap: 0.3, tone: "red" } },
       view: "oblique",
       layers: { soil: "off", water: false, rebar: false, concrete: "solid" },
       hi: ["right"],
