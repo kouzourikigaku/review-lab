@@ -1,12 +1,13 @@
 // 場面 7: 「FEM で底版の曲げは 0」を認めるか(想定した世界)
 import { useState } from "react";
-import { DocTable } from "../units/boxKit.tsx";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
+import { Loc } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { Val } from "../ui/derive.tsx";
 import { ALLOW, SPAN, T6, T7 } from "./calc.ts";
 import type { CheckRow, T7Mode } from "./calc.ts";
 import { kvD, kvRange, rowM, rowSs, settleD, supForce, supM, supMember } from "./der.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import type { F } from "./focus.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 
@@ -169,7 +170,7 @@ export default function SceneT7() {
   return (
     <ScenePage id={ID} initial={{ key: `${ID}-init`, caption: "解析報告書のモデル(底版の下を固定)", ...sup("fixed") }} layers={{ surcharge: false, pipe: false }}>
       <Sec n="1" title="場面" id="scene">
-        <Situation from="受注者(設計)の「解析報告書(開口の周りの FEM)」と、底版の配筋を変える提案" ask="「FEM で底版の曲げはほぼ 0」を認め、底版の鉄筋を減らすか">
+        <Situation from="受注者(設計)の「解析報告書(開口の周りの FEM)第 1 版」と、底版の配筋を変える提案" ask="「FEM で底版の曲げはほぼ 0」を認め、底版の鉄筋を減らすか">
           <P>
             側壁の開口の周りを確かめるため、箱の全体を FEM で解かせた。報告書の結果を見た受注者から提案が来た。「FEM では、底版の中央の曲げは {f2(T7.fixed.mid)} kN·m で、ほぼ 0。計算書の骨組の {f2(T7.uni.mid)} は、地盤の反力を単純にかけた安全側すぎる値。精密な FEM に合わせて、底版の内側の鉄筋を D{B.d}@{B.s} から、最小の D{T7.plan.d}@{T7.plan.s} に減らしたい」。
           </P>
@@ -183,35 +184,19 @@ export default function SceneT7() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={sup("fixed")} caption="解析報告書の境界条件と反力">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="解析報告書(開口の周りの FEM)" chap="2.4" title="境界条件" page="2-5">
-            <SheetLine mark bad>
-              底版の下: <Loc O={O} id="fix" v="下面の節点を全部固定(鉛直・水平)" loc={sup("fixed")} />
-            </SheetLine>
-            <SheetLine>側面の土・水の圧力は、荷重として入れる(計算書と同じ、ケース 1)。</SheetLine>
-          </Sheet>
-          <Sheet doc="解析報告書(開口の周りの FEM)" chap="4.3" title="底版の断面力と反力(抜き書き)" page="4-8">
-            <DocTable
-              head={["位置", "曲げ(kN·m)", "反力(kN)"]}
-              rows={[
-                [`端(壁側 ${f2(lEnd)} m)`, <V key="e" how={supM("fixed", "end")}>{f2(T7.fixed.end)}</V>, <V key="ef" how={supForce("fixed", "end")}>{f1(T7.fixed.fEnd)}</V>],
-                ["中央・真ん中", <V key="m" how={supM("fixed", "mid")}>{f2(T7.fixed.mid)}</V>, <V key="mf" how={supForce("fixed", "mid")}>{f1(T7.fixed.fMid)}</V>],
-              ]}
-              mark={[1]}
-            />
-            <SheetLine bad>
-              真ん中の反力が負: <Loc O={O} id="pull" v="支点が底版を下へ引いている" loc={{ ...sup("fixed"), points: [{ at: [SPAN / 2, 0], text: `反力 ${f1(T7.fixed.fMid)} kN` }] }} />
-            </SheetLine>
-          </Sheet>
-          <Sheet doc="土質調査報告書" chap="3.2" title="地盤の定数(抜き書き)" page="3-4">
-            <SheetLine>
-              底版の下(GL−5.25 m 付近): 砂質土、N 値 10、変形係数 E0 = 2800 × N 値 = {T7.kv.E0.toLocaleString()} kN/m²
-            </SheetLine>
-            <SheetLine>
-              → ばね定数にすると <V how={kvD()}>{Math.round(T7.kv.kv).toLocaleString()}</V> kN/m³(押すと少し沈む地盤)
-            </SheetLine>
-          </Sheet>
+        <div className="grid gap-2">
+          <Look t={LOOK.t7Bc} what={<>底版の下を、どう支えたか。その支え方は、地盤の何を表しているか。</>} />
+          <Look t={LOOK.t7Bot} what={<>底版の曲げと、地盤の反力(+ = 上向き)。真ん中の反力の符号を見る。</>} />
+          <Look t={LOOK.t7Soil} what={<>底版の下の地盤の値(N 値・変形係数)。解析のモデルのどこかで使われているか。</>} />
+          <Look t={LOOK.t7Prop} what={<>報告書の結論と、鉄筋を減らす提案。</>} />
         </div>
+        <p className="mt-2 text-[14px] leading-relaxed">
+          模型で見る: 報告書の支え方 <Loc O={O} id="fix" v="下面の節点を全部固定" loc={sup("fixed")} />、真ん中の反力{" "}
+          <Loc O={O} id="pull" v={`${f1(T7.fixed.fMid)} kN(支点が底版を下へ引いている)`} loc={{ ...sup("fixed"), points: [{ at: [SPAN / 2, 0], text: `反力 ${f1(T7.fixed.fMid)} kN` }] }} />。
+        </p>
+        <p className="mt-1 text-[14px] leading-relaxed">
+          土質調査の地盤の値を、ばね定数にすると <V how={kvD()}>{Math.round(T7.kv.kv).toLocaleString()}</V> kN/m³(押すと少し沈む地盤)。
+        </p>
         <Pair
           a={{ label: "FEM の底版の中央の曲げ", v: <V how={supM("fixed", "mid")}>{f2(T7.fixed.mid)}</V>, src: "kN·m(底版の下を固定)" }}
           b={{ label: "計算書の骨組", v: <V how={supM("uniform", "mid")}>{f2(T7.uni.mid)}</V>, src: "kN·m(地盤の反力を一様に)" }}
@@ -285,7 +270,7 @@ export default function SceneT7() {
             ),
             where: (
               <>
-                解析報告書 2.4 の境界条件(底版の下を固定)と、4.3 の反力の向き(真ん中が負 = 地盤が引いている)。土質調査報告書 3.2 の地盤の値が、モデルのどこにも使われていない。
+                解析報告書 2.4 の境界条件(底版の下を固定)<DocRef t={LOOK.t7Bc} />と、4.3 の反力の向き(真ん中が負 = 地盤が引いている)<DocRef t={LOOK.t7Bot} />。土質調査報告書 3.2 の地盤の値<DocRef t={LOOK.t7Soil} />が、モデルのどこにも使われていない。
               </>
             ),
           }}
@@ -316,7 +301,7 @@ export default function SceneT7() {
           <b>沈下の桁。</b>地盤のばねでは、中央の沈下は <V how={settleD()}>{f1(T7.spring.settle * 1000)}</V> mm。押す力を kv で割れば、手でも桁が出る。数 mm の沈みでも、底版の曲げは 0 から {f2(T7.spring.mid)} に変わる。
         </p>
         <p className="mt-2">
-          <b>ケースの数。</b>計算書の底版の中央は、ケース 2(地下水が箱より下)の <V how={rowM(T6.r)}>{f2(T6.r.M)}</V> kN·m で照査している。報告書の FEM はケース 1 だけ。解き直しでは、計算書と同じケースで解かせる。
+          <b>ケースの数。</b>計算書の底版の中央は、ケース 2(地下水が箱より下)の <V how={rowM(T6.r)}>{f2(T6.r.M)}</V> kN·m で照査している。報告書の FEM はケース 1 だけ。FEM の値で底版の鉄筋を決めるなら、計算書と同じケースで解く必要がある。
         </p>
         <p className="mt-2">
           <b>地盤のばねの幅。</b>N 値から求めた変形係数には、ばらつきがある。底版の中央の曲げは、ばねを半分にしても <V how={kvRange()}>{f2(T7.kRange[0].mid)}</V>、倍にしても <V how={kvRange()}>{f2(T7.kRange[1].mid)}</V> で、ほとんど変わらない(押し返す力の合計は同じで、広がり方が少し変わるだけ)。効くのは、ばねの値よりも、「固定か、ばねか」の方。

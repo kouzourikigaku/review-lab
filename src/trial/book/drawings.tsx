@@ -44,7 +44,7 @@ function Dm({ a, b, at, text, v = false }: { a: number; b: number; at: number; t
     </g>
   );
 }
-function SheetFrame({ no, name, scale, children }: { no: string; name: string; scale: string; children: ReactNode }) {
+function SheetFrame({ no, name, scale, sub = "第 2 回の提出・○○設計(架空)", children }: { no: string; name: string; scale: string; sub?: string; children: ReactNode }) {
   const tx = W - 400;
   const ty = H - 78;
   return (
@@ -71,7 +71,7 @@ function SheetFrame({ no, name, scale, children }: { no: string; name: string; s
         <text x={tx + 256} y={ty + 38}>縮尺</text>
         <text x={tx + 306} y={ty + 38}>{scale}</text>
         <text x={tx + 6} y={ty + 61}>提出</text>
-        <text x={tx + 76} y={ty + 61}>第 2 回の提出・○○設計(架空)</text>
+        <text x={tx + 76} y={ty + 61}>{sub}</text>
         <text x={tx + 256} y={ty + 61}>図番</text>
         <text x={tx + 306} y={ty + 61} fontSize={13} fontWeight={700}>
           {no}
@@ -424,6 +424,105 @@ function S11() {
       </g>
     </SheetFrame>
   );
+}
+
+// ---------------------------------------------------------------- S-12 側壁の開口の周り(解き直しの解析報告書とともに提出)
+function S12() {
+  const K = 150;
+  const ox = 70;
+  const oy = 92;
+  const wH = SEC.yT - SEC.yB;
+  const opZ = -SITE.pipe.z;
+  const z0 = opZ - 1.5; // 図の左の端(壁の端からの距離)
+  const wW = 3.0;
+  const opY = SITE.pipe.y - SEC.yB;
+  const X = (z: number) => ox + (z - z0) * K;
+  const Y = (y: number) => oy + (wH - y) * K;
+  const c = SITE.coverOut;
+  const o = { z0: opZ - OPEN.w / 2, z1: opZ + OPEN.w / 2, y0: opY - OPEN.h / 2, y1: opY + OPEN.h / 2 };
+  const main = SITE.bars.rightOut;
+  const dist = SITE.dist;
+  // 主鉄筋(縦)の位置: 壁の端から間隔ごと。図の範囲の中だけ
+  const vz: number[] = [];
+  for (let z = Math.ceil(z0 / (main.s / 1000)) * (main.s / 1000); z <= z0 + wW + 1e-9; z += main.s / 1000) vz.push(z);
+  const hy: number[] = [];
+  for (let y = c; y <= wH - c + 1e-9; y += dist.s / 1000) hy.push(y);
+  const inOpenZ = (z: number) => z > o.z0 - c && z < o.z1 + c;
+  const inOpenY = (y: number) => y > o.y0 - c && y < o.y1 + c;
+  return (
+    <SheetFrame no="S-12" name="配筋図(右の側壁の開口の周り)" scale="1:20" sub="解析の後の提出・○○設計(架空)">
+      <T x={40} y={46} size={16} weight={700}>
+        右の側壁 開口の周り 外側から見る 1:20
+      </T>
+      <rect x={X(z0)} y={Y(wH)} width={wW * K} height={wH * K} fill="#f1f5f9" stroke={INK} strokeWidth={1.6} />
+      <g stroke={RB} strokeWidth={1.6} pointerEvents="none">
+        {vz.map((z) =>
+          inOpenZ(z) ? (
+            <g key={`v${z}`}>
+              <line x1={X(z)} x2={X(z)} y1={Y(wH - c)} y2={Y(o.y1 + c)} />
+              <line x1={X(z)} x2={X(z)} y1={Y(o.y0 - c)} y2={Y(c)} />
+            </g>
+          ) : (
+            <line key={`v${z}`} x1={X(z)} x2={X(z)} y1={Y(wH - c)} y2={Y(c)} />
+          ),
+        )}
+      </g>
+      <g stroke={RB} strokeWidth={1} strokeDasharray="6 3" pointerEvents="none">
+        {hy.map((y) =>
+          inOpenY(y) ? (
+            <g key={`h${y}`}>
+              <line x1={X(z0)} x2={X(o.z0 - c)} y1={Y(y)} y2={Y(y)} />
+              <line x1={X(o.z1 + c)} x2={X(z0 + wW)} y1={Y(y)} y2={Y(y)} />
+            </g>
+          ) : (
+            <line key={`h${y}`} x1={X(z0)} x2={X(z0 + wW)} y1={Y(y)} y2={Y(y)} />
+          ),
+        )}
+      </g>
+      <rect x={X(o.z0)} y={Y(o.y1)} width={OPEN.w * K} height={OPEN.h * K} fill="white" stroke={INK} strokeWidth={1.8} />
+      <line x1={X(o.z0)} x2={X(o.z1)} y1={Y(o.y1)} y2={Y(o.y0)} stroke={INK} />
+      <line x1={X(o.z1)} x2={X(o.z0)} y1={Y(o.y1)} y2={Y(o.y0)} stroke={INK} />
+      <rect x={X(opZ) - 112} y={Y(o.y1) - 24} width={224} height={20} fill="white" />
+      <T x={X(opZ)} y={Y(o.y1) - 9} size={12} anchor="middle" fill={DIM}>
+        箱抜き {OPEN.w * 1000} × {OPEN.h * 1000}(管 φ{SITE.pipe.dia * 1000})
+      </T>
+      <Dm a={X(o.z0)} b={X(o.z1)} at={Y(0) + 26} text={`${OPEN.w * 1000}`} />
+      <Dm a={Y(o.y0)} b={Y(0)} at={X(z0) - 22} text={`${Math.round(o.y0 * 1000)}`} v />
+      <Dm a={Y(o.y1)} b={Y(o.y0)} at={X(z0) - 22} text={`${OPEN.h * 1000}`} v />
+      <HiBox id="open" x={X(o.z0) - 40} y={Y(o.y1) - 40} w={OPEN.w * K + 80} h={OPEN.h * K + 80} />
+      {/* 凡例と注記 */}
+      <g>
+        <line x1={600} x2={640} y1={70} y2={70} stroke={RB} strokeWidth={1.6} />
+        <T x={648} y={74} size={12.5}>
+          C2 外側の主鉄筋 D{main.d}@{main.s}(縦)
+        </T>
+        <line x1={600} x2={640} y1={94} y2={94} stroke={RB} strokeWidth={1} strokeDasharray="6 3" />
+        <T x={648} y={98} size={12.5}>
+          D1 配力筋 D{dist.d}@{dist.s}(横)
+        </T>
+        <T x={600} y={140} size={14} weight={700}>
+          注記
+        </T>
+        {[
+          `1. 開口で切れる鉄筋は、箱抜きの縁から ${c * 1000} の位置で切る。`,
+          `2. 内側の鉄筋(C1 D${SITE.bars.rightIn.d}@${SITE.bars.rightIn.s})も同じ。`,
+          "3. 開口の周りの補強の鉄筋: なし。",
+          "  (解析報告書 開口の周りの FEM 第 2 版 5.1 による)",
+          "4. 箱抜きの位置は S-02 による。",
+        ].map((t, i) => (
+          <T key={i} x={600} y={166 + i * 22} size={12.5}>
+            {t}
+          </T>
+        ))}
+        <HiBox id="none" x={592} y={192} w={390} h={50} />
+      </g>
+    </SheetFrame>
+  );
+}
+
+/** 図面の追加(解き直しの解析報告書とともに出た、開口の周りの配筋図) */
+export function drawingsAdd(): Book {
+  return { id: "dwg12", kind: "dwg", name: "図面(追加)", ed: "解析の後の提出", from: "受注者(設計)", pages: [{ key: "S-12", title: "配筋図(右の側壁の開口の周り)", body: () => <S12 /> }] };
 }
 
 export function drawings2(): Book {

@@ -4,7 +4,7 @@ import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 import { BOX } from "../../units/boxcase.ts";
 
-export type DocKind = "calc" | "dwg" | "spec";
+export type DocKind = "calc" | "dwg" | "spec" | "rep";
 export type BookPage = {
   /** ページの名前(場面から指す時に使う。章の番号など) */
   key: string;

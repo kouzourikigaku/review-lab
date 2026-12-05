@@ -1,12 +1,13 @@
 // 場面 10: 土留めと側壁の隙間を認めるか(施工中)
 import { useState } from "react";
 import { SEC } from "../units/boxcase.ts";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
+import { Loc } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { Val } from "../ui/derive.tsx";
-import { TEMP } from "../units/boxmore.ts";
 import { T10 } from "./calc.ts";
 import { excD, strutD } from "./der.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import type { F } from "./focus.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 
@@ -121,7 +122,7 @@ export default function SceneT10() {
   return (
     <ScenePage id={ID} initial={{ key: `${ID}-init`, caption: `施工計画書の土留め(隙間 ${f1(T10.gapRecv)} m)`, ...shore(T10.gapRecv, false) }} layers={{ surcharge: false, pipe: false }}>
       <Sec n="1" title="場面" id="scene">
-        <Situation from="受注者(施工)の「施工計画書(仮設・土留め)」" ask={`土留めと側壁の隙間 ${f1(T10.gapRecv)} m を認めるか`}>
+        <Situation from="受注者(施工)の「施工計画書(仮設・土留め・排水)第 1 版」" ask={`土留めと側壁の隙間 ${f1(T10.gapRecv)} m を認めるか`}>
           <P>
             施工の受注者から施工計画書が届いた。鋼矢板の土留めの内面と、箱の側壁の外面の隙間は {f1(T10.gapRecv)} m。添え書きに「掘削の幅を最小にして、土留め・切梁・残土を減らした。設計の照査はすべて OK」。
           </P>
@@ -135,22 +136,14 @@ export default function SceneT10() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={shore(T10.gapRecv, false)} caption="施工計画書の仮設図と手順">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="施工計画書(仮設・土留め)" chap="3.1" title="土留めの配置" page="3-2">
-            <SheetLine mark bad>
-              土留めの壁の内面と側壁の外面の離れ: <Loc O={O} id="gap" v={`${f2(T10.gapRecv)} m(両側)`} loc={shore(T10.gapRecv, false)} />
-            </SheetLine>
-            <SheetLine>
-              掘削の幅 <V how={excD(T10.gapRecv)}>{f2(T10.wRecv)}</V> m、切梁 {TEMP.sec.name} を 2 段
-            </SheetLine>
-          </Sheet>
-          <Sheet doc="施工計画書(仮設・土留め)" chap="4" title="施工の手順" page="4-1">
-            <SheetLine>① 土留めの打ち込み → ② 掘削・切梁 → ③ 底版 → ④ 側壁・頂版(内・外の型枠)</SheetLine>
-            <SheetLine mark bad>
-              ⑤ <Loc O={O} id="form" v="外側の型枠を外し、外面の防水" loc={{ ...shore(T10.gapRecv, false), hi: ["right"] }} /> → ⑥ 埋め戻し・切梁の撤去
-            </SheetLine>
-          </Sheet>
+        <div className="grid gap-2">
+          <Look t={LOOK.t10Gap} what={<>土留めの壁と側壁の外面の離れ(配置図と表)。</>} />
+          <Look t={LOOK.t10Step} what={<>手順の中で、側壁の外に人が入る作業。その作業に要る幅は、配置図にあるか。</>} />
         </div>
+        <p className="mt-2 text-[14px] leading-relaxed">
+          模型で見る: 離れ <Loc O={O} id="gap" v={`${f2(T10.gapRecv)} m(両側)`} loc={shore(T10.gapRecv, false)} />、掘削の幅 <V how={excD(T10.gapRecv)}>{f2(T10.wRecv)}</V> m、手順 ⑤{" "}
+          <Loc O={O} id="form" v="外側の型枠を外し、外面の防水" loc={{ ...shore(T10.gapRecv, false), hi: ["right"] }} />。
+        </p>
         <Pair
           a={{ label: "施工計画書の隙間", v: <>{f2(T10.gapRecv)}</>, src: "m(両側)" }}
           b={{ label: "手順 ⑤ に要る幅(例)", v: <>{f2(NEED_SUM)}</>, src: `m(${T10.need.map((n) => `${n.name} ${f1(n.w)}`).join("・")})` }}
@@ -218,7 +211,7 @@ export default function SceneT10() {
                 完成した箱の計算は、造る途中の作業の空間を確かめない。手順 ⑤ は人が側壁の外に入る前提なのに、配置図にその幅が無い。仮設は 1 つを直すと他が動く。隙間を広げれば掘削が広がり、切梁が長くなる。
               </>
             ),
-            where: <>施工計画書 3.1 の離れ(配置図)と、4 の手順 ⑤(外側の型枠・防水)。2 つが食い違っている。</>,
+            where: <>施工計画書 3.1 の離れ(配置図)<DocRef t={LOOK.t10Gap} />と、4 の手順 ⑤(外側の型枠・防水)<DocRef t={LOOK.t10Step} />。2 つが食い違っている。</>,
           }}
         />
       </Sec>

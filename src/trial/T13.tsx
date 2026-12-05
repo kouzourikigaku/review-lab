@@ -1,12 +1,13 @@
 // 場面 13: 水位が想定より高かった。設計をやり直させるか(想定した世界・余裕)
 import { useState } from "react";
 import { BOX, SPAN } from "../units/boxcase.ts";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
+import { Loc } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { T12, T13 } from "./calc.ts";
 import { rowTau, upliftD } from "./der.ts";
 import type { F } from "./focus.ts";
-import { pageNo } from "./book/registry.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 
 const ID = "T13";
@@ -106,19 +107,15 @@ export default function SceneT13() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={water(T13.found.gwl, "bad")} caption="前提の水位と、それに敏感な所">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="設計計算書(第 2 回の提出)" chap="1.3" title="設計条件" page={pageNo({ doc: "calc2", page: "1.3" })}>
-            <SheetLine mark>
-              地下水位: <Loc O={O} id="gwl" v={`GL−${f1(T13.plan.gwl)} m(柱状図 No.1)`} loc={water(T13.plan.gwl)} />
-            </SheetLine>
-          </Sheet>
-          <Sheet doc="施工計画書(排水、場面 12 で直した版)" chap="6.2" title="排水の停止" page="6-3">
-            <SheetLine mark bad>
-              停止の条件: <Loc O={O} id="stop" v={`頂版の上を ${f2(T12.hb)} m 以上埋め戻した後`} loc={{ ...water(T13.found.gwl, "bad"), extra: { gwl: T13.found.gwl, open: "flooded" }, points: [{ at: [SPAN / 2, 3.2], text: `上の土 ${f2(T12.hb)} m(図は省略)` }] }} />
-              (水位 GL−{f1(T13.plan.gwl)} m の前提)
-            </SheetLine>
-          </Sheet>
+        <div className="grid gap-2">
+          <Look t={LOOK.t13Gwl} what={<>設計の前提の地下水位と、その出どころ。</>} />
+          <Look t={LOOK.t13Stop} what={<>排水を止める条件(場面 12 で直した版)。どの水位を前提にした厚さか。</>} />
         </div>
+        <p className="mt-2 text-[14px] leading-relaxed">
+          模型で見る: 設計の水位 <Loc O={O} id="gwl" v={`GL−${f1(T13.plan.gwl)} m`} loc={water(T13.plan.gwl)} />、排水の停止{" "}
+          <Loc O={O} id="stop" v={`頂版の上を ${f2(T12.hb)} m 埋めた後`} loc={{ ...water(T13.found.gwl, "bad"), extra: { gwl: T13.found.gwl, open: "flooded" }, points: [{ at: [SPAN / 2, 3.2], text: `上の土 ${f2(T12.hb)} m(図は省略)` }] }} />
+          (水位 GL−{f1(T13.plan.gwl)} m の前提)。
+        </p>
         <Pair
           a={{ label: `計画の ${f2(T12.hb)} m で止めた時(見つかった水位)`, v: <V how={oldHow}>{f2(T13.oldStop.Fs)}</V>, src: `安全率。要る ${T12.need}` }}
           b={{ label: "完成した箱の強さ(見つかった水位)", v: <V how={tauHow(T13.found)}>{f2(T13.found.tau.ratio)}</V>, src: `せん断 ÷ 許容(設計の水位で ${f2(T13.plan.tau.ratio)})` }}
@@ -186,7 +183,7 @@ export default function SceneT13() {
                 前提が変わった時は、答えごとに、その前提への敏感さが違う。完成した箱の強さは、水圧が増えても水の中の土が軽くなるので、ほとんど変わらない。造っている途中の浮き上がりは、浮力が直接増えるので敏感。前提を 1 つの値でなく幅(地表まで)で見ておけば、次に水位が変わっても慌てない。
               </>
             ),
-            where: <>設計計算書の設計条件(地下水位)と、施工計画書 6.2 の排水の停止の条件(水位の前提が書かれている)。</>,
+            where: <>設計計算書 1.3 の設計条件(地下水位)<DocRef t={LOOK.t13Gwl} />と、施工計画書(第 3 版)6.2 の排水の停止の条件(水位の前提が書かれている)<DocRef t={LOOK.t13Stop} />。</>,
           }}
         />
       </Sec>

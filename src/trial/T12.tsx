@@ -2,13 +2,14 @@
 import { useState } from "react";
 import { BOX, SEC, SPAN } from "../units/boxcase.ts";
 import { uplift } from "../units/boxmore.ts";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
+import { Loc } from "../units/caseKit.tsx";
 import { f2 } from "../units/caseDerive.ts";
 import { Val } from "../ui/derive.tsx";
 import { T10, T12 } from "./calc.ts";
 import { upliftD } from "./der.ts";
 import type { F } from "./focus.ts";
-import { pageNo } from "./book/registry.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 
 const ID = "T12";
@@ -128,7 +129,7 @@ export default function SceneT12() {
   return (
     <ScenePage id={ID} initial={{ key: `${ID}-init`, caption: "頂版を打った後に排水を止めた時", ...STAGES[0].f }} layers={{ surcharge: false, pipe: false }}>
       <Sec n="1" title="場面" id="scene">
-        <Situation from="受注者(施工)の「施工計画書(排水)」" ask="頂版を打ったら排水を止める計画を認めるか">
+        <Situation from="受注者(施工)の「施工計画書 第 2 版(改訂)」の排水の計画" ask="頂版を打ったら排水を止める計画を認めるか">
           <P>
             掘削の中の地下水は、ポンプでくみ上げて下げている。計画書は「頂版のコンクリートを打ったら、排水を止める(ポンプの費用を減らす)。浮き上がりは、設計の計算書で安全率 {f2(T12.done.Fs)} を確かめてある」。
           </P>
@@ -142,22 +143,13 @@ export default function SceneT12() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={STAGES[0].f} caption="施工計画書の排水の計画と、計算書の浮き上がり">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="施工計画書(排水)" chap="6.2" title="排水の期間" page="6-3">
-            <SheetLine mark bad>
-              排水の停止: <Loc O={O} id="stop" v="頂版のコンクリートを打った後" loc={STAGES[0].f} />
-            </SheetLine>
-            <SheetLine bad>浮き上がり: 設計計算書による(安全率 {f2(T12.done.Fs)})</SheetLine>
-          </Sheet>
-          <Sheet doc="設計計算書(第 2 回の提出)" chap="7.1" title="浮き上がりの照査" page={pageNo({ doc: "calc2", page: "7.1" })}>
-            <SheetLine>
-              完成時: 箱の重さ + 上の土 {f2(T12.cover)} m、安全率 <V how={upliftD(true, false, undefined, hLabel(true))}>{f2(T12.done.Fs)}</V> ≧ {T12.need} → OK
-            </SheetLine>
-            <SheetLine bad>
-              施工時(上の土なし): <Loc O={O} id="none" v="照査なし" loc={STAGES[0].f} />
-            </SheetLine>
-          </Sheet>
+        <div className="grid gap-2">
+          <Look t={LOOK.t12Stop} what={<>排水を止める時期と、浮き上がりの根拠に何を引いているか。</>} />
+          <Look t={LOOK.t12Calc} what={<>計算書の浮き上がりの照査は、どの状態(上の土の有る・無し)を確かめたか。</>} />
         </div>
+        <p className="mt-2 text-[14px] leading-relaxed">
+          模型で見る: 排水の停止 <Loc O={O} id="stop" v="頂版のコンクリートを打った後" loc={STAGES[0].f} />。その時、上の土は無い。計算書の施工時の照査 <Loc O={O} id="none" v="なし(完成時だけ)" loc={STAGES[0].f} />。
+        </p>
         <Pair
           a={{ label: "計画書が引いた安全率(完成時)", v: <V how={upliftD(true, false, undefined, hLabel(true))}>{f2(T12.done.Fs)}</V>, src: `上の土 ${f2(T12.cover)} m` }}
           b={{ label: "排水を止める時の安全率", v: <V how={upliftD(0, false, undefined, hLabel(0))}>{f2(T12.open.Fs)}</V>, src: "上の土なし。1 を下回る" }}
@@ -225,7 +217,7 @@ export default function SceneT12() {
                 設計の計算書の浮き上がりは、上に土がある完成した箱の値。頂版を打った直後の箱は、上に土が無く、浮力に負ける。造っている途中は別の構造物として確かめる。止めてよい条件は、余裕(安全率 {T12.need})を持たせて、現場で確かめられる「状態」で決める。
               </>
             ),
-            where: <>施工計画書 6.2 の排水の停止の時期と、設計計算書 7 の浮き上がりの照査(完成時だけで、施工時が無い)。</>,
+            where: <>施工計画書 6.2 の排水の停止の時期<DocRef t={LOOK.t12Stop} />と、設計計算書 7.1 の浮き上がりの照査(完成時だけで、施工時が無い)<DocRef t={LOOK.t12Calc} />。</>,
           }}
         />
       </Sec>

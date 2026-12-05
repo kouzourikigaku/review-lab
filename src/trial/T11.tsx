@@ -3,11 +3,13 @@ import { useState } from "react";
 import { SEC, SPAN } from "../units/boxcase.ts";
 import { TEMP, strutBuckle } from "../units/boxmore.ts";
 import type { StrutSec } from "../units/boxmore.ts";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
+import { Loc } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { Val } from "../ui/derive.tsx";
 import { T10, T11 } from "./calc.ts";
 import { curveD, eigD, excD, needD, perryD, strutD } from "./der.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import type { F } from "./focus.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 
@@ -131,7 +133,7 @@ export default function SceneT11() {
   return (
     <ScenePage id={ID} initial={{ key: `${ID}-init`, caption: `計画の切梁 ${sn(TEMP.sec)}(長さ ${f2(T11.l)} m)`, ...strut(false) }} layers={{ surcharge: false, pipe: false }}>
       <Sec n="1" title="場面" id="scene">
-        <Situation from="受注者(施工)の「施工計画書(改訂)」" ask={`切梁は ${sn(TEMP.sec)} のままでよいか`}>
+        <Situation from="受注者(施工)の「施工計画書 第 2 版(改訂)」" ask={`切梁は ${sn(TEMP.sec)} のままでよいか`}>
           <P>
             場面 10 の指摘で、隙間を {f1(T10.gapNeed)} m に広げた改訂版が届いた。切梁は <V how={excD(T10.gapNeed)}>{f2(T11.l)}</V> m に長くなった。添え書きに「切梁は {sn(TEMP.sec)} のまま。FEM の座屈の固有値解析で、座屈する荷重は軸力の {f2(T11.fEig)} 倍。要る {f2(T11.need)} 倍を十分に上回るので OK」。
           </P>
@@ -145,24 +147,16 @@ export default function SceneT11() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={strut(false, 0.35)} caption="施工計画書の切梁の照査">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="施工計画書(仮設・土留め、改訂)" chap="5.2" title="切梁の照査" page="5-6">
-            <SheetLine>
-              1 段目 {TEMP.sec.name}、長さ <V how={excD(T10.gapNeed)}>{f2(T11.l)}</V> m、軸力 {TEMP.N} kN(水平の間隔 {T11.spacing} m)
-            </SheetLine>
-            <SheetLine mark bad>
-              解析: <Loc O={O} id="eig" v="座屈の固有値解析(はり要素、まっすぐな部材)" loc={strut(false, 0.35, TEMP.sec, "1 次の座屈モード(固有値解析、形は誇張)")} />
-            </SheetLine>
-            <SheetLine bad>
-              1 次の固有値 <V how={eigD()}>{f2(T11.fEig)}</V> ≧ {f2(T11.need)} → OK
-            </SheetLine>
-          </Sheet>
-          <Sheet doc="施工計画書(当初)" chap="5.2" title="切梁の照査(当初、参考)" page="5-6">
-            <SheetLine>
-              長さ <V how={excD(T10.gapRecv)}>{f2(T11.lOld)}</V> m、許容応力度で照査: 割合 <V how={strutD(T11.lOld)}>{f2(T11.ratioOld)}</V> → OK
-            </SheetLine>
-          </Sheet>
+        <div className="grid gap-2">
+          <Look t={LOOK.t11Eig} what={<>切梁の照査の方法(どんな解析か、部材をどう表したか)と、判定。</>} />
+          <Look t={LOOK.t11Old} what={<>第 1 版では、同じ部材を、どの方法で照査していたか。</>} />
         </div>
+        <p className="mt-2 text-[14px] leading-relaxed">
+          模型で見る: 改訂の解析 <Loc O={O} id="eig" v="座屈の固有値解析(まっすぐな部材)" loc={strut(false, 0.35, TEMP.sec, "1 次の座屈モード(固有値解析、形は誇張)")} />。切梁は長さ <V how={excD(T10.gapNeed)}>{f2(T11.l)}</V> m、軸力 {TEMP.N} kN。
+        </p>
+        <p className="mt-1 text-[14px] leading-relaxed">
+          改訂: 固有値 <V how={eigD()}>{f2(T11.fEig)}</V> ≧ {f2(T11.need)} → OK。第 1 版: 長さ <V how={excD(T10.gapRecv)}>{f2(T11.lOld)}</V> m、許容応力度で割合 <V how={strutD(T11.lOld)}>{f2(T11.ratioOld)}</V> → OK。
+        </p>
         <Pair
           a={{ label: "固有値解析(理想の柱)", v: <V how={eigD()}>{f2(T11.fEig)}</V>, src: `倍。要る ${f2(T11.need)} 倍` }}
           b={{ label: "実物の柱の曲線", v: <V how={curveD()}>{f2(T11.fCurve)}</V>, src: `倍。要る ${f2(T11.need)} 倍(照査の割合 ${f2(T11.ratio)})` }}
@@ -230,7 +224,7 @@ export default function SceneT11() {
                 座屈の固有値は、まっすぐで弾性のままの理想の柱が座屈する荷重。実物の鋼の柱は、少し曲がり、製作の時の応力が残り、降伏もするので、それより低い荷重で耐えられなくなる。だから柱は、それを見込んだ曲線で照査する。理想の値に対して「要る倍率」を比べても、安全率の意味が無い。
               </>
             ),
-            where: <>施工計画書 5.2 の解析の方法(固有値解析、まっすぐな部材)と、当初の照査の方法からの変わり方。</>,
+            where: <>施工計画書(第 2 版)5.2 の解析の方法(固有値解析、まっすぐな部材)<DocRef t={LOOK.t11Eig} />と、第 1 版の照査の方法<DocRef t={LOOK.t11Old} />からの変わり方。</>,
           }}
         />
       </Sec>

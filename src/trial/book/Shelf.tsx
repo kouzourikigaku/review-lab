@@ -34,8 +34,12 @@ export default function Shelf() {
     history.replaceState(history.state, "", `#D/${doc}/${encodeURIComponent(page ?? b.pages[0].key)}/`);
   };
   const groups = [
+    { name: "設計の前の調査", ids: ["soil"] },
     { name: "第 1 回の提出(設計)", ids: ["calc1"] },
     { name: "第 2 回の提出(設計)", ids: ["calc2", "dwg2", "spec"] },
+    { name: "解析の報告(設計)", ids: ["fem1", "fem2", "dwg12", "quake"] },
+    { name: "施工計画(施工)", ids: ["plan1", "plan2", "plan3"] },
+    { name: "第 3 回の提出(設計・変更)", ids: ["calc3"] },
   ];
   return (
     <div>
@@ -77,9 +81,6 @@ export default function Shelf() {
               </div>
             </div>
           ))}
-          <p className="text-[12.5px] leading-relaxed text-ink-dim">
-            解析報告書・施工計画書・第 3 回の計算書は、このあと順に足す。
-          </p>
         </div>
         <div className="h-[calc(100dvh-110px)] min-h-[480px] overflow-hidden rounded-xl border border-studio-600">
           {t ? (

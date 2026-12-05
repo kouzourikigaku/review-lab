@@ -5,7 +5,7 @@ import { BOX, HGT, SITE, SPAN, boxFrame, boxLoads, deformShape, soilOnTop } from
 import type { BarFace, BoxOpt } from "../../units/boxcase.ts";
 import { f1, f2, f3 } from "../../units/caseDerive.ts";
 import { ALLOW, BAR_TBL, FS_UPLIFT, SOIL_N, asOf, barCount, bendStress, boxWeight, uplift } from "../../units/boxmore.ts";
-import { CASES_OK, CASES_RECV1, FACE_SLAB, FACE_WALL_BOT, FACE_WALL_TOP, checkRows } from "../calc.ts";
+import { CASES_OK, CASES_RECV1, FACE_SLAB, FACE_WALL_BOT, FACE_WALL_TOP, T14, checkRows } from "../calc.ts";
 import type { CheckRow } from "../calc.ts";
 import { rowM, rowSc, rowSs, rowTau, sideP, topLoad, upliftD } from "../der.ts";
 import { V, dv } from "../kit.tsx";
@@ -13,14 +13,16 @@ import { Eq, H, LnP, Note, Tbl, pageNos } from "./core.tsx";
 import type { Book, BookPage } from "./core.tsx";
 import { ForceFig, LoadFig, ModelFig } from "./frameFig.tsx";
 
-export type Ed = 1 | 2;
-const ED_NAME: Record<Ed, string> = { 1: "第 1 回の提出", 2: "第 2 回の提出" };
-const ED_DATE: Record<Ed, string> = { 1: "令和 ○ 年 5 月", 2: "令和 ○ 年 7 月" };
-/** 提出の回ごとの、2 つの荷重のケースの前提 */
+export type Ed = 1 | 2 | 3;
+const ED_NAME: Record<Ed, string> = { 1: "第 1 回の提出", 2: "第 2 回の提出", 3: "第 3 回の提出(変更)" };
+const ED_DATE: Record<Ed, string> = { 1: "令和 ○ 年 5 月", 2: "令和 ○ 年 7 月", 3: "令和 ○ 年 12 月" };
+/** 提出の回ごとの地下水位(第 3 回は、掘削の時に見つかった水位に変えた) */
+export const edGwl = (ed: Ed) => (ed === 3 ? T14.gwl : BOX.gwl);
+/** 提出の回ごとの、荷重のケースの前提(第 3 回は、地下水が箱より下のケースを消した = 場面 14 の誤り) */
 export function edCases(ed: Ed): { o: BoxOpt; cs: 1 | 2 }[] {
-  return ed === 1 ? CASES_RECV1 : CASES_OK;
+  return ed === 1 ? CASES_RECV1 : ed === 3 ? [{ o: { gwl: T14.gwl }, cs: 1 }] : CASES_OK;
 }
-const caseName = (cs: 1 | 2) => (cs === 1 ? `ケース 1(地下水位 GL−${f1(BOX.gwl)} m)` : "ケース 2(地下水が箱より下)");
+const caseName = (cs: 1 | 2, gwl: number = BOX.gwl) => (cs === 1 ? `ケース 1(地下水位 GL−${f1(gwl)} m)` : "ケース 2(地下水が箱より下)");
 const NAME_K = ["底版", "右の側壁", "頂版", "左の側壁"];
 const DIV = 20; // 電算のモデルの、部材 1 本あたりの要素の数
 const ROWS = 40; // 付録の 1 ページの行の数
@@ -192,7 +194,7 @@ function tocPage(get: () => Book): BookPage {
   };
 }
 
-function condPages(): BookPage[] {
+function condPages(ed: Ed): BookPage[] {
   return [
     {
       key: "1.1",
@@ -250,7 +252,7 @@ function condPages(): BookPage[] {
               ["活荷重", `q = ${BOX.live} kN/m²(T 荷重を地表に換算)`, "基準"],
               ["土の単位体積重量", `γt = ${BOX.gSoil}、γsat = ${BOX.gSat} kN/m³`, "土質調査報告書"],
               ["静止土圧係数", `K0 = ${BOX.K0}`, "基準"],
-              ["地下水位", `GL−${f1(BOX.gwl)} m(柱状図 No.1)`, "土質調査報告書"],
+              ["地下水位", ed === 3 ? `GL−${f1(edGwl(ed))} m(掘削の時の確認。第 2 回は GL−${f1(BOX.gwl)} m)` : `GL−${f1(BOX.gwl)} m(柱状図 No.1)`, ed === 3 ? "施工の受注者の報告" : "土質調査報告書"],
               ["水の単位体積重量", `γw = ${BOX.gW} kN/m³`, ""],
               ["鉄筋コンクリート", `γc = ${BOX.gConc} kN/m³`, "基準"],
               ["材料", `コンクリート f'ck = ${BOX.fck} N/mm²、鉄筋 SD345`, "特記仕様書"],
@@ -289,15 +291,25 @@ function condPages(): BookPage[] {
       title: "荷重のケース",
       body: () => (
         <>
-          <LnP>地下水位は季節で変わるので、次の 2 つのケースで断面力を求め、照査の位置ごとに、曲げの大きい方で照査する。</LnP>
-          <Tbl
-            head={["ケース", "地下水", "効く所"]}
-            ids={["c1", "c2"]}
-            rows={[
-              ["ケース 1", `地下水位 GL−${f1(BOX.gwl)} m(柱状図)`, "側壁を押す水圧が大きい"],
-              ["ケース 2", "地下水が箱より下(水を考えない)", "上の土が水に浮かず重い。側壁を押す力は小さい"],
-            ]}
-          />
+          {ed === 3 ? (
+            <>
+              <LnP id="one">地下水位を GL−{f1(edGwl(ed))} m に変えたので、次の 1 つのケースで断面力を求め、照査する。</LnP>
+              <Tbl head={["ケース", "地下水", "効く所"]} ids={["c1"]} rows={[["ケース 1", `地下水位 GL−${f1(edGwl(ed))} m(掘削の時の確認)`, "側壁を押す水圧が大きい"]]} />
+              <LnP id="drop">第 2 回のケース 2(地下水が箱より下)は、水位が上がったので不要とし、削除した。</LnP>
+            </>
+          ) : (
+            <>
+              <LnP>地下水位は季節で変わるので、次の 2 つのケースで断面力を求め、照査の位置ごとに、曲げの大きい方で照査する。</LnP>
+              <Tbl
+                head={["ケース", "地下水", "効く所"]}
+                ids={["c1", "c2"]}
+                rows={[
+                  ["ケース 1", `地下水位 GL−${f1(BOX.gwl)} m(柱状図)`, "側壁を押す水圧が大きい"],
+                  ["ケース 2", "地下水が箱より下(水を考えない)", "側壁を押す力が小さく、頂版・底版の中央の曲げが大きい"],
+                ]}
+              />
+            </>
+          )}
           <LnP>荷重の種類: 上の土の重さ、活荷重、自重、側壁の土圧・水圧、底版の下の地盤の反力。</LnP>
         </>
       ),
@@ -316,7 +328,7 @@ function loadPages(ed: Ed): BookPage[] {
         <>
           {cs.map(({ o, cs: c }) => {
             const L = boxLoads(o);
-            const st = soilOnTop(o.dry);
+            const st = soilOnTop(o.dry, o.gwl);
             const rows: React.ReactNode[][] = [];
             const ids: string[] = [];
             if (st.h1 > 0) {
@@ -343,7 +355,7 @@ function loadPages(ed: Ed): BookPage[] {
             ids.push(`c${c}-sum`);
             return (
               <div key={c}>
-                <H>{caseName(c)}</H>
+                <H>{caseName(c, o.gwl)}</H>
                 <Tbl head={["荷重", "計算", "kN/m²"]} num={[2]} rows={rows} ids={ids} />
               </div>
             );
@@ -367,13 +379,13 @@ function loadPages(ed: Ed): BookPage[] {
               f2(s.sv),
               f2(s.pe),
               f2(s.u),
-              <V key="p" how={sideP(s.z, o.dry, BOX.gwl, i === 0 ? "側壁の上の端" : "側壁の下の端")}>
+              <V key="p" how={sideP(s.z, o.dry, o.gwl ?? BOX.gwl, i === 0 ? "側壁の上の端" : "側壁の下の端")}>
                 {f2(s.p)}
               </V>,
             ]);
             return (
               <div key={c}>
-                <H>{caseName(c)}</H>
+                <H>{caseName(c, o.gwl)}</H>
                 <Tbl head={["位置", "深さ m", "縦の重さ", "土圧", "水圧", "合計 kN/m²"]} num={[1, 2, 3, 4, 5]} rows={rows} ids={[`c${c}-top`, `c${c}-bot`]} />
               </div>
             );
@@ -392,7 +404,7 @@ function loadPages(ed: Ed): BookPage[] {
             const L = boxLoads(o);
             return (
               <div key={c}>
-                <H>{caseName(c)}</H>
+                <H>{caseName(c, o.gwl)}</H>
                 <Tbl
                   head={["項目", "計算", "値"]}
                   num={[2]}
@@ -468,7 +480,7 @@ function modelPages(ed: Ed): BookPage[] {
               rows={ms.map((m, k) => [`${k + 1} ${NAME_K[k]}`, f2(m.qa), f2(m.qb), k % 2 === 1 ? f3(k === 1 ? -L.selfWall : L.selfWall) : "0"])}
             />
             <LnP>分布荷重の向き: 部材の内向きを正。台形の荷重は、部材の始点と終点の値で入れる。</LnP>
-            <Note>{caseName(c)}。</Note>
+            <Note>{caseName(c, o.gwl)}。</Note>
           </>
         );
       },
@@ -501,7 +513,7 @@ function forcePages(ed: Ed): BookPage[] {
       body: () => (
         <>
           <ForceFig o={o} kind="M" label={`${ED_NAME[ed]}、ケース ${c}`} />
-          <Note>{caseName(c)}。隅の値は骨組の節点の値。</Note>
+          <Note>{caseName(c, o.gwl)}。隅の値は骨組の節点の値。</Note>
         </>
       ),
     })),
@@ -512,7 +524,7 @@ function forcePages(ed: Ed): BookPage[] {
       body: () => (
         <>
           <ForceFig o={o} kind="V" label={`${ED_NAME[ed]}、ケース ${c}`} />
-          <Note>{caseName(c)}。</Note>
+          <Note>{caseName(c, o.gwl)}。</Note>
         </>
       ),
     })),
@@ -522,6 +534,13 @@ function forcePages(ed: Ed): BookPage[] {
       title: "照査位置の断面力",
       body: () => {
         const a = posRows(cs[0].o);
+        if (cs.length === 1)
+          return (
+            <>
+              <Tbl head={["位置", "M kN·m", "V kN", "N kN"]} num={[1, 2, 3]} rows={a.map((x) => [x.n, f2(x.r.M), f2(x.r.V), f2(x.r.N)])} />
+              <Note>ケース 1 のみ。M は内側が引っ張られる向きを正、N は圧縮を正。照査の位置: 版の端はハンチの端(節点から {f3(FACE_SLAB)} m)、側壁の上の端・下の端も同じくハンチの端。</Note>
+            </>
+          );
         const b = posRows(cs[1].o);
         return (
           <>
@@ -591,7 +610,7 @@ function checkPages(ed: Ed): BookPage[] {
           idx.map((i) => ids[i]),
         )}
         <Note>
-          σc・σs・τ の単位は N/mm²。許容値 σca = {f2(ALLOW.sca)}、σsa = {ALLOW.ssa}、τa = {ALLOW.ta}。曲げは 2 つのケースの大きい方。
+          σc・σs・τ の単位は N/mm²。許容値 σca = {f2(ALLOW.sca)}、σsa = {ALLOW.ssa}、τa = {ALLOW.ta}。{ed === 3 ? "ケース 1 の断面力。" : "曲げは 2 つのケースの大きい方。"}
         </Note>
       </>
     ),
@@ -744,12 +763,34 @@ function detailPages(ed: Ed): BookPage[] {
   ];
 }
 
+/** 変更の概要(第 3 回だけ。前付け) */
+function changePage(): BookPage {
+  return {
+    key: "chg",
+    title: "変更の概要",
+    front: true,
+    body: () => (
+      <>
+        <p className="text-center text-[16px] font-bold tracking-[0.3em]">変更の概要</p>
+        <LnP>第 2 回の提出(承認済み)から、次のとおり変更した。</LnP>
+        <LnP id="c1">
+          ① 設計条件の地下水位を GL−{f1(BOX.gwl)} m から GL−{f1(T14.gwl)} m に変更した(掘削の時の確認による。1.3)。
+        </LnP>
+        <LnP id="c2">② 頂版の荷重・側壁の土圧と水圧を、変更した水位で計算し直した(2.1〜2.3)。断面力・照査も計算し直した(3〜5 章)。</LnP>
+        <LnP id="c3">③ 荷重のケースを 1 つにした。水位が上がったので、地下水が箱より下のケース(第 2 回のケース 2)は不要とした(1.5)。</LnP>
+        <LnP id="c4">④ 鉄筋・部材の厚さ・図面の変更は無い。浮き上がりも OK(7 章)。</LnP>
+      </>
+    ),
+  };
+}
+
 // ---------------------------------------------------------------- 付録
-function upliftPages(): BookPage[] {
-  const u = uplift(true, false);
+function upliftPages(ed: Ed): BookPage[] {
+  const gwl = edGwl(ed);
+  const u = uplift(true, false, gwl);
   const bw = boxWeight();
   const ok = u.Fs >= FS_UPLIFT;
-  const h2 = Math.min(BOX.cover, Math.max(0, BOX.cover - BOX.gwl)); // 上の土のうち、地下水位より下
+  const h2 = Math.min(BOX.cover, Math.max(0, BOX.cover - gwl)); // 上の土のうち、地下水位より下
   const h1 = BOX.cover - h2;
   return [
     {
@@ -759,7 +800,7 @@ function upliftPages(): BookPage[] {
       body: () => (
         <>
           <LnP id="scope">
-            照査は、完成した状態(頂版の上に土被り {f2(BOX.cover)} m、内空は空)について行う。地下水位は GL−{f1(BOX.gwl)} m(1.3)。
+            照査は、完成した状態(頂版の上に土被り {f2(BOX.cover)} m、内空は空)について行う。地下水位は GL−{f1(gwl)} m(1.3)。
           </LnP>
           <Tbl
             head={["項目", "計算", "値 kN/m"]}
@@ -774,12 +815,29 @@ function upliftPages(): BookPage[] {
           />
           <LnP id="fs">
             安全率 Fs = W / U ={" "}
-            <V how={upliftD(true, false, undefined, "完成時")}>{f2(u.Fs)}</V> {ok ? "≧" : "<"} {FS_UPLIFT} … {ok ? "OK" : "NG"}
+            <V how={upliftD(true, false, gwl, `完成時、水位 GL−${f1(gwl)}`)}>{f2(u.Fs)}</V> {ok ? "≧" : "<"} {FS_UPLIFT} … {ok ? "OK" : "NG"}
           </LnP>
           <Note>奥行き 1 m あたり。重さには、いつも有る物だけを数える(内空の水・車は数えない)。側面の土との摩擦は見込まない。必要な安全率 {FS_UPLIFT}(例)。</Note>
         </>
       ),
     },
+    ...(ed === 3
+      ? [
+          {
+            key: "7.2",
+            chap: "7.2",
+            title: "施工時の浮き上がり",
+            body: () => (
+              <>
+                <LnP id="stop">
+                  施工時(頂版の上に土が無い時)は、掘削の中の地下水をポンプで下げて、浮き上がりを防ぐ。排水を止める時期は、従前のとおり、頂版の上を {f2(T14.hbOld)} m 以上埋め戻した後とする(施工計画書 6.2)。
+                </LnP>
+                <Note>{f2(T14.hbOld)} m は、第 2 回の提出の後の施工計画書の検討(必要な安全率 {FS_UPLIFT})による。</Note>
+              </>
+            ),
+          },
+        ]
+      : []),
   ];
 }
 
@@ -900,6 +958,18 @@ export function calcBook(ed: Ed): Book {
     from: "受注者(設計)",
     pages: [],
   };
-  b.pages = [coverPage(ed), tocPage(() => b), ...condPages(), ...loadPages(ed), ...modelPages(ed), ...forcePages(ed), ...checkPages(ed), ...detailPages(ed), ...upliftPages(), ...appendix(ed)];
+  b.pages = [
+    coverPage(ed),
+    ...(ed === 3 ? [changePage()] : []),
+    tocPage(() => b),
+    ...condPages(ed),
+    ...loadPages(ed),
+    ...modelPages(ed),
+    ...forcePages(ed),
+    ...checkPages(ed),
+    ...detailPages(ed),
+    ...upliftPages(ed),
+    ...appendix(ed),
+  ];
   return b;
 }

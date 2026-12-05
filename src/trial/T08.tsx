@@ -1,12 +1,13 @@
 // 場面 8: 開口の隅の応力で、補強の量を決めさせるか(理想と実物)
 import { useState } from "react";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
+import { Loc } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
-import { OPEN } from "../units/boxmore.ts";
 import { Val } from "../ui/derive.tsx";
 import { ALLOW, T8, T6 } from "./calc.ts";
 import type { CheckRow } from "./calc.ts";
 import { bandD, ftD, mcrD, peakD, rowSs } from "./der.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import type { F } from "./focus.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 
@@ -129,9 +130,9 @@ export default function SceneT8() {
   return (
     <ScenePage id={ID} initial={{ key: `${ID}-init`, caption: "解析報告書の FEM(要素 200 mm)", ...fem(false, true) }} layers={{ surcharge: false, soil: "off" }}>
       <Sec n="1" title="場面" id="scene">
-        <Situation from="受注者(設計)の「解析報告書(開口の周りの FEM)」の解き直し版" ask="開口の隅の応力で、補強の要・不要を決めさせるか">
+        <Situation from="受注者(設計)の「解析報告書(開口の周りの FEM)第 2 版(解き直し)」と、配筋図 S-12" ask="開口の隅の応力で、補強の要・不要を決めさせるか">
           <P>
-            場面 7 で、底版の下を地盤のばねにして解き直させた報告書が届いた。5 章の結論は「開口の下の隅の最大の応力は {f2(P200)} N/mm² で、コンクリートの引張の強さ {f2(T8.ft)} を下回る。ひび割れは生じないので、開口の補強は不要」。配筋図の開口の周りには、補強の鉄筋が描かれていない。
+            場面 7 で、底版の下を地盤のばねにして解き直させた報告書(第 2 版)が届いた。5.1 の結論は「開口の隅の最大の応力は {f2(P200)} N/mm² で、コンクリートの引張の強さ {f2(T8.ft)} を下回る。ひび割れは生じないので、開口の補強は不要」。一緒に出た配筋図 S-12 の開口の周りには、補強の鉄筋が無い。
           </P>
         </Situation>
         <Who>FEM は、鋭い角・つながった板という理想の形を解く。理想の形の、ある 1 点の値が、実物で何を意味するかを決めるのは、解析ではなく読む側。</Who>
@@ -143,24 +144,15 @@ export default function SceneT8() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={fem(false, true)} caption="報告書の要素の寸法と、5 章の結論">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="解析報告書(開口の周りの FEM、解き直し)" chap="2.2" title="要素の寸法" page="2-2">
-            <SheetLine mark>
-              要素の寸法: <Loc O={O} id="size" v={`${T8.recvMesh} mm(一様)`} loc={fem(false, false)} />。寸法を変えた比べ: 記載なし。
-            </SheetLine>
-          </Sheet>
-          <Sheet doc="解析報告書(開口の周りの FEM、解き直し)" chap="5.1" title="開口の周りの照査" page="5-1">
-            <SheetLine mark bad>
-              開口の隅の最大の応力 <Loc O={O} id="peak" v={`${f2(P200)} N/mm²`} loc={fem(false, true)} /> ≦ 引張の強さ ft <V how={ftD()}>{f2(T8.ft)}</V> N/mm²
-            </SheetLine>
-            <SheetLine bad>→ ひび割れは生じない。開口の補強は不要とする。</SheetLine>
-          </Sheet>
-          <Sheet doc="配筋図(第 2 回の提出)" title="S-12 側壁の開口の周り" page="図">
-            <SheetLine bad>
-              開口 {f1(OPEN.w)} × {f1(OPEN.h)} m の周り: <Loc O={O} id="draw" v="補強の鉄筋の記載なし(主鉄筋を開口で切るだけ)" loc={{ ...fem(true, false), extra: { fem: { tone: "red" }, bars: [{ face: "rightOut", s: T8.bar.s, tone: "red" }] } }} />
-            </SheetLine>
-          </Sheet>
+        <div className="grid gap-2">
+          <Look t={LOOK.t8Size} what={<>要素の寸法。寸法を変えて比べたか。</>} />
+          <Look t={LOOK.t8Peak} what={<>開口の隅の 1 つの要素の応力と、引張の強さ ft の比べ。この比べで、補強を決めている。</>} />
+          <Look t={LOOK.t8Dwg} what={<>開口で切れる鉄筋と、開口の周りの補強の鉄筋の記載。</>} />
         </div>
+        <p className="mt-2 text-[14px] leading-relaxed">
+          模型で見る: 要素の寸法 <Loc O={O} id="size" v={`${T8.recvMesh} mm(一様)`} loc={fem(false, false)} />、隅の応力 <Loc O={O} id="peak" v={`${f2(P200)} N/mm²`} loc={fem(false, true)} />(ft <V how={ftD()}>{f2(T8.ft)}</V>)、開口の周りの鉄筋{" "}
+          <Loc O={O} id="draw" v="補強なし(主鉄筋を開口で切るだけ)" loc={{ ...fem(true, false), extra: { fem: { tone: "red" }, bars: [{ face: "rightOut", s: T8.bar.s, tone: "red" }] } }} />。
+        </p>
         <Pair
           a={{ label: "要素 200 mm の隅", v: <V how={peakD(200)}>{f2(P200)}</V>, src: `N/mm²。ft ${f2(T8.ft)} 以下 → 補強不要` }}
           b={{ label: "要素 100 mm の隅", v: <V how={peakD(100)}>{f2(P100)}</V>, src: `N/mm²。ft ${f2(T8.ft)} 超 → ひび割れる` }}
@@ -230,7 +222,7 @@ export default function SceneT8() {
             ),
             where: (
               <>
-                報告書 2.2 の要素の寸法(200 mm 一様、寸法を変えた比べが無い)と、5.1 の結論(隅の 1 つの要素の値で判定)。配筋図 S-12 の開口の周り。
+                報告書 2.2 の要素の寸法(200 mm 一様、寸法を変えた比べが無い)<DocRef t={LOOK.t8Size} />と、5.1 の結論(隅の 1 つの要素の値で判定)<DocRef t={LOOK.t8Peak} />。配筋図 S-12 の開口の周り<DocRef t={LOOK.t8Dwg} />。
               </>
             ),
           }}

@@ -1,11 +1,12 @@
 // 場面 1: 地下水を、設計条件にどう入れさせるか(想定した世界・出どころ)
 import { useState } from "react";
 import { BOX, SEC, SPAN } from "../units/boxcase.ts";
-import { STRATA } from "../units/boxmore.ts";
 import { DocTable } from "../units/boxKit.tsx";
 import { Loc, Sheet } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import type { Focus } from "../units/structTypes.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import { FACE_SLAB, T1 } from "./calc.ts";
 import { buoy, sideP, slabEnd, slabMid, upliftD } from "./der.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
@@ -96,17 +97,10 @@ export default function SceneT1() {
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={BORING} caption="柱状図 No.1 と、設計条件の案">
         <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="調査報告書" chap="付録 1" title="柱状図 No.1(箱の位置)" page="付-3">
-            <DocTable
-              head={["深さ(GL から)", "地層", "N 値"]}
-              rows={STRATA.slice(0, 3).map((s) => [`${f1(s.top)}〜${f1(s.bot)} m`, s.name, String(s.N)])}
-            />
-            <p className="mt-1.5 text-[12.5px] text-slate-800">
-              孔内水位:{" "}
-              <Loc O={O} id="gwl" v={`GL−${f1(BOX.gwl)} m`} loc={BORING} />
-              (掘り終えた翌朝に 1 回測った)
-            </p>
-          </Sheet>
+          <Look t={LOOK.t1Gwl} what={<>柱状図 No.1 の地層と、孔内水位。いつ、何回測った値か。</>} />
+          <p className="text-[13.5px] leading-relaxed">
+            模型で見る: 孔内水位 <Loc O={O} id="gwl" v={`GL−${f1(BOX.gwl)} m`} loc={BORING} />(掘り終えた翌朝に 1 回測った)
+          </p>
           <Sheet doc="設計条件の打合せ資料(案)" title="設計条件" page="2">
             <DocTable
               head={["項目", "案"]}
@@ -196,7 +190,7 @@ export default function SceneT1() {
             ),
             where: (
               <>
-                柱状図 No.1 の孔内水位 GL−{f1(BOX.gwl)} m と、打合せ資料(案)の「地下水」の行。
+                土質調査報告書の柱状図 No.1 の孔内水位 GL−{f1(BOX.gwl)} m<DocRef t={LOOK.t1Gwl} />と、打合せ資料(案)の「地下水」の行。
               </>
             ),
           }}

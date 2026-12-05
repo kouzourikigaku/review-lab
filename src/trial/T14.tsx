@@ -1,11 +1,12 @@
 // 場面 14: 変更の計算書(第 3 回の提出)を、一人で読んで決める
 import { useState } from "react";
-import { SPAN } from "../units/boxcase.ts";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
+import { SPAN, boxLoads } from "../units/boxcase.ts";
+import { Loc } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { ALLOW, BOX, FS_UPLIFT, T14 } from "./calc.ts";
-import { rowSs, upliftD } from "./der.ts";
-import { pageNo } from "./book/registry.ts";
+import { rowSs, topLoad, upliftD } from "./der.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import type { F } from "./focus.ts";
 import { Choose, ChooseMany, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 import { CheckSheet } from "./sheet.tsx";
@@ -14,6 +15,8 @@ const ID = "T14";
 const O = `${ID}-look`;
 const LAY = { soil: "ghost", concrete: "solid", rebar: false, water: true, surcharge: true, pipe: false } as const;
 const MID = T14.iMid;
+/** 第 2 回(水位 GL−1.5 m)の頂版の荷重 */
+const TOP2 = boxLoads({}).top;
 const rWet = T14.rowsRecv[MID];
 const rDry = T14.rowsOk[MID];
 const wet: F = { view: "front", layers: LAY, hi: ["bottom"], hiTone: "amber", extra: { gwl: T14.gwl }, points: [{ at: [SPAN / 2, 0] }] };
@@ -72,15 +75,12 @@ function Ends() {
         {isWet ? (
           <>水位が高いと、浮力が大きい。浮き上がりは、高い水位で決まる。底版を横から締める水圧も増え、底版の中央は曲がりにくくなる。</>
         ) : (
-          <>水が無いと、上の土は水に浮かされず重く、横から押す水圧は無い。底版は、壁の間で大きく曲がる。底版の中央の強さは、低い水位で決まる。</>
+          <>水が無いと、横から押す水圧が無く、底版を横から締める力が小さい。上の土は少し軽くなるが、それより効いて、底版は壁の間で大きく曲がる。底版の中央の強さは、低い水位で決まる。</>
         )}
       </p>
     </FocusBox>
   );
 }
-
-/** 第 3 回の計算書は、まだ棚に無い(後で足す)。それまでは、章立てが同じ第 2 回のページの番号で指す */
-const PG = { topLoad: pageNo({ doc: "calc2", page: "2.1" }), summary: pageNo({ doc: "calc2", page: "5.5" }) };
 
 export default function SceneT14() {
   return (
@@ -100,31 +100,20 @@ export default function SceneT14() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={wet} caption="変更の計算書(第 3 回)">
-        <div className="grid min-w-0 gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="設計計算書(第 3 回の提出、変更)" chap="0" title="変更の概要" page="i">
-            <SheetLine>① 設計条件の地下水位を GL−{f1(BOX.gwl)} → GL−{f1(T14.gwl)} m に変更(施工時の確認による)。</SheetLine>
-            <SheetLine>② 側壁の水圧・頂版の荷重を、変更した水位で計算し直した。</SheetLine>
-            <SheetLine mark>
-              ③ <Loc O={O} id="case" v="荷重のケースを 1 つにした" loc={dry} />(水位が上がったので、地下水が箱より下のケースは不要とした)。
-            </SheetLine>
-          </Sheet>
-          <Sheet doc="設計計算書(第 3 回)" chap="2.1" title="頂版の荷重" page={String(PG.topLoad)}>
-            <SheetLine>
-              上の土: 水位より上 {f1(T14.soilTop.h1)} m × {BOX.gSoil} + 水位より下 {f1(T14.soilTop.h2)} m × ({BOX.gSat} − {BOX.gW}) + 車 {BOX.live} → {f2(T14.L.top)} kN/m²
-            </SheetLine>
-          </Sheet>
-          <Sheet doc="設計計算書(第 3 回)" chap="5" title="照査の総括表(ケース 1 のみ)" page={String(PG.summary)}>
-            <CheckSheet rows={T14.rowsRecv} O={O} base={wet} label={`第 3 回、水位 GL−${f1(T14.gwl)}`} mark={[MID]} note="色を付けた行 = 底版の中央。幅の狭い画面では、表を横に送れる。" />
-            <SheetLine>判定: すべての照査位置で許容応力度以下。第 2 回より余裕が増えた行がある。</SheetLine>
-          </Sheet>
-          <Sheet doc="設計計算書(第 3 回)" chap="7" title="浮き上がりの照査" page="58">
-            <SheetLine>
-              7.1 完成時: 安全率 <V how={upliftD(true, false, T14.gwl, `完成時、水位 GL−${f1(T14.gwl)}`)}>{f2(T14.done.Fs)}</V> ≧ {FS_UPLIFT} → OK
-            </SheetLine>
-            <SheetLine mark>
-              7.2 施工時: <Loc O={O} id="stop" v={`排水の停止は従前のとおり、頂版の上を ${f2(T14.hbOld)} m 埋め戻した後`} loc={stop} />
-            </SheetLine>
-          </Sheet>
+        <div className="grid min-w-0 gap-2">
+          <Look t={LOOK.t14Chg} what={<>第 2 回から、何を変えたか。変えた理由と、変えた物の範囲。</>} />
+          <Look t={LOOK.t14Case} what={<>荷重のケース。第 2 回(1.5)と比べて、増えた・消えたケースはあるか。</>} />
+          <Look t={LOOK.t14Load} what={<>頂版の荷重。水位の変更が、土の重さの数え方にどう入ったか。</>} />
+          <Look t={LOOK.t14Sum} what={<>照査の総括表。第 2 回の総括表と比べて、余裕が増えた行・減った行。</>} />
+          <Look t={LOOK.t14Fs} what={<>完成時の浮き上がりの安全率(水位を変えた値)。</>} />
+          <Look t={LOOK.t14Up} what={<>施工時の浮き上がりと、排水を止める条件。水位の変更に合わせて変わったか。</>} />
+        </div>
+        <p className="mt-2 text-[14px] leading-relaxed">
+          模型で見る: 消えたケースの世界 <Loc O={O} id="case" v="地下水が箱より下" loc={dry} />、7.2 の排水の停止 <Loc O={O} id="stop" v={`頂版の上を ${f2(T14.hbOld)} m 埋め戻した後`} loc={stop} />。
+        </p>
+        <div className="mt-2 rounded-lg border border-studio-600 bg-white p-2.5">
+          <p className="text-[13px] font-bold">総括表の行を、模型で見る</p>
+          <CheckSheet rows={T14.rowsRecv} O={O} base={wet} label={`第 3 回、水位 GL−${f1(T14.gwl)}`} mark={[MID]} note="色を付けた行 = 底版の中央。部材・位置を押すと、模型と図面にその場所が出る。幅の狭い画面では、表を横に送れる。" />
         </div>
         <Pair
           a={{ label: `7.2 の ${f2(T14.hbOld)} m で止めた時の安全率`, v: <V how={hbHow(T14.hbOld)}>{f2(T14.atOld.Fs)}</V>, src: `水位 GL−${f1(T14.gwl)}。要る ${FS_UPLIFT}` }}
@@ -158,9 +147,13 @@ export default function SceneT14() {
             },
             {
               key: "top",
-              label: "頂版の荷重が、第 2 回より小さくなった",
+              label: "頂版の荷重が、第 2 回より少し大きくなった",
               good: false,
-              why: "水位より下の土は、水に浮かされて軽い。水位を上げれば、頂版の上の土は軽くなる。正しい。",
+              why: (
+                <>
+                  上から押す力は、水を含めた全体の重さ。水位より下の土は、水を含んだ {BOX.gSat} kN/m³ で数える。水位を上げると、{BOX.gSoil} で数えていた {f1(BOX.gwl - T14.gwl)} m が {BOX.gSat} になり、<V how={topLoad({})}>{f2(TOP2)}</V> → <V how={topLoad({ gwl: T14.gwl })}>{f2(T14.L.top)}</V> kN/m²。正しい。
+                </>
+              ),
             },
             {
               key: "stop",
@@ -253,7 +246,7 @@ export default function SceneT14() {
                   水位は、1 つの値でなく季節で動く幅。浮き上がりは高い水位で、底版の強さは低い水位で決まる。変更で「高い水位」に合わせたのは正しいが、低い水位の世界を消したのは誤り。もう 1 つ、水位に敏感な施工時の排水の条件が、変わっていない。どちらも、何を確かめた計算書かを、正しく残すための指摘。
                 </>
               ),
-              where: <>変更の概要 ③(ケースの削除とその理由)と、7.2 の施工時の排水の停止。照査の表で「第 2 回より余裕が増えた行」が手がかり。</>,
+              where: <>変更の概要 ③(ケースの削除とその理由)<DocRef t={LOOK.t14Chg} />と、7.2 の施工時の排水の停止<DocRef t={LOOK.t14Up} />。照査の総括表<DocRef t={LOOK.t14Sum} />で「第 2 回より余裕が増えた行」が手がかり。</>,
             }}
           />
         </div>
@@ -277,7 +270,7 @@ export default function SceneT14() {
 
       <More units={[["B2-1", "設計条件・荷重・材料定数の照査"], ["B2-4", "照査式・判定基準・照査漏れの確認"]]}>
         <p>
-          <b>使った見方。</b>想定した世界(水位は幅)、出どころ(頂版の荷重が軽くなった理由)、桁と向き(水圧が増え、上の土が軽くなる向き)、余裕(余裕が増えた行を疑う)、施工中(排水の条件)。場面 1〜13 で 1 つずつ練習した見方を、1 冊の中で組み合わせた。
+          <b>使った見方。</b>想定した世界(水位は幅)、出どころ(頂版の荷重が少し増えた理由)、桁と向き(水圧が増え、横の土圧が減る向き)、余裕(余裕が増えた行を疑う)、施工中(排水の条件)。場面 1〜13 で 1 つずつ練習した見方を、1 冊の中で組み合わせた。
         </p>
         <p className="mt-2">
           <b>変更の計算書の読み方。</b>変更の概要の 1 行ずつに、「それで何が変わるか」「何が消えたか」を問う。変更で余裕が増えた所は、まず理由を聞く。
