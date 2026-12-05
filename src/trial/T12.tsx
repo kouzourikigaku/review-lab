@@ -8,6 +8,7 @@ import { Val } from "../ui/derive.tsx";
 import { T10, T12 } from "./calc.ts";
 import { upliftD } from "./der.ts";
 import type { F } from "./focus.ts";
+import { pageNo } from "./book/registry.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 
 const ID = "T12";
@@ -148,7 +149,7 @@ export default function SceneT12() {
             </SheetLine>
             <SheetLine bad>浮き上がり: 設計計算書による(安全率 {f2(T12.done.Fs)})</SheetLine>
           </Sheet>
-          <Sheet doc="設計計算書(第 2 回の提出)" chap="7" title="浮き上がりの照査" page="58">
+          <Sheet doc="設計計算書(第 2 回の提出)" chap="7.1" title="浮き上がりの照査" page={pageNo({ doc: "calc2", page: "7.1" })}>
             <SheetLine>
               完成時: 箱の重さ + 上の土 {f2(T12.cover)} m、安全率 <V how={upliftD(true, false, undefined, hLabel(true))}>{f2(T12.done.Fs)}</V> ≧ {T12.need} → OK
             </SheetLine>

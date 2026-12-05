@@ -1,11 +1,11 @@
 // 場面 6: 強さは足りる、と言う配筋図のまま造らせるか(余裕)
 import { useState } from "react";
-import { DocTable } from "../units/boxKit.tsx";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
+import { Loc } from "../units/caseKit.tsx";
 import { f1 } from "../units/caseDerive.ts";
 import { ALLOW, SPAN, T6 } from "./calc.ts";
 import { crackD, rowSs } from "./der.ts";
-import { PG } from "./doc.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import type { F } from "./focus.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 
@@ -94,26 +94,21 @@ export default function SceneT6() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={{ ...barsAt(T6.s250.s, false), ...MID_PT }} caption="計算書の鉄筋と、配筋図">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="設計計算書(第 2 回の提出)" chap="6.1" title="使用鉄筋(主鉄筋)" page={String(PG.rebar)}>
-            <DocTable
-              head={["部材", "内側", "外側"]}
-              rows={[
-                ["頂版", "D19@125", "D16@125"],
-                ["側壁", "D16@250", "D19@125"],
-                ["底版", <b key="b">D{phi}@{T6.s125.s}</b>, "D19@125"],
-              ]}
-              mark={[2]}
-            />
-            <SheetLine>かぶり: 内側 {T6.c} mm(鉄筋の表面まで)。ひび割れ幅の照査: 記載なし。</SheetLine>
-          </Sheet>
-          <Sheet doc="配筋図(第 2 回の提出)" title="S-11 配筋図(断面)" page="図">
-            <SheetLine bad>
-              底版 内側 主鉄筋: <Loc O={O} id="bar" v={`D${phi}@${T6.s250.s}`} loc={{ ...barsAt(T6.s250.s, false), ...MID_PT }} />
-            </SheetLine>
-            <SheetLine>底版 外側 D19@125、配力筋 D13@250</SheetLine>
-          </Sheet>
+        <div className="grid gap-2">
+          <Look t={LOOK.t6Calc} what={<>底版の内側の主鉄筋 D{phi}@{T6.s125.s}。細目の表に、ひび割れ幅の照査があるか。</>} />
+          <Look
+            t={LOOK.t6Dwg}
+            what={
+              <>
+                底版の内側(B1)の鉄筋の径・間隔と、鉄筋表の本数。計算書の値と照らす。
+              </>
+            }
+          />
+          <Look t={LOOK.t6Spec} what={<>鉄筋を、何に示す径・間隔で組むと決めているか。</>} />
         </div>
+        <p className="mt-2 text-[14px]">
+          配筋図の底版の内側を、模型で見る: <Loc O={O} id="bar" v={`D${phi}@${T6.s250.s}`} loc={{ ...barsAt(T6.s250.s, false), ...MID_PT }} />
+        </p>
         <Pair
           a={{ label: `@${T6.s125.s} のひび割れ幅`, v: <V how={wHow(T6.s125)}>{T6.s125.w.toFixed(3)}</V>, src: "mm(計算書の鉄筋)" }}
           b={{ label: `@${T6.s250.s} のひび割れ幅`, v: <V how={wHow(T6.s250)}>{T6.s250.w.toFixed(3)}</V>, src: `mm(配筋図の鉄筋)。目安 ${T6.s250.wa.toFixed(2)}` }}
@@ -183,7 +178,7 @@ export default function SceneT6() {
             ),
             where: (
               <>
-                計算書の使用鉄筋の表(p.{PG.rebar})と、配筋図 S-11 の底版の内側。計算書に、ひび割れ幅の照査が無い。
+                計算書の使用鉄筋の表 <DocRef t={LOOK.t6Calc} /> と、配筋図 <DocRef t={LOOK.t6Dwg} /> の底版の内側。計算書に、ひび割れ幅の照査が無い。特記仕様書 <DocRef t={LOOK.t6Spec}>第 3 章</DocRef> は、図面の間隔で組むと決めている。
               </>
             ),
           }}

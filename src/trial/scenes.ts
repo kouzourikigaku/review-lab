@@ -132,4 +132,4 @@ export const SCENES: SceneMeta[] = [
   { id: "T14", act: 6, name: "変更の計算書", ask: "変更の計算書を承認するか", lenses: ["world", "src", "scale", "margin", "stage"], spine: ["cond", "load", "model", "force", "check", "detail"], min: 30 },
 ];
 export const sceneById: Record<string, SceneMeta> = Object.fromEntries(SCENES.map((s) => [s.id, s]));
-export const isTrialId = (id: string) => id === "T" || id in sceneById;
+export const isTrialId = (id: string) => id === "T" || id === "D" || id in sceneById;

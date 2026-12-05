@@ -1,11 +1,10 @@
 // 場面 3: 頂版の荷重を認めるか(出どころ・余裕)
 import { useState } from "react";
-import { DocTable } from "../units/boxKit.tsx";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { ALLOW, BOX, FACE_WALL_TOP, HGT, SPAN, T3 } from "./calc.ts";
 import { balance, rowSs, slabMid, topLoad } from "./der.ts";
-import { PG } from "./doc.ts";
+import { LOOK, pageNo } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import { GHOST } from "./focus.ts";
 import type { F } from "./focus.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words, dv } from "./kit.tsx";
@@ -86,33 +85,27 @@ export default function SceneT3() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={{ ...LOAD_RECV, ...TOP_MID }} caption="計算書の頂版の荷重と、設計条件">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="設計計算書(第 1 回の提出)" chap="2.2" title="頂版に作用する荷重(ケース 1: 地下水あり)" page={String(PG.topLoad)}>
-            <DocTable
-              head={["荷重", "計算", "kN/m²"]}
-              rows={[
-                ["土(水位より上)", `${BOX.gSoil} × ${f2(T3.h1)}`, f2(T3.soilUp)],
-                ["土(水位より下)", `${BOX.gSat} × ${f2(T3.h2)}`, f2(T3.soilDown)],
-                ["頂版の自重", `${BOX.gConc} × ${BOX.tTop}`, f2(T3.self)],
-                [
-                  "合計",
-                  "",
-                  <b key="t">
-                    <Loc O={O} id="top" v={f2(T3.recvTop)} loc={{ ...LOAD_RECV, ...TOP_MID }} />
-                  </b>,
-                ],
-              ]}
-            />
-          </Sheet>
-          <Sheet doc="設計計算書(第 1 回の提出)" chap="1.3" title="設計条件(抜粋)" page={String(PG.cond)}>
-            <SheetLine mark>
-              活荷重: 地表に {BOX.live} kN/m²(T 荷重を地表の等分布に置き換えた値)
-            </SheetLine>
-            <SheetLine>土被り {f1(BOX.cover)} m、地下水位 GL−{f1(BOX.gwl)} m</SheetLine>
-          </Sheet>
+        <div className="grid gap-2">
+          <Look
+            t={LOOK.t3Load}
+            what={
+              <>
+                ケース 1 の頂版の荷重の内訳(土・自重)と合計 {f2(T3.recvTop)} kN/m²。内訳の行を、設計条件の荷重と 1 つずつ照らす。
+              </>
+            }
+          />
+          <Look t={LOOK.t3Cond} what={<>活荷重: 地表に {BOX.live} kN/m²(T 荷重を地表の等分布に置き換えた値)。</>} />
+          <Look
+            t={LOOK.t3React}
+            what={
+              <>
+                底版の反力を出す「鉛直の荷重の合計」で、頂版の荷重をいくつとして数えているか。2.1 の合計と同じ値か。
+              </>
+            }
+          />
         </div>
         <Pair
-          a={{ label: "計算書の頂版の荷重", v: <V how={topLoad(LIVE_OFF)}>{f2(T3.recvTop)}</V>, src: `p.${PG.topLoad}(kN/m²)` }}
+          a={{ label: "計算書の頂版の荷重", v: <V how={topLoad(LIVE_OFF)}>{f2(T3.recvTop)}</V>, src: `p.${pageNo(LOOK.t3Load)}(kN/m²)` }}
           b={{ label: "自分で数えた頂版の荷重", v: <V how={topLoad({})}>{f2(T3.okTop)}</V>, src: "土 + 車 + 自重(kN/m²)" }}
           note={
             <>
@@ -187,7 +180,7 @@ export default function SceneT3() {
             ),
             where: (
               <>
-                設計条件の表(p.{PG.cond})の活荷重 {BOX.live} kN/m² と、荷重の表(p.{PG.topLoad})の内訳。内訳に、車の行が無い。
+                設計条件の表 <DocRef t={LOOK.t3Cond} /> の活荷重 {BOX.live} kN/m² と、頂版の荷重の表 <DocRef t={LOOK.t3Load} /> の内訳。内訳に、車の行が無い。
               </>
             ),
           }}
@@ -204,7 +197,7 @@ export default function SceneT3() {
           }
           ask={
             <>
-              頂版に作用する荷重(p.{PG.topLoad})に、設計条件の活荷重 {BOX.live} kN/m² が計上されていない。全ケースで活荷重を計上し、骨組の解析と応力度の照査をやり直すこと。
+              頂版に作用する荷重(p.{pageNo(LOOK.t3Load)})に、設計条件の活荷重 {BOX.live} kN/m² が計上されていない。全ケースで活荷重を計上し、骨組の解析と応力度の照査をやり直すこと。
             </>
           }
         />
@@ -214,7 +207,7 @@ export default function SceneT3() {
         <p>
           <b>つり合いで見つける。</b>箱が止まっているなら、下向きの力の合計と、地盤が押し返す力の合計は等しい。この計算書では、下向き{" "}
           <V how={balance(LIVE_OFF)}>{f1(T3.downRecv)}</V> kN に対し、上向き {f1(T3.upRecv)} kN。差 {f1(T3.upRecv - T3.downRecv)} kN は、車 {BOX.live} kN/m² × 骨組の長さ {f2(SPAN)} m
-          と同じ。地盤の反力は別の表で正しい合計から出していたので、2 つの表が合わない。荷重の合計を見る時は、上と下の合計がそろっているかも見る。
+          と同じ。地盤の反力は別の表 <DocRef t={LOOK.t3React} /> で正しい合計から出していたので、2 つの表が合わない。荷重の合計を見る時は、上と下の合計がそろっているかも見る。
         </p>
         <p className="mt-2">
           <b>手で確かめる桁。</b>両端が締められた版でも、隅と中央の曲げの和は wL²/8 になる。頂版なら <V how={slabMid({}, 2, "活荷重あり")}>{f2(T3.wl8)}</V> kN·m。荷重が 2 割違えば、この和も 2 割違う。

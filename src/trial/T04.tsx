@@ -1,10 +1,11 @@
 // 場面 4: 「NG なので鉄筋を太くした」案を認めるか(桁と向き)
 import { useState } from "react";
-import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
+import { Loc } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { ALLOW, HGT, RECV1, SPAN, T4 } from "./calc.ts";
 import { corner, hBalance, rowSs, rowTau } from "./der.ts";
-import { PG } from "./doc.ts";
+import { LOOK, pageNo } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import { GHOST } from "./focus.ts";
 import type { F } from "./focus.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
@@ -87,7 +88,9 @@ export default function SceneT4() {
             {T4.propBars.rightIn.d}@{T4.propBars.rightIn.s} に太くし、せん断の足りない所にはせん断補強筋を入れる。配筋図も直してよいか」と連絡が来た。
           </P>
         </Situation>
-        <Who>場面 2 で決めた順では、照査の表の前に、曲げの図(p.{PG.moment})を開く。</Who>
+        <Who>
+          場面 2 で決めた順では、照査の表の前に、曲げの図 <DocRef t={LOOK.t4Moment} /> を開く。
+        </Who>
       </Sec>
 
       <Sec n="2" title="何が起きうるか" id="look2">
@@ -96,22 +99,24 @@ export default function SceneT4() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={M_RECV} caption="計算書の曲げの図と、照査の総括表">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="設計計算書(第 1 回の提出)" chap="4.2" title="曲げモーメント図(ケース 1: 地下水あり)" page={String(PG.moment)}>
-            <SheetLine>
-              図は左の図面(赤)。隅の値: 左下 <Loc O={O} id="BL" v={f2(T4.cRecv.BL)} loc={{ ...M_RECV, ...BL_PT }} />、右下{" "}
-              <Loc O={O} id="BR" v={f2(T4.cRecv.BR)} loc={{ ...M_RECV, ...BR_PT }} />、右上{" "}
-              <Loc O={O} id="TR" v={f2(T4.cRecv.TR)} loc={{ ...M_RECV, points: [{ at: [SPAN, HGT] }] }} />、左上{" "}
-              <Loc O={O} id="TL" v={f2(T4.cRecv.TL)} loc={{ ...M_RECV, points: [{ at: [0, HGT] }] }} /> kN·m
-            </SheetLine>
-          </Sheet>
-          <Sheet doc="設計計算書(第 1 回の提出)" chap="5.3" title="応力度の照査 総括表" page={String(PG.summary)}>
-            <CheckSheet rows={T4.rowsRecv} O={O} base={M_RECV} label="受け取った計算書" note="部材・位置を押すと、模型と図面にその場所が出る。数字を押すと求め方が出る。幅の狭い画面では、表を横に送れる。" />
-          </Sheet>
+        <div className="grid gap-2">
+          <Look t={LOOK.t4Summary} what={<>NG の行。どの部材のどの位置で、何が許容を超えたか。</>} />
+          <Look t={LOOK.t4Moment} what={<>4 つの隅の値と、図の形。左右対称の箱なら、図も左右対称になる。</>} />
+          <Look t={LOOK.t4Input} what={<>右の側壁(部材 2)に入れた土圧・水圧の値と向き。左の側壁(部材 4)と比べる。</>} />
+        </div>
+        <div className="mt-2 rounded-lg border border-studio-600 bg-white p-2.5">
+          <p className="text-[13px] font-bold">曲げの図の隅の値を、模型で見る</p>
+          <p className="mt-1 text-[14px]">
+            左下 <Loc O={O} id="BL" v={f2(T4.cRecv.BL)} loc={{ ...M_RECV, ...BL_PT }} />、右下 <Loc O={O} id="BR" v={f2(T4.cRecv.BR)} loc={{ ...M_RECV, ...BR_PT }} />
+            、右上 <Loc O={O} id="TR" v={f2(T4.cRecv.TR)} loc={{ ...M_RECV, points: [{ at: [SPAN, HGT] }] }} />、左上{" "}
+            <Loc O={O} id="TL" v={f2(T4.cRecv.TL)} loc={{ ...M_RECV, points: [{ at: [0, HGT] }] }} /> kN·m(<DocRef t={LOOK.t4Moment} />)
+          </p>
+          <p className="mt-3 text-[13px] font-bold">総括表の行を、模型で見る</p>
+          <CheckSheet rows={T4.rowsRecv} O={O} base={M_RECV} label="受け取った計算書" note="部材・位置を押すと、模型と図面にその場所が出る。数字を押すと求め方が出る。幅の狭い画面では、表を横に送れる。" />
         </div>
         <Pair
-          a={{ label: "左下の隅の曲げ", v: <V how={corner(RECV1, "BL", "計算書")}>{f2(T4.cRecv.BL)}</V>, src: `p.${PG.moment}(kN·m)` }}
-          b={{ label: "右下の隅の曲げ", v: <V how={corner(RECV1, "BR", "計算書")}>{f2(T4.cRecv.BR)}</V>, src: `p.${PG.moment}(kN·m)` }}
+          a={{ label: "左下の隅の曲げ", v: <V how={corner(RECV1, "BL", "計算書")}>{f2(T4.cRecv.BL)}</V>, src: `p.${pageNo(LOOK.t4Moment)}(kN·m)` }}
+          b={{ label: "右下の隅の曲げ", v: <V how={corner(RECV1, "BR", "計算書")}>{f2(T4.cRecv.BR)}</V>, src: `p.${pageNo(LOOK.t4Moment)}(kN·m)` }}
           note="左右対称の箱と荷重なら、この 2 つは等しいはず。"
         />
       </Sec>
@@ -179,7 +184,7 @@ export default function SceneT4() {
             ),
             where: (
               <>
-                曲げの図(p.{PG.moment})の 4 つの隅の値。左下 {f2(T4.cRecv.BL)} と右下 {f2(T4.cRecv.BR)} で、大きさも向きも違う。
+                曲げの図 <DocRef t={LOOK.t4Moment} /> の 4 つの隅の値。左下 {f2(T4.cRecv.BL)} と右下 {f2(T4.cRecv.BR)} で、大きさも向きも違う。原因は、荷重の入力 <DocRef t={LOOK.t4Input} /> の右の側壁の行。
               </>
             ),
           }}
@@ -196,7 +201,7 @@ export default function SceneT4() {
           }
           ask={
             <>
-              右側壁に作用する土圧・水圧の載荷方向が逆である(曲げモーメント図 p.{PG.moment} が左右非対称)。載荷方向を修正し、骨組解析と応力度の照査をやり直すこと。鉄筋の変更案は取り下げ、修正後の照査結果で配筋を決めること。
+              右側壁に作用する土圧・水圧の載荷方向が逆である(曲げモーメント図 p.{pageNo(LOOK.t4Moment)} が左右非対称)。載荷方向を修正し、骨組解析と応力度の照査をやり直すこと。鉄筋の変更案は取り下げ、修正後の照査結果で配筋を決めること。
             </>
           }
         />

@@ -167,7 +167,7 @@ export default function App() {
       : isMap
         ? "B シリーズの地図|レビューラボ"
         : trial
-          ? `決める練習(試作)${id === "T" ? "" : ` ${id}`}|レビューラボ`
+          ? `${id === "D" ? "成果品の棚" : "決める練習(試作)"}${id === "T" || id === "D" ? "" : ` ${id}`}|レビューラボ`
           : "レビューラボ — 設計レビュー教育体系";
   }, [u, isMap, trial, id]);
   const box = wide ? "max-w-[1680px] px-4 lg:px-6" : "max-w-3xl px-4";

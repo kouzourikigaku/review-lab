@@ -1,10 +1,10 @@
 // 場面 5: 全部 OK の照査の表で、承認してよいか(余裕)
 import { useState } from "react";
-import { Sheet, SheetLine } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { ALLOW, BOX, T3, T4, T5, T6 } from "./calc.ts";
 import { corner, rowSc, rowSs, rowTau, topLoad } from "./der.ts";
-import { PG } from "./doc.ts";
+import { LOOK } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import { GHOST } from "./focus.ts";
 import type { F } from "./focus.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
@@ -109,10 +109,14 @@ export default function SceneT5() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={M_OK} caption="照査の総括表(第 2 回の提出)">
-        <Sheet doc="設計計算書(第 2 回の提出)" chap="5.3" title="応力度の照査 総括表" page={String(PG.summary)}>
-          <CheckSheet rows={T5.rows} O={O} base={M_OK} label="第 2 回" mark={[W.tau.i]} note="色を付けた行 = 許容値に対する割合がいちばん大きい行。幅の狭い画面では、表を横に送れる。" />
-          <SheetLine>判定: すべての照査位置で許容応力度以下であり、安全である。</SheetLine>
-        </Sheet>
+        <div className="grid gap-2">
+          <Look t={LOOK.t5Summary} what={<>全部の行が OK。許容値に対する割合がいちばん大きい行と、それが何の照査か。</>} />
+          <Look t={LOOK.t5Allow} what={<>せん断の許容値 {ALLOW.ta} N/mm² が、何を前提にした値か(コンクリートだけで持つ時の値)。</>} />
+        </div>
+        <div className="mt-2 rounded-lg border border-studio-600 bg-white p-2.5">
+          <p className="text-[13px] font-bold">総括表の行を、模型で見る</p>
+          <CheckSheet rows={T5.rows} O={O} base={M_OK} label="第 2 回" mark={[W.tau.i]} note="色を付けた行 = 許容値に対する割合がいちばん大きい行。部材・位置を押すと、模型と図面にその場所が出る。幅の狭い画面では、表を横に送れる。" />
+        </div>
         <Pair
           a={{ label: `いちばん厳しい行(${rT.name}の${rT.pos}、せん断)`, v: <V how={rowTau(rT, "第 2 回")}>{rT.tau.toFixed(3)}</V>, src: "N/mm²" }}
           b={{ label: "許してよい値", v: String(ALLOW.ta), src: "N/mm²(コンクリートだけで持つ時の例)" }}
@@ -187,7 +191,7 @@ export default function SceneT5() {
             ),
             where: (
               <>
-                総括表(p.{PG.summary})の、許容値に対する割合がいちばん大きい行。{rT.name}の{rT.pos}のせん断 {rT.tau.toFixed(3)} / {ALLOW.ta}。
+                総括表 <DocRef t={LOOK.t5Summary} /> の、許容値に対する割合がいちばん大きい行。{rT.name}の{rT.pos}のせん断 {rT.tau.toFixed(3)} / {ALLOW.ta}。
               </>
             ),
           }}

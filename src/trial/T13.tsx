@@ -6,6 +6,7 @@ import { f1, f2 } from "../units/caseDerive.ts";
 import { T12, T13 } from "./calc.ts";
 import { rowTau, upliftD } from "./der.ts";
 import type { F } from "./focus.ts";
+import { pageNo } from "./book/registry.ts";
 import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 
 const ID = "T13";
@@ -106,7 +107,7 @@ export default function SceneT13() {
 
       <Sec n="3" title="見る所" id="look" fkey={O} focus={water(T13.found.gwl, "bad")} caption="前提の水位と、それに敏感な所">
         <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Sheet doc="設計計算書(第 2 回の提出)" chap="1.3" title="設計条件" page="2">
+          <Sheet doc="設計計算書(第 2 回の提出)" chap="1.3" title="設計条件" page={pageNo({ doc: "calc2", page: "1.3" })}>
             <SheetLine mark>
               地下水位: <Loc O={O} id="gwl" v={`GL−${f1(T13.plan.gwl)} m(柱状図 No.1)`} loc={water(T13.plan.gwl)} />
             </SheetLine>

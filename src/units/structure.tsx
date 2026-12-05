@@ -25,6 +25,8 @@ const Viewer3D = lazy(() => import("../three/BoxViewer3D.tsx"));
 type ParamSel = { id: ParamId; owner: string };
 /** 計算書の数字が指す場所(押した数字の持ち主・名前と、模型・図面に足す物) */
 export type Pin = { owner: string; id: string; focus: Partial<Focus> };
+/** 左の列の図面の場所に開く書類(成果品)。key が変わると開き直す */
+export type SideDoc = { key: string; title: string; render: () => ReactNode };
 type Store = {
   focus: Focus | null;
   setFocus: (f: Focus) => void;
@@ -36,6 +38,8 @@ type Store = {
   setParam: (p: ParamSel | null) => void;
   pin: Pin | null;
   setPin: (p: Pin | null) => void;
+  side: SideDoc | null;
+  setSide: (d: SideDoc | null) => void;
 };
 /** 押した数字の持ち主の図が、いまの焦点か(持ち主の名前と焦点の key の、どちらかがもう一方で始まる) */
 const ownedBy = (owner: string, key: string) =>
@@ -63,6 +67,7 @@ export function StructureProvider({
   });
   const [param, setParamS] = useState<ParamSel | null>(null);
   const [pin, setPinS] = useState<Pin | null>(null);
+  const [side, setSide] = useState<SideDoc | null>(null);
   const curPin = useRef<Pin | null>(null);
   const cur = useRef<string | null>(initial?.key ?? null);
   const curParam = useRef<ParamSel | null>(null);
@@ -125,8 +130,10 @@ export function StructureProvider({
       setParam,
       pin,
       setPin,
+      side,
+      setSide,
     }),
-    [focus, setFocus, layers, view, setView, param, setParam, pin, setPin],
+    [focus, setFocus, layers, view, setView, param, setParam, pin, setPin, side],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -329,6 +336,12 @@ export function StructurePanel({
   const [full, setFull] = useState(false);
   const [zoom, setZoom] = useState({ f: 1, n: 0 });
   const { layers, setLayers, view, setView, param, pin } = st;
+  // 書類は PC の列(dock)と全画面にだけ開く(スマホは Workspace が全画面で重ねる)
+  const side = mode === "dock" || full ? st.side : null;
+  const sideKey = side?.key;
+  useEffect(() => {
+    if (sideKey) setPane((p) => (p === "3d" ? "both" : p));
+  }, [sideKey]);
   const focus = useMemo(() => withPin(st.focus, pin), [st.focus, pin]);
   useEffect(() => {
     if (!full) return;
@@ -516,7 +529,7 @@ export function StructurePanel({
   );
   const dwg = (
     <div
-      className={`relative min-h-0 overflow-hidden rounded-lg border border-studio-600 bg-white ${full ? "flex-1" : mode === "dock" ? "flex-[1.15]" : ""}`}
+      className={`relative min-h-0 overflow-hidden rounded-lg border border-studio-600 bg-white ${full ? "flex-1" : mode === "dock" ? (side ? "flex-[2]" : "flex-[1.15]") : ""}`}
       style={
         mode === "dock" || full
           ? undefined
@@ -528,21 +541,25 @@ export function StructurePanel({
             }
       }
     >
-      <CaseDrawing
-        layers={layers}
-        focus={focus}
-        param={pid}
-        paramDry={isDryOwner(param?.owner)}
-      />
+      {side ? (
+        side.render()
+      ) : (
+        <CaseDrawing
+          layers={layers}
+          focus={focus}
+          param={pid}
+          paramDry={isDryOwner(param?.owner)}
+        />
+      )}
     </div>
   );
   const paneSel = (
     <div className="flex shrink-0 overflow-hidden rounded-md border border-studio-600 text-[12px] font-bold">
       {(
         [
-          ["both", "3D + 図面"],
+          ["both", side ? "3D + 書類" : "3D + 図面"],
           ["3d", "3D"],
-          ["dwg", "図面"],
+          ["dwg", side ? "書類" : "図面"],
         ] as [Pane, string][]
       )
         .filter(([p]) => gl || p === "dwg")
@@ -672,12 +689,18 @@ export function Workspace({
   title?: string;
 }) {
   const wide = useWide();
+  const st = useContext(Ctx);
   if (!wide)
     return (
       <>
         {head}
         <StructurePanel mode="sticky" title={title} />
         {children}
+        {st?.side && (
+          <div className="fixed inset-0 z-[70] flex flex-col bg-white" role="dialog" aria-label={st.side.title}>
+            {st.side.render()}
+          </div>
+        )}
       </>
     );
   return (

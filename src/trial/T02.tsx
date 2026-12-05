@@ -1,11 +1,11 @@
 // 場面 2: 厚い計算書の、どこを先に開くか(背骨・桁と向き・余裕)
 import { useState } from "react";
-import { DocTable } from "../units/boxKit.tsx";
-import { Sheet } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { BOX, RECV1, T1, T3 } from "./calc.ts";
 import { sideP, topLoad } from "./der.ts";
-import { PAGES_ALL, PAGES_MACHINE, PG, TOC } from "./doc.ts";
+import { tocOf } from "./book/calcBook.tsx";
+import { LOOK, bookById, pageNo } from "./book/registry.ts";
+import { DocRef, Look } from "./book/Viewer.tsx";
 import { GHOST, SPINE_FOCUS } from "./focus.ts";
 import type { F } from "./focus.ts";
 import { ChooseMany, FocusBox, More, P, Pair, ScenePage, Sec, Situation, SpineMap, V, Who, Words } from "./kit.tsx";
@@ -14,6 +14,15 @@ import type { SpineId } from "./scenes.ts";
 
 const ID = "T2";
 const zBot = T1.wet.zBot;
+/** 第 1 回の計算書の目次(章ごとのページ数は、書類から数える) */
+const TOC = tocOf(bookById.calc1);
+const PAGES_BODY = TOC.filter((r) => !r.machine).reduce((a, r) => a + r.n, 0);
+const PAGES_MACHINE = TOC.filter((r) => r.machine).reduce((a, r) => a + r.n, 0);
+const PAGES_ALL = PAGES_BODY + PAGES_MACHINE;
+const MACHINE_PCT = Math.round((PAGES_MACHINE / PAGES_ALL) * 10);
+const BODY_LAST = TOC.filter((r) => !r.machine).length;
+const appA = TOC.find((r) => r.no === "付録 A")!;
+const PG = { cond: pageNo(LOOK.t2Cond), loadSum: pageNo(LOOK.t2Load), moment: pageNo(LOOK.t2Moment), summary: pageNo(LOOK.t2Summary) };
 
 /** 誤りが入る段の例。入った段から下へ、何が変わるか */
 type Ex = { k: string; at: SpineId; name: string; spread: SpineId[]; body: React.ReactNode; find: string; f: F };
@@ -113,7 +122,6 @@ function Spread() {
 }
 
 export default function SceneT2() {
-  const body = TOC.filter((r) => !r.machine).reduce((a, r) => a + r.to - r.from + 1, 0);
   return (
     <ScenePage id={ID} initial={{ key: `${ID}-init`, caption: "案件の箱", ...SPINE_FOCUS.cond }} layers={{ surcharge: true, pipe: false }}>
       <Sec n="1" title="場面" id="scene">
@@ -136,17 +144,11 @@ export default function SceneT2() {
       </Sec>
 
       <Sec n="3" title="見る所" id="look" focus={SPINE_FOCUS.load} caption="計算書の目次">
-        <Sheet doc="設計計算書(第 1 回の提出)" title="目次" page="i">
-          <DocTable
-            head={["章", "内容", "ページ", "枚数"]}
-            rows={TOC.map((r) => [r.no, r.name, `${r.from}〜${r.to}`, String(r.to - r.from + 1)])}
-            mark={TOC.map((r, i) => (r.machine ? i : -1)).filter((i) => i >= 0)}
-          />
-        </Sheet>
+        <Look t={LOOK.t2Toc} what={<>章ごとのページの範囲と枚数。本文(1〜{BODY_LAST} 章)と、付録(電算の入力・出力のデータ)の境目を見る。</>} />
         <Pair
-          a={{ label: "本文(1〜6 章)", v: `${body} ページ`, src: "目次から" }}
-          b={{ label: "付録(電算の入力・出力の全データ)", v: `${PAGES_MACHINE} ページ`, src: "目次から(色を付けた行)" }}
-          note="ページの半分以上は、計算機が書いた数字の列。判断を変える所は、本文の中の、ほんの数ページにある。"
+          a={{ label: `本文(1〜${BODY_LAST} 章)`, v: `${PAGES_BODY} ページ`, src: "目次から" }}
+          b={{ label: "付録 A・B(電算の入力・出力のデータ)", v: `${PAGES_MACHINE} ページ`, src: "目次から" }}
+          note={`ページの約 ${MACHINE_PCT} 割は、計算機が書いた数字の列。本文の ${PAGES_BODY} ページも、判断を変える所は、その中の数ページにある。`}
         />
       </Sec>
 
@@ -173,7 +175,7 @@ export default function SceneT2() {
               key: "input",
               label: "付録 A の電算の入力データ(節点の座標・部材の番号の一覧)",
               good: false,
-              why: "40 ページの数字の列。入力の誤りは、出力の図の形で見つける方が早い。疑う所が決まってから、その行だけ開く。",
+              why: `${appA.n} ページの数字の列。入力の誤りは、出力の図の形で見つける方が早い。疑う所が決まってから、その行だけ開く。`,
             },
             {
               key: "load",
@@ -219,7 +221,9 @@ export default function SceneT2() {
             ),
             where: (
               <>
-                目次。設計条件の表 p.{PG.cond}、荷重の合計 p.{PG.loadSum}、曲げの図 p.{PG.moment}、照査の総括表 p.{PG.summary}。この 4 ページで、{PAGES_ALL} ページの判断の大半が決まる。
+                目次
+                <DocRef t={LOOK.t2Toc} />。設計条件の表 <DocRef t={LOOK.t2Cond} />、荷重の合計 <DocRef t={LOOK.t2Load} />、曲げの図 <DocRef t={LOOK.t2Moment} />、照査の総括表{" "}
+                <DocRef t={LOOK.t2Summary} />。この 4 ページで、{PAGES_ALL} ページの判断の大半が決まる。
               </>
             ),
           }}
@@ -231,7 +235,7 @@ export default function SceneT2() {
           id={ID}
           say={
             <>
-              計算書は {PAGES_ALL} ページありますが、半分以上は計算機が書いた数字の一覧です。まず、前提の条件、箱にかかる力の合計、力の図の形、いちばん余裕の小さい所、の 4 か所を見ました。ここに大きな誤りが無ければ、残りは細かい確認です。
+              計算書は {PAGES_ALL} ページありますが、約 {MACHINE_PCT} 割は計算機が書いた数字の一覧です。まず、前提の条件、箱にかかる力の合計、力の図の形、いちばん余裕の小さい所、の 4 か所を見ました。ここに大きな誤りが無ければ、残りは細かい確認です。
             </>
           }
           ask={

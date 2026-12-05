@@ -5,7 +5,7 @@ import { Loc, Sheet, SheetLine } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { ALLOW, BOX, FS_UPLIFT, T14 } from "./calc.ts";
 import { rowSs, upliftD } from "./der.ts";
-import { PG } from "./doc.ts";
+import { pageNo } from "./book/registry.ts";
 import type { F } from "./focus.ts";
 import { Choose, ChooseMany, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
 import { CheckSheet } from "./sheet.tsx";
@@ -78,6 +78,9 @@ function Ends() {
     </FocusBox>
   );
 }
+
+/** 第 3 回の計算書は、まだ棚に無い(後で足す)。それまでは、章立てが同じ第 2 回のページの番号で指す */
+const PG = { topLoad: pageNo({ doc: "calc2", page: "2.1" }), summary: pageNo({ doc: "calc2", page: "5.5" }) };
 
 export default function SceneT14() {
   return (
