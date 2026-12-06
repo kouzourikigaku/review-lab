@@ -1,19 +1,17 @@
-// 場面 1: 地下水を、設計条件にどう入れさせるか(想定した世界・出どころ)
+// 項目 ① 前提は現場と合うか、1: 地下水を、設計条件にどう入れさせるか
 import { useState } from "react";
 import { BOX, SEC, SPAN } from "../units/boxcase.ts";
-import { DocTable } from "../units/boxKit.tsx";
-import { Loc, Sheet } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import type { Focus } from "../units/structTypes.ts";
+import { ForceFig, LoadFig } from "./book/frameFig.tsx";
 import { LOOK } from "./book/registry.ts";
 import { DocRef, Look } from "./book/Viewer.tsx";
 import { FACE_SLAB, T1 } from "./calc.ts";
-import { buoy, sideP, slabEnd, slabMid, upliftD } from "./der.ts";
-import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
+import { buoy, sideP, slabEnd, slabMid } from "./der.ts";
+import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Words } from "./kit.tsx";
 
 type F = Omit<Focus, "key" | "caption">;
 const ID = "T1";
-const O = `${ID}-look`;
 const zBot = T1.wet.zBot;
 const LAY = { soil: "ghost", concrete: "solid", water: true, surcharge: true, rebar: false, pipe: false } as const;
 const WET: F = { view: "oblique", layers: LAY, loads: { earth: "on", uplift: true } };
@@ -48,6 +46,16 @@ function TwoWorlds() {
           </button>
         ))}
       </div>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-lg border border-studio-600 bg-white px-2 pt-1">
+          <p className="text-[13px] font-bold text-ink-dim">箱を押す力</p>
+          <LoadFig o={w === "wet" ? {} : { dry: true }} case={w === "wet" ? 1 : 2} />
+        </div>
+        <div className="rounded-lg border border-studio-600 bg-white px-2 pt-1">
+          <p className="text-[13px] font-bold text-ink-dim">曲げ(引っ張られる側に描く)</p>
+          <ForceFig o={w === "wet" ? {} : { dry: true }} kind="M" label={w === "wet" ? "水あり" : "水なし"} />
+        </div>
+      </div>
       {w === "wet" ? (
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>
@@ -81,38 +89,18 @@ export default function SceneT1() {
           ask="設計条件の地下水を、どう決めて返すか"
         >
           <P>
-            道路の下を横断する箱(ボックスカルバート)の設計を、これから始める。受注者の案は、地下水を「考えない」。理由は「近くの工事で、この深さで水は出なかったと聞いた」。
-          </P>
-          <P>
-            一方、調査の柱状図 No.1 には、孔内水位 GL−{f1(BOX.gwl)} m とある。測ったのは調査の 1 回だけ。
+            道路の下を横断する箱の設計を、これから始める。受注者の案は、地下水を「考えない」(近くの工事で水は出なかったと聞いた)。一方、調査の柱状図 No.1 には、孔内水位 GL−{f1(BOX.gwl)} m とある。測ったのは 1 回だけ。設計の前提は、発注者が決めて渡す。
           </P>
         </Situation>
-        <Who>あなたは発注者の担当者。受注者は設計を請け負った会社。設計の前提は、発注者が決めて受注者に渡す。</Who>
       </Sec>
 
       <Sec n="2" title="何が起きうるか" id="look2">
-        <P>同じ箱・同じ土で、水だけが違う 2 つの世界を比べる。押すと、模型と図面の力の矢印が切り替わる。</P>
+        <P>同じ箱・同じ土で、水だけが違う 2 つの世界を比べる。</P>
         <TwoWorlds />
       </Sec>
 
-      <Sec n="3" title="見る所" id="look" fkey={O} focus={BORING} caption="柱状図 No.1 と、設計条件の案">
-        <div className="grid gap-2 rounded-lg bg-slate-100 p-2">
-          <Look t={LOOK.t1Gwl} what={<>柱状図 No.1 の地層と、孔内水位。いつ、何回測った値か。</>} />
-          <p className="text-[13.5px] leading-relaxed">
-            模型で見る: 孔内水位 <Loc O={O} id="gwl" v={`GL−${f1(BOX.gwl)} m`} loc={BORING} />(掘り終えた翌朝に 1 回測った)
-          </p>
-          <Sheet doc="設計条件の打合せ資料(案)" title="設計条件" page="2">
-            <DocTable
-              head={["項目", "案"]}
-              rows={[
-                ["土被り", `${f1(BOX.cover)} m`],
-                ["土の重さ", `${BOX.gSoil} kN/m³`],
-                ["活荷重", `${BOX.live} kN/m²(地表に換算)`],
-                ["地下水", "考えない(近くの工事で、この深さで水は出なかった)"],
-              ]}
-            />
-          </Sheet>
-        </div>
+      <Sec n="3" title="見る所" id="look" focus={BORING} caption="柱状図 No.1 の孔内水位">
+        <Look t={LOOK.t1Gwl} what={<>孔内水位は、いつ、何回測った値か。</>} />
         <Pair
           a={{
             label: `底版の真ん中の曲げ(水位 GL−${f1(BOX.gwl)} m の世界)`,
@@ -124,7 +112,7 @@ export default function SceneT1() {
             v: <V how={slabMid({ dry: true }, 0, "水が箱より下")}>{f2(T1.midDry)}</V>,
             src: "試しの計算",
           }}
-          note="②の横から押す力・浮力と、この 1 組を合わせて決める。"
+          note="水が無い世界の方が、底版の真ん中は大きく曲がる。水が有る世界では、代わりに横から押す力と浮力が増える。"
         />
       </Sec>
 
@@ -140,7 +128,7 @@ export default function SceneT1() {
               tempt: "現場で聞いた話には重みがある。水を入れると計算が増える。",
               result: (
                 <>
-                  横から押す力を、下の端で {f2(T1.pBotDry)} と小さく見たまま照査が進む(水が有れば {f2(T1.pBotWet)})。浮き上がりは一度も確かめない。浮き上がりは、工事の途中で箱が浮くかどうかに直結する(場面 12)。
+                  横から押す力を、下の端で {f2(T1.pBotDry)} と小さく見たまま照査が進む(水が有れば {f2(T1.pBotWet)})。浮き上がりは一度も確かめない。浮き上がりは、工事の途中で箱が浮くかどうかに直結する(項目 ④)。
                 </>
               ),
               focus: DRY,
@@ -215,19 +203,12 @@ export default function SceneT1() {
 
       <More units={[["A1-5", "土質力学・基礎工学"], ["A1-7", "水理学"], ["B1-3", "既設の現況・調査結果の反映"]]}>
         <p>
-          <b>水が有ると、なぜ版の真ん中が小さくなるか。</b>版の隅と中央の曲げの和は、版に一様にかかる力だけで決まる(wL²/8)。横から強く押されると隅が強く締まり、和のうち隅が持つ分が増え、中央の分が減る。底版の端(ハンチの端)の曲げは、水が有る世界で{" "}
+          <b>水が有ると、なぜ版の真ん中が小さくなるか。</b>版の隅と中央の曲げの和は、版に一様にかかる力だけで決まる(wL²/8)。横から強く押されると隅が強く締まり、和のうち隅が持つ分が増え、中央の分が減る。底版の端の曲げは、水が有る世界で{" "}
           <V how={slabEnd({}, 0, FACE_SLAB, "水あり")}>{f2(T1.endWet)}</V>、水が無い世界で{" "}
           <V how={slabEnd({ dry: true }, 0, FACE_SLAB, "水なし")}>{f2(T1.endDry)}</V>。
         </p>
         <p className="mt-2">
-          <b>土と水の押し方の違い。</b>土は、上からの重さの {BOX.K0} 倍(静止土圧係数)で横を押す。水は、向きによらず同じ力で押す。水の中の土は浮力で軽くなり({f2(BOX.gSat - BOX.gW)} kN/m³)、土が押す力は減るが、水の押す力がそれ以上に加わる。
-        </p>
-        <p className="mt-2">
-          <b>浮き上がり。</b>完成した箱(上に土が {f1(BOX.cover)} m)は、水位 GL−{f1(BOX.gwl)} m で安全率{" "}
-          <V how={upliftD(true, false)}>{f2(T1.upliftFs)}</V>。地下水を考えない設計では、この確かめ自体が無くなる。工事の途中の浮き上がりは、場面 12 で見る。
-        </p>
-        <p className="mt-2">
-          <b>1 回の測定。</b>孔内水位は、掘った後の 1 回の値。雨の多い季節には上がることがある。設計の前提を「1 つの数」でなく「幅」で持つ考え方は、場面 13 で、現場で水位が違った時に試される。
+          <b>この前提が、あとで外れたら。</b>工事が始まって、水位が想定と違うことが分かる場面は、この項目の 3 つ目(水位が高かった)で見る。
         </p>
       </More>
     </ScenePage>

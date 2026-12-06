@@ -7,7 +7,7 @@ import { StructureProvider, Workspace, useStructure, useWide } from "../units/st
 import type { Focus, Layers } from "../units/structTypes.ts";
 import { ValB } from "../ui/derive.tsx";
 import type { Derivation } from "../ui/glossary.tsx";
-import { ACTS, LENS, LENS_ORDER, SCENES, SPINE_MAIN, SPINE_SIDE, sceneById } from "./scenes.ts";
+import { LENS, LENS_ORDER, ORDER, SPINE_MAIN, SPINE_SIDE, TOOLS, itemOf, sceneById } from "./scenes.ts";
 import type { Lens, SceneMeta, SpineId } from "./scenes.ts";
 
 type F = Omit<Focus, "key" | "caption">;
@@ -185,45 +185,71 @@ export function useSpy(ref: RefObject<HTMLElement | null>, focus: Focus) {
 }
 
 // ---------------------------------------------------------------- ページの骨組
+/** 模型と図面の列を出す・しまう */
+export function ModelBtn({ small = false }: { small?: boolean }) {
+  const st = useStructure();
+  if (!st) return null;
+  const on = st.panel;
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => st.setPanel(!on)}
+      className={`shrink-0 rounded-lg border font-bold ${small ? "px-2 py-0.5 text-[13px]" : "min-h-[34px] px-2.5 text-[13.5px]"} ${on ? "border-slate-800 bg-slate-800 text-white" : "border-studio-600 bg-white text-ink hover:border-slate-500"}`}
+    >
+      {on ? "模型と図面をしまう" : "模型と図面で見る"}
+    </button>
+  );
+}
+
 function SceneHead({ m }: { m: SceneMeta }) {
-  const act = ACTS.find((a) => a.n === m.act)!;
-  const k = SCENES.findIndex((s) => s.id === m.id) + 1;
+  const it = itemOf(m.id);
+  const group = it ? it.scenes : TOOLS.scenes;
+  const k = group.indexOf(m.id) + 1;
   return (
     <header className="mb-4">
-      <p className="text-[12.5px] font-bold text-ink-dim">
-        <a href="#T" className="text-comp">
-          決める練習(試作)
-        </a>{" "}
-        › 第 {m.act} 幕 {act.name} › 場面 {k} / {SCENES.length}・約 {m.min} 分
-      </p>
-      <h1 className="mt-1 text-[24px] leading-snug font-bold">{m.ask}</h1>
-      <div className="mt-2.5 grid gap-2 rounded-lg border border-studio-600 bg-white px-3 py-2">
-        <SpineMap at={m.spine} />
-        <Lenses ls={m.lenses} />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="text-[12.5px] font-bold text-ink-dim">
+          <a href="#T" className="text-comp">
+            決める練習(試作)
+          </a>{" "}
+          › {it ? `${it.no} ${it.name}` : TOOLS.name} › {k} / {group.length}・約 {m.min} 分
+        </p>
+        <ModelBtn />
       </div>
+      <h1 className="mt-1 text-[24px] leading-snug font-bold">{m.ask}</h1>
+      {m.take && (
+        <p className="mt-2.5 rounded-lg border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-[15.5px] leading-[1.8]">
+          <span className="mr-1.5 text-[12.5px] font-bold text-amber-800">持ち帰ること</span>
+          {m.take}
+        </p>
+      )}
     </header>
   );
 }
 
 function SceneNav({ id }: { id: string }) {
-  const k = SCENES.findIndex((s) => s.id === id);
-  const prev = SCENES[k - 1];
-  const next = SCENES[k + 1];
+  const k = ORDER.indexOf(id);
+  const prev = sceneById[ORDER[k - 1]];
+  const next = sceneById[ORDER[k + 1]];
+  const it = itemOf(id);
+  const nit = next && itemOf(next.id);
   return (
     <nav className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-studio-600 pt-4 text-[14px] font-bold">
       {prev ? (
         <a href={`#${prev.id}`} className="text-comp">
-          ‹ 前の場面: {prev.name}
+          ‹ {prev.name}
         </a>
       ) : (
         <span />
       )}
       <a href="#T" className="text-comp">
-        場面の一覧
+        項目の一覧
       </a>
       {next ? (
         <a href={`#${next.id}`} className="text-comp">
-          次の場面: {next.name} ›
+          {nit && nit !== it ? `次の項目 ${nit.no}: ` : !nit && it ? "道具: " : ""}
+          {next.name} ›
         </a>
       ) : (
         <span />
@@ -232,14 +258,14 @@ function SceneNav({ id }: { id: string }) {
   );
 }
 
-/** 場面のページ(左 = 模型と図面、右 = 本文) */
+/** 場面のページ(本文が主。模型と図面は、押した時・場所の札を押した時に出す) */
 export function ScenePage({ id, initial, layers, children }: { id: string; initial?: Focus; layers?: Partial<Layers>; children: ReactNode }) {
   const m = sceneById[id];
   useEffect(() => {
     save(id, "seen", "1");
   }, [id]);
   return (
-    <StructureProvider initial={initial} layers={layers}>
+    <StructureProvider initial={initial} layers={layers} panel={false}>
       <SpyProvider>
         <Workspace head={<SceneHead m={m} />}>
           {children}
@@ -302,15 +328,12 @@ export function P({ children }: { children: ReactNode }) {
 
 // ---------------------------------------------------------------- ① 場面
 /** 届いた物と、決めること */
-export function Situation({ from, children, ask }: { from: ReactNode; children: ReactNode; ask: ReactNode }) {
+/** 場面(誰から何が届いたか)。決めることは、ページの見出しの問いと同じなので出さない(ask は書き手のメモ) */
+export function Situation({ from, children }: { from: ReactNode; children: ReactNode; ask?: ReactNode }) {
   return (
     <div className="rounded-xl border border-slate-300 bg-white px-3.5 py-3 shadow-sm">
       <p className="text-[12.5px] font-bold text-ink-dim">届いた物: {from}</p>
       <div className="mt-1 text-[15px] leading-[1.85]">{children}</div>
-      <div className="mt-2.5 rounded-lg border-2 border-slate-800 bg-slate-50 px-3 py-2">
-        <p className="text-[12.5px] font-bold text-ink-dim">あなたが決めること</p>
-        <p className="text-[17px] leading-snug font-bold">{ask}</p>
-      </div>
     </div>
   );
 }

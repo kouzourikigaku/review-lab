@@ -40,6 +40,9 @@ type Store = {
   setPin: (p: Pin | null) => void;
   side: SideDoc | null;
   setSide: (d: SideDoc | null) => void;
+  /** 模型と図面の列を出しているか(場面のページは、押した時だけ出す) */
+  panel: boolean;
+  setPanel: (b: boolean) => void;
 };
 /** 押した数字の持ち主の図が、いまの焦点か(持ち主の名前と焦点の key の、どちらかがもう一方で始まる) */
 const ownedBy = (owner: string, key: string) =>
@@ -50,10 +53,13 @@ export function StructureProvider({
   children,
   initial,
   layers: init,
+  panel: panelInit = true,
 }: {
   children: ReactNode;
   initial?: Focus;
   layers?: Partial<Layers>;
+  /** 初めに模型と図面の列を出すか */
+  panel?: boolean;
 }) {
   const [focus, setF] = useState<Focus | null>(initial ?? null);
   const [layers, setL] = useState<Layers>({
@@ -67,7 +73,13 @@ export function StructureProvider({
   });
   const [param, setParamS] = useState<ParamSel | null>(null);
   const [pin, setPinS] = useState<Pin | null>(null);
-  const [side, setSide] = useState<SideDoc | null>(null);
+  const [side, setSideS] = useState<SideDoc | null>(null);
+  const [panel, setPanel] = useState(panelInit);
+  // 場所の札・数字の札・書類を開いた時は、列を出す
+  const setSide = useCallback((d: SideDoc | null) => {
+    setSideS(d);
+    if (d) setPanel(true);
+  }, []);
   const curPin = useRef<Pin | null>(null);
   const cur = useRef<string | null>(initial?.key ?? null);
   const curParam = useRef<ParamSel | null>(null);
@@ -102,6 +114,7 @@ export function StructureProvider({
         curPin.current = null;
         setPinS(null);
       }
+      if (p) setPanel(true);
       if (p && COLUMN_PARAMS.has(p.id)) setView("front");
     },
     [setView],
@@ -113,6 +126,7 @@ export function StructureProvider({
       if (p) {
         curParam.current = null;
         setParamS(null);
+        setPanel(true);
         setView(p.focus.view ?? "front");
       }
     },
@@ -132,8 +146,10 @@ export function StructureProvider({
       setPin,
       side,
       setSide,
+      panel,
+      setPanel,
     }),
-    [focus, setFocus, layers, view, setView, param, setParam, pin, setPin, side],
+    [focus, setFocus, layers, view, setView, param, setParam, pin, setPin, side, setSide, panel],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -690,11 +706,12 @@ export function Workspace({
 }) {
   const wide = useWide();
   const st = useContext(Ctx);
+  const panel = st?.panel ?? true;
   if (!wide)
     return (
       <>
         {head}
-        <StructurePanel mode="sticky" title={title} />
+        {panel && <StructurePanel mode="sticky" title={title} />}
         {children}
         {st?.side && (
           <div className="fixed inset-0 z-[70] flex flex-col bg-white" role="dialog" aria-label={st.side.title}>
@@ -702,6 +719,13 @@ export function Workspace({
           </div>
         )}
       </>
+    );
+  if (!panel)
+    return (
+      <div className="mx-auto max-w-[760px]">
+        {head}
+        {children}
+      </div>
     );
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,680px)] gap-6">

@@ -1,17 +1,15 @@
-// 場面 13: 水位が想定より高かった。設計をやり直させるか(想定した世界・余裕)
+// 項目 ① 前提は現場と合うか、3: 水位が想定より高かった。設計をやり直させるか
 import { useState } from "react";
-import { BOX, SPAN } from "../units/boxcase.ts";
-import { Loc } from "../units/caseKit.tsx";
+import { BOX } from "../units/boxcase.ts";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { T12, T13 } from "./calc.ts";
 import { rowTau, upliftD } from "./der.ts";
 import type { F } from "./focus.ts";
 import { LOOK } from "./book/registry.ts";
 import { DocRef, Look } from "./book/Viewer.tsx";
-import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
+import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Words } from "./kit.tsx";
 
 const ID = "T13";
-const O = `${ID}-look`;
 const LAY = { soil: "ghost", concrete: "solid", rebar: false, water: true, surcharge: false, pipe: false } as const;
 type At = typeof T13.plan;
 const water = (gwl: number, tone: "ok" | "bad" = "ok"): F => ({
@@ -95,27 +93,21 @@ export default function SceneT13() {
       <Sec n="1" title="場面" id="scene">
         <Situation from="受注者(施工)からの報告" ask={`水位が ${f1(T13.plan.gwl - T13.found.gwl)} m 高かった。設計をやり直させるか`}>
           <P>
-            掘削を始めると、地下水位は GL−{f1(T13.found.gwl)} m だった。設計の前提は GL−{f1(T13.plan.gwl)} m(場面 1 で決めた値)。受注者は「水位が {f1(T13.plan.gwl - T13.found.gwl)} m 高い。設計をやり直すなら、工事を止めて待つ」と言う。
+            掘削を始めると、地下水位は GL−{f1(T13.found.gwl)} m だった。設計の前提は GL−{f1(T13.plan.gwl)} m(この項目の 1 つ目で決めた値)。受注者は「水位が {f1(T13.plan.gwl - T13.found.gwl)} m 高い。設計をやり直すなら、工事を止めて待つ」と言う。
+          </P>
+          <P>
+            施工計画では、箱が浮かないよう掘削の中の水をくみ上げ、頂版の上を {f2(T12.hb)} m 埋め戻してから止める。この厚さも、水位 GL−{f1(T13.plan.gwl)} m で決めた。
           </P>
         </Situation>
-        <Who>前提が変わった時に要るのは、全部をやり直すことではなく、どの答えがその前提に敏感かを見分けること。</Who>
       </Sec>
 
       <Sec n="2" title="何が起きうるか" id="look2">
-        <P>水位を変える。完成した箱の強さ・浮き上がりと、造っている途中の浮き上がりの、3 つの物差しが動く。赤い縦線が、要る値・許容。</P>
+        <P>水位を変えると、3 つの物差しが動く。完成した箱の強さ、完成した箱の浮き上がり、造っている途中の浮き上がり。赤い縦線が、要る値・許容。</P>
         <Levels />
       </Sec>
 
-      <Sec n="3" title="見る所" id="look" fkey={O} focus={water(T13.found.gwl, "bad")} caption="前提の水位と、それに敏感な所">
-        <div className="grid gap-2">
-          <Look t={LOOK.t13Gwl} what={<>設計の前提の地下水位と、その出どころ。</>} />
-          <Look t={LOOK.t13Stop} what={<>排水を止める条件(場面 12 で直した版)。どの水位を前提にした厚さか。</>} />
-        </div>
-        <p className="mt-2 text-[14px] leading-relaxed">
-          模型で見る: 設計の水位 <Loc O={O} id="gwl" v={`GL−${f1(T13.plan.gwl)} m`} loc={water(T13.plan.gwl)} />、排水の停止{" "}
-          <Loc O={O} id="stop" v={`頂版の上を ${f2(T12.hb)} m 埋めた後`} loc={{ ...water(T13.found.gwl, "bad"), extra: { gwl: T13.found.gwl, open: "flooded" }, points: [{ at: [SPAN / 2, 3.2], text: `上の土 ${f2(T12.hb)} m(図は省略)` }] }} />
-          (水位 GL−{f1(T13.plan.gwl)} m の前提)。
-        </p>
+      <Sec n="3" title="見る所" id="look" focus={water(T13.found.gwl, "bad")} caption="前提の水位と、それに敏感な所">
+        <Look t={LOOK.t13Stop} what={<>排水を止める条件。どの水位を前提にした厚さか。</>} />
         <Pair
           a={{ label: `計画の ${f2(T12.hb)} m で止めた時(見つかった水位)`, v: <V how={oldHow}>{f2(T13.oldStop.Fs)}</V>, src: `安全率。要る ${T12.need}` }}
           b={{ label: "完成した箱の強さ(見つかった水位)", v: <V how={tauHow(T13.found)}>{f2(T13.found.tau.ratio)}</V>, src: `せん断 ÷ 許容(設計の水位で ${f2(T13.plan.tau.ratio)})` }}

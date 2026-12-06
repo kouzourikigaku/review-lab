@@ -1,17 +1,15 @@
-// 場面 9: 地震の計算に、どの柱状図を使わせるか(想定した世界・余裕)
+// 項目 ① 前提は現場と合うか、2: 地震の計算に、どの柱状図を使わせるか
 import { useState } from "react";
-import { Loc } from "../units/caseKit.tsx";
 import { f1, f2 } from "../units/caseDerive.ts";
 import { Val } from "../ui/derive.tsx";
 import { T9 } from "./calc.ts";
-import { quakeDu, quakeTs, quakeU0 } from "./der.ts";
+import { quakeDu, quakeU0 } from "./der.ts";
 import { LOOK } from "./book/registry.ts";
 import { DocRef, Look } from "./book/Viewer.tsx";
 import type { F } from "./focus.ts";
-import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Who, Words } from "./kit.tsx";
+import { Choose, FocusBox, More, P, Pair, ScenePage, Sec, Situation, V, Words } from "./kit.tsx";
 
 const ID = "T9";
-const O = `${ID}-look`;
 const LAY = { soil: "ghost", concrete: "solid", rebar: false, water: false, surcharge: false, pipe: false } as const;
 type W = "site" | "far";
 const look = (b: "survey" | "recv" | "both", q?: "survey" | "recv" | "both", hi = false): F => ({
@@ -138,25 +136,17 @@ export default function SceneT9() {
             地震の時の報告書が届いた。地盤の条件は、箱から離れた柱状図 No.2 で決めている。問い合わせると「No.2 の方が軟らかい層が厚く、地表の揺れ(変位)が大きい。大きい方を使ったので安全側です」。
           </P>
         </Situation>
-        <Who>地震の時、箱は地盤と一緒に動く。箱を傷めるのは、揺れの大きさそのものではなく、箱の上と下で地盤が違う量だけ動くこと。</Who>
       </Sec>
 
       <Sec n="2" title="何が起きうるか" id="look2">
-        <P>柱状図を切り替える。図の色の線が、深さごとの地盤の変位。灰色の帯が箱のある深さ。</P>
+        <P>
+          地震の時、箱は地盤と一緒に動く。箱を傷めるのは、揺れの大きさそのものではなく、<b>箱の上と下で、地盤が違う量だけ動くこと</b>(上下の差)。柱状図を切り替えて、深さごとの地盤の変位(色の線)と、箱のある深さ(灰色の帯)を見る。
+        </P>
         <Borings />
       </Sec>
 
-      <Sec n="3" title="見る所" id="look" fkey={O} focus={look("both")} caption="報告書の地盤の条件と、柱状図">
-        <div className="grid gap-2">
-          <Look t={LOOK.t9Strata} what={<>どの柱状図で地盤を決めたか(基盤の深さ)と、「安全側」と書いた理由。</>} />
-          <Look t={LOOK.t9Soil} what={<>2 本の柱状図の位置と、基盤の深さの違い。箱の位置はどちらか。</>} />
-        </div>
-        <p className="mt-2 text-[14px] leading-relaxed">
-          模型で見る: 報告書の地層 <Loc O={O} id="recv" v={`柱状図 No.2、基盤 GL−${f1(T9.far.H)} m`} loc={look("recv")} />、箱の位置の柱状図 <Loc O={O} id="site" v={`No.1、基盤 GL−${f1(T9.site.H)} m`} loc={look("survey")} />。
-        </p>
-        <p className="mt-1 text-[14px] leading-relaxed">
-          報告書(No.2): 固有周期 <V how={quakeTs("far")}>{f2(T9.far.Ts)}</V> s、地表の変位 <V how={quakeU0("far")}>{f1(T9.far.u0 * 1000)}</V> mm。
-        </p>
+      <Sec n="3" title="見る所" id="look" focus={look("both")} caption="報告書の地盤の条件と、柱状図">
+        <Look t={LOOK.t9Strata} what={<>どの柱状図で地盤を決めたか、「安全側」と書いた理由。</>} />
         <Pair
           a={{ label: "報告書(No.2)の、箱の上下の差", v: <V how={quakeDu("far")}>{mm(T9.far.du)}</V>, src: `mm。地表は ${f1(T9.far.u0 * 1000)} mm と大きい` }}
           b={{ label: "箱の位置(No.1)の、箱の上下の差", v: <V how={quakeDu("site")}>{mm(T9.site.du)}</V>, src: `mm。地表は ${f1(T9.site.u0 * 1000)} mm と小さい` }}
@@ -247,10 +237,10 @@ export default function SceneT9() {
 
       <More units={[["B3-7", "動的・耐震解析の照査"], ["A1-6", "振動・地震工学"], ["A1-5", "土質力学・基礎工学"]]}>
         <p>
-          <b>固有周期の比べ。</b>No.1 は <V how={quakeTs("site")}>{f2(T9.site.Ts)}</V> s、No.2 は <V how={quakeTs("far")}>{f2(T9.far.Ts)}</V> s。軟らかい層が厚いほど、ゆっくり大きく揺れる。揺れの形(深さ方向の cos の形)は、基盤の深さで伸び縮みする。浅い基盤ほど、浅い所で変位が急に変わる。
+          <b>なぜ軟らかい層が厚いと、上下の差が小さいか。</b>揺れの形は、基盤の深さで伸び縮みする。基盤が深いと、変位は深さ方向になだらかに変わり、箱の高さの中での差は小さい。基盤が浅いと、浅い所で変位が急に変わる。
         </p>
         <p className="mt-2">
-          <b>見かけの余裕。</b>大きい数字を選ぶと安全側に見える。その数字が、判定に効く量か(ここでは上下の差か)を、先に決めてから比べる。場面 5 の「何に対する余裕か」と同じ問い。
+          <b>見かけの余裕。</b>大きい数字を選ぶと安全側に見える。その数字が判定に効く量かを、先に決めてから比べる。項目 ② の「何に対する余裕か」と同じ問い。
         </p>
       </More>
     </ScenePage>

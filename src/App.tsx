@@ -185,7 +185,7 @@ export default function App() {
             <span className="ml-auto flex gap-4 text-sm">
               {trial && id !== "T" && (
                 <a href="#T" className="text-comp">
-                  場面の一覧
+                  項目の一覧
                 </a>
               )}
               {id.startsWith("B") && !isMap && (
